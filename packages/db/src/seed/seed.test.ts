@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
-import { migrateUp } from '../migrate/runner';
+import { migrateDown, migrateUp } from '../migrate/runner';
 import { TENANT_TABLES, GLOBAL_TABLES } from '../schema';
 import { createTestDb, type TestDb } from '../testing/test-db';
 import { seed } from './seed';
@@ -94,6 +94,18 @@ describe('seed reproducible', () => {
 
   it('no genera embeddings (llegan en el Prompt 14)', async () => {
     expect(await count('product_embeddings')).toBe(0);
+  });
+
+  it('con datos cargados, down --all revierte sin errores y todo se puede reconstruir', async () => {
+    expect(await migrateDown(t.ex, { all: true })).toHaveLength(3);
+    const left = await t.ex.query<{ n: number }>(
+      `SELECT count(*)::int AS n FROM information_schema.tables
+        WHERE table_schema = 'public' AND table_name <> 'schema_migrations'`,
+    );
+    expect(left[0]?.n).toBe(0);
+    await migrateUp(t.ex);
+    await seed(t.db);
+    expect(await count('products')).toBe(8);
   });
 
   it('se niega a correr en producción', async () => {
