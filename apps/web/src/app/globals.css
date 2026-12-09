@@ -1,2 +1,6 @@
 @import 'tailwindcss';
-@import '@gocattalog/config/tailwind.css';
+/* Tokens del design system (colores, tipografía, radios, 3 breakpoints). El branding de cada
+   tenant los sobrescribe en runtime vía <TenantThemeProvider>: aquí no hay colores de cliente. */
+@import '@gocattalog/ui/tokens.css';
+/* Tailwind genera también las clases usadas en los componentes de @gocattalog/ui. */
+@source '../../../../packages/ui/src';
