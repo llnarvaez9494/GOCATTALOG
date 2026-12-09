@@ -1,5 +1,8 @@
 import {
   ADDON_TYPE_CODES,
+  ASSET_STATUS_CODES,
+  ASSET_TYPE_CODES,
+  PRODUCT_STATUS_CODES,
   AVAILABILITY_CODES,
   CERTIFICATION_CODES,
   CERTIFICATION_STATUS_CODES,
@@ -55,6 +58,9 @@ describe('catálogos de mensajes en / fr / es', () => {
     ['availability', AVAILABILITY_CODES],
     ['stockStatus', STOCK_STATUS_CODES],
     ['addon', ADDON_TYPE_CODES],
+    ['assetType', ASSET_TYPE_CODES],
+    ['productStatus', PRODUCT_STATUS_CODES],
+    ['assetStatus', ASSET_STATUS_CODES],
   ] as const)('%s: todos los códigos traducidos en los tres idiomas', (namespace, codes) => {
     for (const locale of LOCALES) {
       for (const code of codes) {

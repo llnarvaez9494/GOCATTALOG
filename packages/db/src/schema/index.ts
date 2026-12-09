@@ -1,5 +1,6 @@
 export * from './enums';
 export * from './reference';
+export * from './pending';
 export * from './tenancy';
 export * from './catalog';
 export * from './quotes';
@@ -48,5 +49,6 @@ export const GLOBAL_TABLES = {
   stripe_events: 'bandeja de webhooks: el tenant se conoce al procesar el evento',
   office_categories: 'vocabulario compartido (extensible por INSERT)',
   certification_standards: 'vocabulario compartido (extensible por INSERT)',
+  asset_types: 'vocabulario compartido (extensible por INSERT)',
   auth_rate_limits: 'contadores de rate limiting de auth (clave hasheada de IP/email)',
 } as const;

@@ -1,6 +1,11 @@
 import { schema } from '@gocattalog/db';
 import {
   ADDON_TYPE_CODES,
+  ASSET_STATUS_CODES,
+  ASSET_TYPE_CODES,
+  ASSET_TYPES,
+  PENDABLE_FIELD_PATHS,
+  PRODUCT_STATUS_CODES,
   AVAILABILITY_CODES,
   CERTIFICATION_CODES,
   CERTIFICATION_STATUS_CODES,
@@ -29,6 +34,28 @@ describe('vocabulario traducido = códigos de la base', () => {
     expect(sorted(schema.certificationStatus.enumValues)).toEqual(
       sorted(CERTIFICATION_STATUS_CODES),
     );
+  });
+
+  it('catálogo (0006): tipos de asset, estados y campos "pendiente"', async () => {
+    expect(sorted(schema.productStatus.enumValues)).toEqual(sorted(PRODUCT_STATUS_CODES));
+    expect(sorted(schema.assetStatus.enumValues)).toEqual(sorted(ASSET_STATUS_CODES));
+    const types = await h.t.db
+      .select({ code: schema.assetTypes.code, group: schema.assetTypes.groupCode })
+      .from(schema.assetTypes)
+      .orderBy(schema.assetTypes.sortOrder);
+    expect(types.map((t) => t.code)).toEqual([...ASSET_TYPE_CODES]);
+    for (const t of types) {
+      expect(ASSET_TYPES[t.code as keyof typeof ASSET_TYPES].group).toBe(t.group);
+    }
+    const pendable = Object.values(PENDABLE_FIELD_PATHS);
+    const byTable = (table: string) =>
+      sorted(pendable.filter((p) => p.table === table).map((p) => p.column));
+    expect(byTable('products')).toEqual(sorted(schema.PENDABLE_PRODUCT_FIELDS));
+    expect(byTable('product_specs')).toEqual(sorted(schema.PENDABLE_SPEC_FIELDS));
+    expect(byTable('product_com')).toEqual(sorted(schema.PENDABLE_COM_FIELDS));
+    for (const messages of Object.values(MESSAGES)) {
+      for (const code of ASSET_TYPE_CODES) expect(messages.assetType[code]).toBeTruthy();
+    }
   });
 
   it('filas de referencia sembradas por la migración 0002', async () => {

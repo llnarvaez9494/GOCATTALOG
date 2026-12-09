@@ -59,3 +59,26 @@ export async function uploadLogo(file: File): Promise<string> {
   if (!res.ok || !json.url) throw new Error(json.error ?? `HTTP ${String(res.status)}`);
   return json.url;
 }
+
+/** Sube un archivo del catálogo (purpose = `asset:<tipo>`, main_image, variant_image, certification). */
+export async function uploadCatalogFile(
+  file: File,
+  purpose: string,
+): Promise<{ url: string; fileName: string | null }> {
+  const body = new FormData();
+  body.append('file', file);
+  body.append('purpose', purpose);
+  const token = readToken();
+  const res = await fetch('/api/uploads/catalog', {
+    method: 'POST',
+    body,
+    headers: token ? { authorization: `Bearer ${token}` } : {},
+  });
+  const json = (await res.json().catch(() => ({}))) as {
+    url?: string;
+    fileName?: string | null;
+    error?: string;
+  };
+  if (!res.ok || !json.url) throw new Error(json.error ?? `HTTP ${String(res.status)}`);
+  return { url: json.url, fileName: json.fileName ?? null };
+}

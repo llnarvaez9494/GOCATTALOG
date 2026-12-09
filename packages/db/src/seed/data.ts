@@ -1,6 +1,7 @@
 import type { InferInsertModel } from 'drizzle-orm';
 
 import type {
+  AssetTypeCode,
   addonRequests,
   catalogChanges,
   catalogVersions,
@@ -166,13 +167,12 @@ interface ProductSeed {
   variants: InferInsertModel<typeof productVariants>['optionsJson'][];
   specs: Omit<InferInsertModel<typeof productSpecs>, 'id' | 'tenantId' | 'productId'>;
   certifications: { standard: string; status: 'certified' | 'pending' | 'not_applicable' }[];
-  assets: { type: InferInsertModel<typeof productAssets>['type']; available: boolean }[];
+  assets: { type: AssetTypeCode; available: boolean }[];
   com?: Omit<InferInsertModel<typeof productCom>, 'id' | 'tenantId' | 'productId'>;
 }
 
 const completeSpecs = (extra: Partial<ProductSeed['specs']>): ProductSeed['specs'] => ({
   status: 'complete',
-  pendingFields: [],
   warrantyYears: 12,
   countryOfOrigin: 'US',
   moq: 1,
@@ -181,6 +181,7 @@ const completeSpecs = (extra: Partial<ProductSeed['specs']>): ProductSeed['specs
   quickship: false,
   baaTaaCompliant: true,
   careNotes: 'Limpiar con paño húmedo y jabón neutro.',
+  terms: 'Net 30. FOB fábrica. Precios válidos 90 días.',
   ...extra,
 });
 
@@ -223,6 +224,7 @@ const PRODUCTS: ProductSeed[] = [
       { type: 'tear_sheet', available: true },
       { type: 'white_bg_photo', available: true },
       { type: 'revit', available: false },
+      { type: 'price_list', available: true },
     ],
     com: { accepts: true, minYards: '1.50', extraLeadTimeDays: 14 },
   },
@@ -258,6 +260,7 @@ const PRODUCTS: ProductSeed[] = [
     assets: [
       { type: 'tear_sheet', available: true },
       { type: 'sketchup', available: false },
+      { type: 'epd', available: true },
     ],
     com: { accepts: true, minYards: '2.25', extraLeadTimeDays: 21 },
   },
@@ -319,7 +322,6 @@ const PRODUCTS: ProductSeed[] = [
     ],
     specs: {
       status: 'pending',
-      pendingFields: ['warranty_years', 'country_of_origin', 'baa_taa_compliant'],
       dimensionsJson: { depthIn: 60, heightIn: 29 },
       materialsJson: { base: 'powder-coated steel' },
       cableManagement: true,
@@ -370,6 +372,7 @@ const PRODUCTS: ProductSeed[] = [
       { type: 'cet', available: true },
       { type: 'revit', available: true },
       { type: 'presentation', available: false },
+      { type: 'dwg_3d', available: false },
     ],
   },
   {
@@ -461,7 +464,6 @@ const PRODUCTS: ProductSeed[] = [
     ],
     specs: {
       status: 'pending',
-      pendingFields: ['dimensions_json', 'warranty_years', 'country_of_origin'],
       materialsJson: { core: 'PET felt (60% recycled)' },
     },
     certifications: [
@@ -479,6 +481,8 @@ export const seedProducts: InferInsertModel<typeof products>[] = PRODUCTS.map((p
   id: SEED_IDS.product(p.n),
   tenantId: T,
   ...p.product,
+  // 2 productos sin imagen principal: demo del estado "pendiente / solicitar al fabricante".
+  mainImageUrl: p.n <= 6 ? assetUrl(p.product.sku, 'main.jpg') : null,
   availabilityUpdatedAt: new Date('2026-12-01T12:00:00Z'),
 }));
 
@@ -524,11 +528,28 @@ export const seedAssets: InferInsertModel<typeof productAssets>[] = PRODUCTS.fla
     type: a.type,
     status: a.available ? ('available' as const) : ('pending' as const),
     fileUrl: a.available ? assetUrl(p.product.sku, `${a.type}.bin`) : null,
+    fileName: a.available ? `${p.product.sku}-${a.type}` : null,
+    effectiveDate: a.type === 'price_list' && a.available ? '2026-01-01' : null,
   })),
 );
 
 export const seedCom: InferInsertModel<typeof productCom>[] = PRODUCTS.flatMap((p) =>
-  p.com ? [{ id: uid('15', p.n), tenantId: T, productId: SEED_IDS.product(p.n), ...p.com }] : [],
+  p.com
+    ? [
+        {
+          id: uid('15', p.n),
+          tenantId: T,
+          productId: SEED_IDS.product(p.n),
+          swatchesJson: p.com.accepts
+            ? [
+                { name: 'Graphite', code: 'GR-01' },
+                { name: 'Sand', code: 'SN-02' },
+              ]
+            : [],
+          ...p.com,
+        },
+      ]
+    : [],
 );
 
 export const seedCatalogChanges: InferInsertModel<typeof catalogChanges>[] = [

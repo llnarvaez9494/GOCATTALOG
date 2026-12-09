@@ -9,6 +9,10 @@ export const AUDIT_ACTIONS = {
   /** "Necesito ayuda" en el wizard de onboarding: solicitud de asistencia. */
   ONBOARDING_HELP_REQUESTED: 'onboarding.help_requested',
   ONBOARDING_COMPLETED: 'onboarding.completed',
+  CATALOG_PRODUCT_CREATED: 'catalog.product_created',
+  CATALOG_PRODUCT_UPDATED: 'catalog.product_updated',
+  CATALOG_PRODUCT_ARCHIVED: 'catalog.product_archived',
+  CATALOG_PRODUCT_RESTORED: 'catalog.product_restored',
   /** "Entrar como" de un admin de plataforma. El endpoint llega en el Prompt 25. */
   ADMIN_IMPERSONATE_START: 'admin.impersonate_start',
   ADMIN_IMPERSONATE_END: 'admin.impersonate_end',

@@ -90,6 +90,9 @@ importers:
       '@trpc/server':
         specifier: ^11.36.7
         version: 11.36.7(@types/ws@7.4.7)(next@16.5.1(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(typescript@6.0.3)
+      lucide-react:
+        specifier: 1.89.0
+        version: 1.89.0(@types/react@19.3.3)(react@19.3.0)
       next:
         specifier: ^16.5.1
         version: 16.5.1(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
