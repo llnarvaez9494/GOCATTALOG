@@ -5,6 +5,7 @@ import { seed } from '../seed/seed';
 import { SEED_IDS } from '../seed/data';
 import { createTestDb, pgErrorCode, type TestDb } from '../testing/test-db';
 import {
+  ASSET_TYPE_CODES,
   CERTIFICATION_STANDARD_CODES,
   EMBEDDING_DIMENSIONS,
   GLOBAL_TABLES,
@@ -306,5 +307,84 @@ describe('historial y estados pendientes', () => {
         ),
       ),
     ).toBe('23514');
+  });
+});
+
+describe('catálogo: assets y estado "pendiente" (0006)', () => {
+  const P1 = () => SEED_IDS.product(1);
+
+  it('asset_types tiene los 21 tipos base en orden', async () => {
+    const rows = await q<{ code: string }>(`SELECT code FROM asset_types ORDER BY sort_order`);
+    expect(rows.map((r) => r.code)).toEqual([...ASSET_TYPE_CODES]);
+  });
+
+  it('un producto con campos vacíos los expone en pending_fields (columna generada)', async () => {
+    await q(
+      `INSERT INTO products (tenant_id, sku, name, office_category, base_price)
+       VALUES ($1, 'NB-PEND-1', 'Pendiente', 'lounge', 100)`,
+      [SEED_IDS.manufacturer],
+    );
+    const [row] = await q<{ pending_fields: string[] }>(
+      `SELECT pending_fields FROM products WHERE sku = 'NB-PEND-1'`,
+    );
+    expect(row?.pending_fields).toEqual([
+      'type',
+      'style',
+      'collection_code',
+      'lead_time_weeks',
+      'main_image_url',
+    ]);
+    // Al completar un valor, deja de estar pendiente sin código de por medio.
+    await q(`UPDATE products SET type = 'sofa' WHERE sku = 'NB-PEND-1'`);
+    const [after] = await q<{ pending_fields: string[] }>(
+      `SELECT pending_fields FROM products WHERE sku = 'NB-PEND-1'`,
+    );
+    expect(after?.pending_fields).not.toContain('type');
+  });
+
+  it('pending_fields es generada: no se puede escribir a mano', async () => {
+    const code = await pgErrorCode(
+      q(`UPDATE products SET pending_fields = '{}' WHERE id = $1`, [P1()]),
+    );
+    expect(code).toBe('428C9');
+  });
+
+  it('tipo de asset desconocido → FK', async () => {
+    const code = await pgErrorCode(
+      q(`INSERT INTO product_assets (tenant_id, product_id, type) VALUES ($1, $2, 'foo')`, [
+        SEED_IDS.manufacturer,
+        P1(),
+      ]),
+    );
+    expect(code).toBe('23503');
+  });
+
+  it('un solo asset por tipo y producto', async () => {
+    const code = await pgErrorCode(
+      q(`INSERT INTO product_assets (tenant_id, product_id, type) VALUES ($1, $2, 'tear_sheet')`, [
+        SEED_IDS.manufacturer,
+        P1(),
+      ]),
+    );
+    expect(code).toBe('23505');
+  });
+
+  it('price list disponible exige fecha de vigencia; la fecha solo vale para price list', async () => {
+    const noDate = await pgErrorCode(
+      q(
+        `INSERT INTO product_assets (tenant_id, product_id, type, status, file_url)
+         VALUES ($1, $2, 'price_list', 'available', 'https://x.example.com/p.pdf')`,
+        [SEED_IDS.manufacturer, SEED_IDS.product(3)],
+      ),
+    );
+    expect(noDate).toBe('23514');
+    const wrongType = await pgErrorCode(
+      q(
+        `INSERT INTO product_assets (tenant_id, product_id, type, effective_date)
+         VALUES ($1, $2, 'epd', '2026-01-01')`,
+        [SEED_IDS.manufacturer, SEED_IDS.product(3)],
+      ),
+    );
+    expect(wrongType).toBe('23514');
   });
 });

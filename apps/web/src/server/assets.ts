@@ -9,6 +9,8 @@ export interface StoredAsset {
 
 export interface AssetStorage {
   readonly driver: 'memory' | 'supabase';
+  /** Prefijo de las URLs públicas de este almacenamiento (para verificar de qué tenant es). */
+  readonly publicPrefix: string;
   /** Guarda el archivo y devuelve la URL pública (https://… o /api/assets/…). */
   put(key: string, bytes: Uint8Array, contentType: string): Promise<string>;
   /** Solo el driver de memoria sirve archivos él mismo (ruta /api/assets/[...key]). */
@@ -43,13 +45,14 @@ export const EXTENSION_OF = {
   'image/webp': 'webp',
 } as const;
 
-const KEY_PATTERN = /^[a-z0-9-]+\/[a-z0-9-]+\.(png|jpg|webp)$/;
+const KEY_PATTERN = /^[a-z0-9-]+\/[a-z0-9-]+\.(png|jpg|webp|pdf|dwg|rvt|skp|ifc|glb|zip)$/;
 export const isAssetKey = (key: string) => KEY_PATTERN.test(key);
 
 export function createMemoryAssetStorage(): AssetStorage & { objects: Map<string, StoredAsset> } {
   const objects = new Map<string, StoredAsset>();
   return {
     driver: 'memory',
+    publicPrefix: '/api/assets/',
     objects,
     put(key, bytes, contentType) {
       if (!isAssetKey(key)) return Promise.reject(new Error('Clave de archivo inválida'));
@@ -73,6 +76,7 @@ export function createSupabaseAssetStorage(options: {
   const base = options.url.replace(/\/$/, '');
   return {
     driver: 'supabase',
+    publicPrefix: `${base}/storage/v1/object/public/${bucket}/`,
     async put(key, bytes, contentType) {
       if (!isAssetKey(key)) throw new Error('Clave de archivo inválida');
       const res = await http(`${base}/storage/v1/object/${bucket}/${key}`, {
@@ -91,4 +95,74 @@ export function createSupabaseAssetStorage(options: {
       return Promise.resolve(null);
     },
   };
+}
+
+/**
+ * ¿La URL apunta a un archivo subido por OTRO tenant? Los enlaces externos (https://…) no
+ * son nuestros y se aceptan; un archivo propio debe estar bajo `<tenantId>/`.
+ */
+export function isForeignAssetUrl(storage: AssetStorage, url: string, tenantId: string): boolean {
+  for (const prefix of new Set(['/api/assets/', storage.publicPrefix])) {
+    if (url.startsWith(prefix)) return !url.startsWith(`${prefix}${tenantId}/`);
+  }
+  return false;
+}
+
+/* ───────── Archivos del catálogo (Prompt 07) ───────── */
+
+export const CATALOG_FILE_KINDS = {
+  image: { max: 10 * 1024 * 1024 },
+  pdf: { max: 25 * 1024 * 1024 },
+  cad: { max: 50 * 1024 * 1024 },
+  revit: { max: 50 * 1024 * 1024 },
+  sketchup: { max: 50 * 1024 * 1024 },
+  ifc: { max: 50 * 1024 * 1024 },
+  model3d: { max: 50 * 1024 * 1024 },
+  zip: { max: 50 * 1024 * 1024 },
+} as const;
+export type CatalogFileKind = keyof typeof CATALOG_FILE_KINDS;
+export const CATALOG_UPLOAD_MAX_BYTES = 50 * 1024 * 1024;
+
+export interface SniffedFile {
+  kind: CatalogFileKind;
+  contentType: string;
+  ext: string;
+}
+
+const startsWith = (b: Uint8Array, sig: readonly number[], offset = 0) =>
+  b.length >= offset + sig.length && sig.every((x, i) => b[offset + i] === x);
+const ascii = (text: string) => Array.from({ length: text.length }, (_, i) => text.charCodeAt(i));
+
+/**
+ * Tipo real de un archivo del catálogo por su firma (magic bytes). Nada de HTML, SVG ni
+ * ejecutables: lo que no se reconoce se rechaza.
+ */
+export function sniffCatalogFile(bytes: Uint8Array): SniffedFile | null {
+  const image = sniffImageType(bytes);
+  if (image) return { kind: 'image', contentType: image, ext: EXTENSION_OF[image] };
+  if (startsWith(bytes, ascii('%PDF-'))) {
+    return { kind: 'pdf', contentType: 'application/pdf', ext: 'pdf' };
+  }
+  // AutoCAD DWG: "AC10xx" (versión del formato).
+  if (startsWith(bytes, ascii('AC10'))) {
+    return { kind: 'cad', contentType: 'image/vnd.dwg', ext: 'dwg' };
+  }
+  // Revit (.rvt/.rfa) es un contenedor OLE2 (Compound File).
+  if (startsWith(bytes, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) {
+    return { kind: 'revit', contentType: 'application/octet-stream', ext: 'rvt' };
+  }
+  // SketchUp: FF FE FF 0E + "SketchUp Model" en UTF-16LE.
+  if (startsWith(bytes, [0xff, 0xfe, 0xff, 0x0e, 0x53, 0x00, 0x6b, 0x00])) {
+    return { kind: 'sketchup', contentType: 'application/vnd.sketchup.skp', ext: 'skp' };
+  }
+  if (startsWith(bytes, ascii('ISO-10303-21;'))) {
+    return { kind: 'ifc', contentType: 'application/x-step', ext: 'ifc' };
+  }
+  if (startsWith(bytes, ascii('glTF'))) {
+    return { kind: 'model3d', contentType: 'model/gltf-binary', ext: 'glb' };
+  }
+  if (startsWith(bytes, [0x50, 0x4b, 0x03, 0x04])) {
+    return { kind: 'zip', contentType: 'application/zip', ext: 'zip' };
+  }
+  return null;
 }

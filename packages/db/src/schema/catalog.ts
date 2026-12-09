@@ -5,6 +5,7 @@ import {
   char,
   foreignKey,
   index,
+  date,
   integer,
   jsonb,
   numeric,
@@ -18,14 +19,19 @@ import {
 import { createdAt, currency, id, isCurrency, tenantId, timestamptz } from './_shared';
 import {
   assetStatus,
-  assetType,
   catalogChangeStatus,
   certificationStatus,
   dataStatus,
   productAvailability,
   productStatus,
 } from './enums';
-import { certificationStandards, officeCategories } from './reference';
+import {
+  PENDABLE_COM_FIELDS,
+  PENDABLE_PRODUCT_FIELDS,
+  PENDABLE_SPEC_FIELDS,
+  pendingFieldsSql,
+} from './pending';
+import { assetTypes, certificationStandards, officeCategories } from './reference';
 import { tenants } from './tenancy';
 
 /**
@@ -54,6 +60,12 @@ export const products = pgTable(
     madeToMeasure: boolean('made_to_measure').notNull().default(false),
     status: productStatus('status').notNull().default('draft'),
     directPurchaseEnabled: boolean('direct_purchase_enabled').notNull().default(false),
+    mainImageUrl: text('main_image_url'),
+    /** Generada: columnas vacías = "pendiente / solicitar al fabricante" (ver pending.ts). */
+    pendingFields: text('pending_fields')
+      .array()
+      .notNull()
+      .generatedAlwaysAs(pendingFieldsSql(PENDABLE_PRODUCT_FIELDS)),
     createdAt: createdAt(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
     deletedAt: timestamptz('deleted_at'),
@@ -110,8 +122,9 @@ export const productVariants = pgTable(
 ).enableRLS();
 
 /**
- * Ficha técnica 1:1 con el producto. `status` + `pending_fields` hacen explícito lo que
- * falta: un NULL solo se permite mientras status = 'pending' (y nunca significa "no").
+ * Ficha técnica 1:1 con el producto. `pending_fields` (generada) hace explícito lo que falta;
+ * `status = 'complete'` exige los campos obligatorios (los opcionales pueden seguir pendientes).
+ * Un NULL nunca significa "no": significa "pendiente / solicitar al fabricante".
  */
 export const productSpecs = pgTable(
   'product_specs',
@@ -123,7 +136,7 @@ export const productSpecs = pgTable(
     pendingFields: text('pending_fields')
       .array()
       .notNull()
-      .default(sql`'{}'::text[]`),
+      .generatedAlwaysAs(pendingFieldsSql(PENDABLE_SPEC_FIELDS)),
     dimensionsJson: jsonb('dimensions_json'),
     materialsJson: jsonb('materials_json'),
     warrantyYears: integer('warranty_years'),
@@ -139,6 +152,8 @@ export const productSpecs = pgTable(
     quickship: boolean('quickship'),
     quickshipLeadTimeDays: integer('quickship_lead_time_days'),
     baaTaaCompliant: boolean('baa_taa_compliant'),
+    /** Plazos y condiciones comerciales (texto libre). */
+    terms: text('terms'),
     createdAt: createdAt(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
   },
@@ -153,8 +168,7 @@ export const productSpecs = pgTable(
     check(
       'product_specs_complete_ck',
       sql`${t.status} = 'pending' or (
-        cardinality(${t.pendingFields}) = 0
-        and ${t.dimensionsJson} is not null
+        ${t.dimensionsJson} is not null
         and ${t.materialsJson} is not null
         and ${t.warrantyYears} is not null
         and ${t.countryOfOrigin} is not null
@@ -214,10 +228,15 @@ export const productAssets = pgTable(
     id: id(),
     tenantId: tenantId(),
     productId: uuid('product_id').notNull(),
-    type: assetType('type').notNull(),
+    type: text('type').notNull(),
     fileUrl: text('file_url'),
+    /** Nombre visible del archivo (o del enlace). */
+    fileName: text('file_name'),
+    /** Solo price_list: fecha de vigencia. */
+    effectiveDate: date('effective_date', { mode: 'string' }),
     status: assetStatus('status').notNull().default('pending'),
     createdAt: createdAt(),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
   },
   (t) => [
     foreignKey({
@@ -225,8 +244,25 @@ export const productAssets = pgTable(
       foreignColumns: [products.tenantId, products.id],
       name: 'product_assets_product_fk',
     }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.type],
+      foreignColumns: [assetTypes.code],
+      name: 'product_assets_type_fk',
+    })
+      .onDelete('restrict')
+      .onUpdate('cascade'),
     index('product_assets_tenant_product_idx').on(t.tenantId, t.productId),
+    /** Un slot por tipo de asset y producto. */
+    uniqueIndex('product_assets_tenant_product_type_uq').on(t.tenantId, t.productId, t.type),
     check('product_assets_file_ck', sql`${t.status} <> 'available' or ${t.fileUrl} is not null`),
+    check(
+      'product_assets_effective_date_ck',
+      sql`${t.effectiveDate} is null or ${t.type} = 'price_list'`,
+    ),
+    check(
+      'product_assets_price_list_ck',
+      sql`${t.type} <> 'price_list' or ${t.status} <> 'available' or ${t.effectiveDate} is not null`,
+    ),
   ],
 ).enableRLS();
 
@@ -240,6 +276,12 @@ export const productCom = pgTable(
     accepts: boolean('accepts').notNull().default(false),
     minYards: numeric('min_yards', { precision: 6, scale: 2, mode: 'string' }),
     extraLeadTimeDays: integer('extra_lead_time_days'),
+    /** Muestrario de telas: null = pendiente, [] = sin swatches. */
+    swatchesJson: jsonb('swatches_json'),
+    pendingFields: text('pending_fields')
+      .array()
+      .notNull()
+      .generatedAlwaysAs(pendingFieldsSql(PENDABLE_COM_FIELDS)),
     createdAt: createdAt(),
   },
   (t) => [

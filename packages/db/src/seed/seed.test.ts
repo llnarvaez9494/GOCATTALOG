@@ -22,7 +22,9 @@ async function fingerprint(): Promise<Record<string, string>> {
   const out: Record<string, string> = {};
   for (const table of TABLES) {
     const key =
-      table === 'office_categories' || table === 'certification_standards'
+      table === 'office_categories' ||
+      table === 'certification_standards' ||
+      table === 'asset_types'
         ? 'code'
         : table === 'auth_rate_limits'
           ? 'key'
@@ -103,7 +105,7 @@ describe('seed reproducible', () => {
   });
 
   it('con datos cargados, down --all revierte sin errores y todo se puede reconstruir', async () => {
-    expect(await migrateDown(t.ex, { all: true })).toHaveLength(6);
+    expect(await migrateDown(t.ex, { all: true })).toHaveLength(7);
     const left = await t.ex.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM information_schema.tables
         WHERE table_schema = 'public' AND table_name <> 'schema_migrations'`,

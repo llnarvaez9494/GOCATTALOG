@@ -61,6 +61,10 @@ export { Chip, type ChipProps } from './components/chip';
 export {
   StatusBadge,
   CertificationBadge,
+  PendingBadge,
+  ProductStatusBadge,
+  AssetStatusBadge,
+  type PendingBadgeProps,
   type StatusBadgeProps,
   type CertificationBadgeProps,
 } from './components/status-badge';

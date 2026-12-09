@@ -107,3 +107,8 @@ export async function resetRateLimit(
 export async function pruneExpiredRateLimits(db: AppDatabase, now: Date): Promise<void> {
   await db.delete(authRateLimits).where(lt(authRateLimits.expiresAt, now));
 }
+
+/** Subidas de archivos del catálogo (CAD, PDF, imágenes…). */
+export const CATALOG_RATE_LIMITS = {
+  assetUploadPerUser: { name: 'catalog:upload:user', limit: 120, windowMs: 60 * MINUTE },
+} as const satisfies Record<string, RateLimitRule>;

@@ -43,6 +43,13 @@ export const PERMISSIONS = {
     dealer: 'own_tenant',
     designer: 'none',
   },
+  'catalog.manage': {
+    label: 'Administración del catálogo propio (catalogAdmin.*)',
+    admin: 'none',
+    manufacturer: 'own_tenant',
+    dealer: 'none',
+    designer: 'none',
+  },
   'tenant.onboarding': {
     label: 'Wizard de onboarding del fabricante (onboarding.*)',
     admin: 'none',

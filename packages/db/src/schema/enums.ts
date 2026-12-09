@@ -59,19 +59,10 @@ export const certificationStatus = pgEnum('certification_status', [
   'not_applicable',
 ]);
 
-export const assetType = pgEnum('asset_type', [
-  'tear_sheet',
-  'cet',
-  'revit',
-  'sketchup',
-  'dwg',
-  'bim',
-  'white_bg_photo',
-  '3d_model',
-  'video',
-  'manual',
-  'presentation',
-]);
+/**
+ * asset_type dejó de ser enum en la migración 0006: ahora es la tabla de referencia
+ * `asset_types` (vocabulario que crece por INSERT). Ver reference.ts.
+ */
 
 export const assetStatus = pgEnum('asset_status', ['available', 'pending']);
 

@@ -43,6 +43,13 @@
       "when": 1796846645436,
       "tag": "0005_manufacturer_onboarding",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796851366969,
+      "tag": "0006_catalog_admin",
+      "breakpoints": true
     }
   ]
 }

@@ -17,7 +17,7 @@ import { AppHeader } from '@/components/app-header';
 import { ManufacturerGate } from '@/components/manufacturer-gate';
 import { useSession } from '@/lib/session';
 
-/** Panel mínimo tras el onboarding. La administración del catálogo es el Prompt 07. */
+/** Panel tras el onboarding: acceso al catálogo (Prompt 07). */
 function DashboardBody() {
   const t = useTranslations('app');
   const router = useRouter();
@@ -36,6 +36,9 @@ function DashboardBody() {
       </CardHeader>
       <CardContent className="flex flex-wrap items-center gap-3">
         <Badge variant="outline">{t('subscriptionNone')}</Badge>
+        <Link href="/catalog" className={buttonVariants({ size: 'sm' })}>
+          {t('manageCatalog')}
+        </Link>
         <Link
           href="/onboarding?review=1"
           className={buttonVariants({ variant: 'outline', size: 'sm' })}
