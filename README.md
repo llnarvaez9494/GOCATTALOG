@@ -60,7 +60,7 @@ cp .env.example .env     # completa los valores locales; nunca commitees .env
 | `pnpm dev`          | Levanta web (http://localhost:3000) y Expo dev server              |
 | `pnpm lint`         | ESLint en todos los paquetes (TypeScript con información de tipos) |
 | `pnpm typecheck`    | `tsc --noEmit` en todos los paquetes                               |
-| `pnpm test`         | Vitest en `domain` y `db`                                          |
+| `pnpm test`         | Vitest en `domain` y `db` (db: migraciones, esquema y seed)        |
 | `pnpm build`        | `next build` (web) + `expo export --platform ios` (mobile)         |
 | `pnpm format`       | Prettier sobre todo el repo                                        |
 | `pnpm format:check` | Verifica formato (lo corre el CI)                                  |
@@ -72,6 +72,32 @@ App iOS en desarrollo: `pnpm --filter @gocattalog/mobile dev` y abre con Expo Go
 
 Verificar la API: con `pnpm --filter @gocattalog/web dev` corriendo, abre
 `http://localhost:3000/api/trpc/health`.
+
+## Base de datos (`packages/db`)
+
+PostgreSQL en Supabase + Drizzle ORM + pgvector. Esquema en `packages/db/src/schema/*`,
+migraciones versionadas en `packages/db/migrations/` (UP) y `packages/db/migrations/down/` (DOWN).
+
+| Comando (`pnpm --filter @gocattalog/db …`) | Qué hace                                                          |
+| ------------------------------------------ | ----------------------------------------------------------------- |
+| `db:generate`                              | Genera el SQL UP a partir del esquema Drizzle (drizzle-kit)       |
+| `db:check`                                 | Verifica la consistencia de las migraciones generadas             |
+| `db:migrate` (`-- --to N`)                 | Aplica las migraciones pendientes (o hasta la versión N)          |
+| `db:rollback` (`-- --steps N` / `--all`)   | Revierte la última migración (o N, o todas). Bloqueado en prod    |
+| `db:status`                                | Lista las migraciones y si están aplicadas                        |
+| `db:seed`                                  | Seed de demostración idempotente (8 productos). Bloqueado en prod |
+
+Reglas:
+
+- **Toda tabla de tenant lleva `tenant_id`** con un índice compuesto que empieza por `tenant_id`.
+  La clasificación tenant/global vive en `src/schema/index.ts` y un test la compara con la base real.
+- Cambiar el esquema = editar `src/schema/*` → `db:generate` → escribir a mano el DOWN en
+  `migrations/down/<tag>.sql`. El runner no arranca si falta un DOWN, y falla si un archivo
+  ya aplicado cambió (checksum). El CI falla si esquema y migraciones divergen.
+- Nunca `drizzle-kit push` ni `drizzle-kit migrate` contra Supabase: solo `db:migrate`.
+- Nunca `db:rollback --all` contra producción.
+- Tests: PGlite en memoria por defecto (sin Docker). Con `TEST_DATABASE_URL` corren contra
+  Postgres real (en CI, el servicio `pgvector/pgvector:pg17`).
 
 ## Variables de entorno
 

@@ -1,0 +1,579 @@
+import type { InferInsertModel } from 'drizzle-orm';
+
+import type {
+  addonRequests,
+  catalogChanges,
+  catalogVersions,
+  designerLinks,
+  designers,
+  productAssets,
+  productCertifications,
+  productCom,
+  products,
+  productSpecs,
+  productVariants,
+  quoteItems,
+  quotes,
+  sessionsUsage,
+  tenants,
+  users,
+} from '../schema';
+
+/**
+ * Datos de demostración REPRODUCIBLES: todos los ids son fijos, así correr el seed dos
+ * veces actualiza las mismas filas en vez de duplicarlas. Nada de esto es un cliente real.
+ */
+
+/** uuid v4 determinista: prefijo de 2 hex por entidad + número de fila. */
+const uid = (prefix: string, n: number) =>
+  `${prefix}000000-0000-4000-8000-${n.toString(16).padStart(12, '0')}`;
+
+export const SEED_IDS = {
+  manufacturer: uid('a0', 1),
+  dealer: uid('a0', 2),
+  adminUser: uid('b0', 1),
+  manufacturerUser: uid('b0', 2),
+  dealerUser: uid('b0', 3),
+  designerUser: uid('b0', 4),
+  designer: uid('c0', 1),
+  designerLink: uid('c1', 1),
+  catalogVersion: uid('d0', 1),
+  catalogChange: uid('d1', 1),
+  quote: uid('e0', 1),
+  product: (n: number) => uid('10', n),
+  variant: (product: number, v: number) => uid('11', product * 10 + v),
+} as const;
+
+const T = SEED_IDS.manufacturer;
+const assetUrl = (sku: string, file: string) =>
+  `https://assets.example.com/demo/${sku.toLowerCase()}/${file}`;
+
+export const seedTenants: InferInsertModel<typeof tenants>[] = [
+  {
+    id: SEED_IDS.manufacturer,
+    name: 'Northbeam Contract (demo)',
+    brandingJson: { primaryColor: '#1F3A5F', logoUrl: null },
+    contactEmail: 'catalog@northbeam.example.com',
+    localeDefault: 'en-US',
+    approvalPolicy: 'auto_verified_domain',
+    subscriptionStatus: 'active',
+    subscriptionPlan: 'manufacturer_annual',
+  },
+  {
+    id: SEED_IDS.dealer,
+    name: 'Atlas Office Dealers (demo)',
+    brandingJson: {},
+    contactEmail: 'hello@atlasdealers.example.com',
+    localeDefault: 'es-MX',
+    approvalPolicy: 'manual',
+    subscriptionStatus: 'none',
+    subscriptionPlan: null,
+  },
+];
+
+export const seedUsers: InferInsertModel<typeof users>[] = [
+  {
+    id: SEED_IDS.adminUser,
+    tenantId: null,
+    role: 'admin',
+    email: 'admin@gocattalog.example.com',
+    emailDomain: 'gocattalog.example.com',
+    verifiedAt: new Date('2026-01-05T15:00:00Z'),
+  },
+  {
+    id: SEED_IDS.manufacturerUser,
+    tenantId: SEED_IDS.manufacturer,
+    role: 'manufacturer',
+    email: 'ops@northbeam.example.com',
+    emailDomain: 'northbeam.example.com',
+    verifiedAt: new Date('2026-01-06T15:00:00Z'),
+  },
+  {
+    id: SEED_IDS.dealerUser,
+    tenantId: SEED_IDS.dealer,
+    role: 'dealer',
+    email: 'sales@atlasdealers.example.com',
+    emailDomain: 'atlasdealers.example.com',
+    verifiedAt: null,
+  },
+  {
+    id: SEED_IDS.designerUser,
+    tenantId: null,
+    role: 'designer',
+    email: 'maria@studio-lumen.example.com',
+    emailDomain: 'studio-lumen.example.com',
+    verifiedAt: new Date('2026-01-10T15:00:00Z'),
+  },
+];
+
+export const seedDesigners: InferInsertModel<typeof designers>[] = [
+  {
+    id: SEED_IDS.designer,
+    userId: SEED_IDS.designerUser,
+    company: 'Studio Lumen (demo)',
+    website: 'https://studio-lumen.example.com',
+    credentialsJson: { ncidq: 'pending' },
+    status: 'verified',
+    premiumStatus: 'free',
+    extraSessionsBalance: 0,
+  },
+];
+
+export const seedDesignerLinks: InferInsertModel<typeof designerLinks>[] = [
+  {
+    id: SEED_IDS.designerLink,
+    designerId: SEED_IDS.designer,
+    tenantId: T,
+    status: 'approved',
+    approvedBy: SEED_IDS.manufacturerUser,
+    approvedAt: new Date('2026-01-11T15:00:00Z'),
+    attempts: 1,
+    lastAttemptAt: new Date('2026-01-10T16:00:00Z'),
+  },
+];
+
+export const seedSessionsUsage: InferInsertModel<typeof sessionsUsage>[] = [
+  {
+    id: uid('c2', 1),
+    designerId: SEED_IDS.designer,
+    month: '2026-12-01',
+    sessionsUsed: 3,
+    regenerationsUsed: 1,
+  },
+];
+
+export const seedCatalogVersions: InferInsertModel<typeof catalogVersions>[] = [
+  {
+    id: SEED_IDS.catalogVersion,
+    tenantId: T,
+    sourceFileUrl: 'https://files.example.com/demo/northbeam-price-list-2026.xlsx',
+  },
+];
+
+interface ProductSeed {
+  n: number;
+  product: Omit<InferInsertModel<typeof products>, 'id' | 'tenantId'>;
+  variants: InferInsertModel<typeof productVariants>['optionsJson'][];
+  specs: Omit<InferInsertModel<typeof productSpecs>, 'id' | 'tenantId' | 'productId'>;
+  certifications: { standard: string; status: 'certified' | 'pending' | 'not_applicable' }[];
+  assets: { type: InferInsertModel<typeof productAssets>['type']; available: boolean }[];
+  com?: Omit<InferInsertModel<typeof productCom>, 'id' | 'tenantId' | 'productId'>;
+}
+
+const completeSpecs = (extra: Partial<ProductSeed['specs']>): ProductSeed['specs'] => ({
+  status: 'complete',
+  pendingFields: [],
+  warrantyYears: 12,
+  countryOfOrigin: 'US',
+  moq: 1,
+  installationRequired: false,
+  cableManagement: false,
+  quickship: false,
+  baaTaaCompliant: true,
+  careNotes: 'Limpiar con paño húmedo y jabón neutro.',
+  ...extra,
+});
+
+/** Los 8 productos de oficina del seed (spec del Prompt 02). */
+const PRODUCTS: ProductSeed[] = [
+  {
+    n: 1, // Silla operativa
+    product: {
+      sku: 'NB-TS-100',
+      name: 'Aria Task Chair',
+      officeCategory: 'task_seating',
+      type: 'chair',
+      style: 'ergonomic',
+      collectionCode: 'ARIA',
+      basePrice: '685.00',
+      availability: 'in_stock',
+      leadTimeWeeks: 2,
+      status: 'active',
+      directPurchaseEnabled: true,
+    },
+    variants: [
+      { frame: 'black', upholstery: 'mesh' },
+      { frame: 'white', upholstery: 'mesh' },
+      { frame: 'black', upholstery: 'fabric', grade: 'B' },
+    ],
+    specs: completeSpecs({
+      dimensionsJson: { widthIn: 27, depthIn: 26, heightIn: [38, 43] },
+      materialsJson: { frame: 'glass-filled nylon', back: 'elastomeric mesh' },
+      weightCapacityLbs: 300,
+      adjustableHeightRange: { minIn: 16, maxIn: 21 },
+      quickship: true,
+      quickshipLeadTimeDays: 10,
+    }),
+    certifications: [
+      { standard: 'ANSI_BIFMA_X5_1', status: 'certified' },
+      { standard: 'GREENGUARD_GOLD', status: 'certified' },
+      { standard: 'LEVEL_2', status: 'pending' },
+    ],
+    assets: [
+      { type: 'tear_sheet', available: true },
+      { type: 'white_bg_photo', available: true },
+      { type: 'revit', available: false },
+    ],
+    com: { accepts: true, minYards: '1.50', extraLeadTimeDays: 14 },
+  },
+  {
+    n: 2, // Silla ejecutiva
+    product: {
+      sku: 'NB-EX-200',
+      name: 'Summit Executive Chair',
+      officeCategory: 'executive_seating',
+      type: 'chair',
+      style: 'executive',
+      collectionCode: 'SUMMIT',
+      basePrice: '1450.00',
+      availability: 'made_to_order',
+      leadTimeWeeks: 6,
+      status: 'active',
+    },
+    variants: [
+      { upholstery: 'leather', color: 'espresso' },
+      { upholstery: 'leather', color: 'black' },
+    ],
+    specs: completeSpecs({
+      dimensionsJson: { widthIn: 29, depthIn: 30, heightIn: [44, 48] },
+      materialsJson: { shell: 'steel', upholstery: 'top-grain leather' },
+      weightCapacityLbs: 350,
+      warrantyYears: 15,
+    }),
+    certifications: [
+      { standard: 'ANSI_BIFMA_X5_1', status: 'certified' },
+      { standard: 'CAL_117', status: 'certified' },
+      { standard: 'GREENGUARD', status: 'pending' },
+    ],
+    assets: [
+      { type: 'tear_sheet', available: true },
+      { type: 'sketchup', available: false },
+    ],
+    com: { accepts: true, minYards: '2.25', extraLeadTimeDays: 21 },
+  },
+  {
+    n: 3, // Silla de visitante
+    product: {
+      sku: 'NB-GS-300',
+      name: 'Loop Guest Chair',
+      officeCategory: 'guest_seating',
+      type: 'chair',
+      style: 'sled base',
+      collectionCode: 'LOOP',
+      basePrice: '395.00',
+      availability: 'in_stock',
+      leadTimeWeeks: 1,
+      status: 'active',
+      directPurchaseEnabled: true,
+    },
+    variants: [
+      { frame: 'chrome', arms: true },
+      { frame: 'chrome', arms: false },
+    ],
+    specs: completeSpecs({
+      dimensionsJson: { widthIn: 23, depthIn: 22, heightIn: 33 },
+      materialsJson: { frame: 'chrome steel', seat: 'polypropylene' },
+      weightCapacityLbs: 275,
+      warrantyYears: 10,
+    }),
+    certifications: [
+      { standard: 'ANSI_BIFMA_X5_1', status: 'certified' },
+      { standard: 'TB_117_2013', status: 'pending' },
+    ],
+    assets: [
+      { type: 'white_bg_photo', available: true },
+      { type: 'cet', available: true },
+    ],
+    com: { accepts: false },
+  },
+  {
+    n: 4, // Benching
+    product: {
+      sku: 'NB-BN-400',
+      name: 'Crew Benching System',
+      officeCategory: 'benching',
+      type: 'bench',
+      style: 'open plan',
+      collectionCode: 'CREW',
+      basePrice: '3200.00',
+      enterpriseThreshold: 4,
+      availability: 'made_to_order',
+      leadTimeWeeks: 8,
+      madeToMeasure: true,
+      status: 'active',
+    },
+    variants: [
+      { seats: 4, top: 'white laminate' },
+      { seats: 6, top: 'white laminate' },
+      { seats: 6, top: 'oak veneer' },
+    ],
+    specs: {
+      status: 'pending',
+      pendingFields: ['warranty_years', 'country_of_origin', 'baa_taa_compliant'],
+      dimensionsJson: { depthIn: 60, heightIn: 29 },
+      materialsJson: { base: 'powder-coated steel' },
+      cableManagement: true,
+      cableManagementType: 'spine tray',
+    },
+    certifications: [
+      { standard: 'ANSI_BIFMA_X5_5', status: 'pending' },
+      { standard: 'LEVEL_1', status: 'pending' },
+    ],
+    assets: [
+      { type: 'tear_sheet', available: false },
+      { type: 'cet', available: true },
+      { type: 'dwg', available: false },
+    ],
+  },
+  {
+    n: 5, // Workstation
+    product: {
+      sku: 'NB-WS-500',
+      name: 'Grid Workstation',
+      officeCategory: 'workstation',
+      type: 'workstation',
+      style: 'panel system',
+      collectionCode: 'GRID',
+      basePrice: '2650.00',
+      enterpriseThreshold: 8,
+      availability: 'made_to_order',
+      leadTimeWeeks: 7,
+      status: 'active',
+    },
+    variants: [
+      { size: '6x6', panelHeightIn: 42 },
+      { size: '6x8', panelHeightIn: 53 },
+    ],
+    specs: completeSpecs({
+      dimensionsJson: { widthIn: 72, depthIn: 72, panelHeightIn: [42, 53] },
+      materialsJson: { panel: 'fabric-wrapped steel', worksurface: 'HPL' },
+      installationRequired: true,
+      cableManagement: true,
+      cableManagementType: 'raceway',
+    }),
+    certifications: [
+      { standard: 'ANSI_BIFMA_X5_5', status: 'certified' },
+      { standard: 'BAA', status: 'certified' },
+      { standard: 'GREENGUARD', status: 'pending' },
+    ],
+    assets: [
+      { type: 'cet', available: true },
+      { type: 'revit', available: true },
+      { type: 'presentation', available: false },
+    ],
+  },
+  {
+    n: 6, // Mesa de reunión
+    product: {
+      sku: 'NB-MT-600',
+      name: 'Forum Meeting Table',
+      officeCategory: 'meeting_table',
+      type: 'table',
+      style: 'boat shape',
+      collectionCode: 'FORUM',
+      basePrice: '2100.00',
+      availability: 'made_to_order',
+      leadTimeWeeks: 5,
+      status: 'active',
+    },
+    variants: [
+      { lengthFt: 8, finish: 'walnut' },
+      { lengthFt: 10, finish: 'walnut' },
+      { lengthFt: 12, finish: 'white oak' },
+    ],
+    specs: completeSpecs({
+      dimensionsJson: { lengthIn: [96, 144], widthIn: 48, heightIn: 29 },
+      materialsJson: { top: 'wood veneer', base: 'steel' },
+      installationRequired: true,
+      cableManagement: true,
+      cableManagementType: 'power/data box',
+    }),
+    certifications: [
+      { standard: 'ANSI_BIFMA_X5_5', status: 'certified' },
+      { standard: 'TAA', status: 'not_applicable' },
+    ],
+    assets: [
+      { type: 'tear_sheet', available: true },
+      { type: '3d_model', available: false },
+    ],
+  },
+  {
+    n: 7, // Credenza
+    product: {
+      sku: 'NB-ST-700',
+      name: 'Ledger Credenza',
+      officeCategory: 'storage',
+      type: 'credenza',
+      style: 'modern',
+      collectionCode: 'LEDGER',
+      basePrice: '1280.00',
+      availability: 'in_stock',
+      leadTimeWeeks: 2,
+      status: 'active',
+      directPurchaseEnabled: true,
+    },
+    variants: [
+      { widthIn: 60, finish: 'walnut' },
+      { widthIn: 72, finish: 'graphite' },
+    ],
+    specs: completeSpecs({
+      dimensionsJson: { widthIn: [60, 72], depthIn: 20, heightIn: 29 },
+      materialsJson: { case: 'laminate', pulls: 'aluminum' },
+    }),
+    certifications: [
+      { standard: 'ANSI_BIFMA_X5_9', status: 'certified' },
+      { standard: 'LEVEL_2', status: 'pending' },
+    ],
+    assets: [
+      { type: 'white_bg_photo', available: true },
+      { type: 'tear_sheet', available: true },
+      { type: 'manual', available: false },
+    ],
+  },
+  {
+    n: 8, // Panel acústico
+    product: {
+      sku: 'NB-AC-800',
+      name: 'Hush Acoustic Panel',
+      officeCategory: 'acoustic',
+      type: 'panel',
+      style: 'wall mounted',
+      collectionCode: 'HUSH',
+      basePrice: '240.00',
+      enterpriseThreshold: 25,
+      availability: 'backorder',
+      leadTimeWeeks: 9,
+      status: 'draft',
+    },
+    variants: [
+      { sizeIn: '24x48', color: 'slate' },
+      { sizeIn: '24x48', color: 'sand' },
+    ],
+    specs: {
+      status: 'pending',
+      pendingFields: ['dimensions_json', 'warranty_years', 'country_of_origin'],
+      materialsJson: { core: 'PET felt (60% recycled)' },
+    },
+    certifications: [
+      { standard: 'GREENGUARD', status: 'pending' },
+      { standard: 'CAL_117', status: 'not_applicable' },
+    ],
+    assets: [
+      { type: 'white_bg_photo', available: false },
+      { type: 'video', available: false },
+    ],
+  },
+];
+
+export const seedProducts: InferInsertModel<typeof products>[] = PRODUCTS.map((p) => ({
+  id: SEED_IDS.product(p.n),
+  tenantId: T,
+  ...p.product,
+  availabilityUpdatedAt: new Date('2026-12-01T12:00:00Z'),
+}));
+
+export const seedVariants: InferInsertModel<typeof productVariants>[] = PRODUCTS.flatMap((p) =>
+  p.variants.map((optionsJson, i) => ({
+    id: SEED_IDS.variant(p.n, i + 1),
+    tenantId: T,
+    productId: SEED_IDS.product(p.n),
+    optionsJson,
+    priceDelta: i === 0 ? '0.00' : `${String(i * 45)}.00`,
+    imageUrl: assetUrl(p.product.sku, `variant-${String(i + 1)}.jpg`),
+    available: true,
+  })),
+);
+
+export const seedSpecs: InferInsertModel<typeof productSpecs>[] = PRODUCTS.map((p) => ({
+  id: uid('12', p.n),
+  tenantId: T,
+  productId: SEED_IDS.product(p.n),
+  ...p.specs,
+}));
+
+export const seedCertifications: InferInsertModel<typeof productCertifications>[] =
+  PRODUCTS.flatMap((p) =>
+    p.certifications.map((c, i) => ({
+      id: uid('13', p.n * 10 + i + 1),
+      tenantId: T,
+      productId: SEED_IDS.product(p.n),
+      standard: c.standard,
+      status: c.status,
+      documentUrl:
+        c.status === 'certified'
+          ? assetUrl(p.product.sku, `cert-${c.standard.toLowerCase()}.pdf`)
+          : null,
+    })),
+  );
+
+export const seedAssets: InferInsertModel<typeof productAssets>[] = PRODUCTS.flatMap((p) =>
+  p.assets.map((a, i) => ({
+    id: uid('14', p.n * 10 + i + 1),
+    tenantId: T,
+    productId: SEED_IDS.product(p.n),
+    type: a.type,
+    status: a.available ? ('available' as const) : ('pending' as const),
+    fileUrl: a.available ? assetUrl(p.product.sku, `${a.type}.bin`) : null,
+  })),
+);
+
+export const seedCom: InferInsertModel<typeof productCom>[] = PRODUCTS.flatMap((p) =>
+  p.com ? [{ id: uid('15', p.n), tenantId: T, productId: SEED_IDS.product(p.n), ...p.com }] : [],
+);
+
+export const seedCatalogChanges: InferInsertModel<typeof catalogChanges>[] = [
+  {
+    id: SEED_IDS.catalogChange,
+    tenantId: T,
+    versionId: SEED_IDS.catalogVersion,
+    productId: SEED_IDS.product(2),
+    field: 'base_price',
+    oldValue: '1395.00',
+    newValue: '1450.00',
+    status: 'applied',
+  },
+];
+
+const QUOTE_LINES = [
+  { id: uid('e1', 1), product: 1, variant: 1, quantity: 24, unitPrice: '685.00' },
+  { id: uid('e1', 2), product: 6, variant: 2, quantity: 2, unitPrice: '2145.00' },
+  { id: uid('e1', 3), product: 7, variant: 1, quantity: 3, unitPrice: '1280.00' },
+] as const;
+
+const quoteTotal = QUOTE_LINES.reduce((sum, l) => sum + l.quantity * Number(l.unitPrice), 0);
+
+export const seedQuotes: InferInsertModel<typeof quotes>[] = [
+  {
+    id: SEED_IDS.quote,
+    designerId: SEED_IDS.designer,
+    tenantId: T,
+    dealerId: SEED_IDS.dealer,
+    status: 'submitted',
+    total: quoteTotal.toFixed(2),
+    currency: 'USD',
+    payloadJson: { project: 'Lumen HQ — floor 3', notes: 'Demo seed' },
+    formatsJson: ['pdf'],
+  },
+];
+
+export const seedQuoteItems: InferInsertModel<typeof quoteItems>[] = QUOTE_LINES.map((l) => ({
+  id: l.id,
+  tenantId: T,
+  quoteId: SEED_IDS.quote,
+  productId: SEED_IDS.product(l.product),
+  variantId: SEED_IDS.variant(l.product, l.variant),
+  quantity: l.quantity,
+  unitPrice: l.unitPrice,
+}));
+
+export const seedAddonRequests: InferInsertModel<typeof addonRequests>[] = [
+  {
+    id: uid('f0', 1),
+    tenantId: T,
+    addonType: 'seo',
+    status: 'requested',
+    amountCents: 150_000,
+    currency: 'USD',
+    notes: 'Demo: SEO para el catálogo público',
+  },
+];

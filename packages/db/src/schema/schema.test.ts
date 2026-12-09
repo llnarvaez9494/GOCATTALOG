@@ -1,0 +1,276 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { migrateUp, TRACKING_TABLE } from '../migrate/runner';
+import { seed } from '../seed/seed';
+import { SEED_IDS } from '../seed/data';
+import { createTestDb, pgErrorCode, type TestDb } from '../testing/test-db';
+import {
+  CERTIFICATION_STANDARD_CODES,
+  EMBEDDING_DIMENSIONS,
+  GLOBAL_TABLES,
+  NULLABLE_TENANT_TABLES,
+  OFFICE_CATEGORY_CODES,
+  TENANT_TABLES,
+} from './index';
+
+let t: TestDb;
+
+beforeAll(async () => {
+  t = await createTestDb();
+  await migrateUp(t.ex);
+  await seed(t.db);
+});
+afterAll(async () => {
+  await t.close();
+});
+
+const q = <T extends Record<string, unknown>>(sql: string, params?: unknown[]) =>
+  t.ex.query<T>(sql, params);
+
+describe('multi-tenancy: tenant_id en todas las tablas de tenant', () => {
+  it('toda tabla de public está clasificada (tenant o global): ninguna se escapa', async () => {
+    const rows = await q<{ table_name: string }>(
+      `SELECT table_name FROM information_schema.tables
+        WHERE table_schema = 'public' AND table_type = 'BASE TABLE' ORDER BY table_name`,
+    );
+    const classified = [...TENANT_TABLES, ...Object.keys(GLOBAL_TABLES), TRACKING_TABLE].sort();
+    expect(rows.map((r) => r.table_name)).toEqual(classified);
+  });
+
+  it('cada tabla de tenant tiene tenant_id uuid (NOT NULL salvo users/audit_log)', async () => {
+    const rows = await q<{ table_name: string; data_type: string; is_nullable: string }>(
+      `SELECT table_name, data_type, is_nullable FROM information_schema.columns
+        WHERE table_schema = 'public' AND column_name = 'tenant_id'`,
+    );
+    const byTable = new Map(rows.map((r) => [r.table_name, r]));
+    for (const table of TENANT_TABLES) {
+      const col = byTable.get(table);
+      expect(col, `${table} sin tenant_id`).toBeDefined();
+      expect(col?.data_type).toBe('uuid');
+      const nullable = (NULLABLE_TENANT_TABLES as readonly string[]).includes(table);
+      expect(col?.is_nullable, table).toBe(nullable ? 'YES' : 'NO');
+    }
+    for (const table of Object.keys(GLOBAL_TABLES)) {
+      expect(byTable.has(table), `${table} es global y no debe tener tenant_id`).toBe(false);
+    }
+  });
+
+  it('cada tabla de tenant tiene un índice que EMPIEZA por tenant_id', async () => {
+    const rows = await q<{ table_name: string; index_name: string }>(
+      `SELECT c.relname AS table_name, i.relname AS index_name
+         FROM pg_index x
+         JOIN pg_class c ON c.oid = x.indrelid
+         JOIN pg_class i ON i.oid = x.indexrelid
+         JOIN pg_namespace n ON n.oid = c.relnamespace
+         JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum = x.indkey[0]
+        WHERE n.nspname = 'public' AND a.attname = 'tenant_id'`,
+    );
+    const indexed = new Set(rows.map((r) => r.table_name));
+    for (const table of TENANT_TABLES) {
+      expect(indexed.has(table), `${table} sin índice (tenant_id, …)`).toBe(true);
+    }
+  });
+
+  it('RLS está activo en todas las tablas (Supabase: deny-all sin políticas)', async () => {
+    const rows = await q<{ relname: string }>(
+      `SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        WHERE n.nspname = 'public' AND c.relkind = 'r' AND NOT c.relrowsecurity`,
+    );
+    expect(rows).toEqual([]);
+  });
+
+  it('un hijo no puede apuntar a un producto de OTRO tenant (FK compuesta)', async () => {
+    const code = await pgErrorCode(
+      q(`INSERT INTO product_variants (tenant_id, product_id) VALUES ($1, $2)`, [
+        SEED_IDS.dealer,
+        SEED_IDS.product(1),
+      ]),
+    );
+    expect(code).toBe('23503');
+  });
+});
+
+describe('office_category extensible sin migración destructiva', () => {
+  it('es texto con FK a office_categories (no un enum de Postgres)', async () => {
+    const rows = await q<{ data_type: string }>(
+      `SELECT data_type FROM information_schema.columns
+        WHERE table_name = 'products' AND column_name = 'office_category'`,
+    );
+    expect(rows[0]?.data_type).toBe('text');
+    const cats = await q<{ code: string }>(
+      `SELECT code FROM office_categories ORDER BY sort_order`,
+    );
+    expect(cats.map((c) => c.code)).toEqual([...OFFICE_CATEGORY_CODES]);
+    const stds = await q<{ code: string }>(`SELECT code FROM certification_standards`);
+    expect(stds.map((s) => s.code).sort()).toEqual([...CERTIFICATION_STANDARD_CODES].sort());
+  });
+
+  it('una categoría nueva es un INSERT y se usa de inmediato', async () => {
+    await q(
+      `INSERT INTO office_categories (code, label, sort_order) VALUES ('phone_booth', 'Phone booths', 120)`,
+    );
+    await q(
+      `INSERT INTO products (tenant_id, sku, name, office_category, base_price)
+       VALUES ($1, 'NB-PB-900', 'Quiet Booth', 'phone_booth', 9800)`,
+      [SEED_IDS.manufacturer],
+    );
+    const code = await pgErrorCode(
+      q(
+        `INSERT INTO products (tenant_id, sku, name, office_category, base_price)
+         VALUES ($1, 'NB-XX-999', 'Inválido', 'no_existe', 1)`,
+        [SEED_IDS.manufacturer],
+      ),
+    );
+    expect(code).toBe('23503');
+  });
+});
+
+describe('stripe_events', () => {
+  it('stripe_event_id tiene constraint UNIQUE y rechaza duplicados', async () => {
+    const cons = await q<{ conname: string; def: string }>(
+      `SELECT conname, pg_get_constraintdef(oid) AS def FROM pg_constraint
+        WHERE conrelid = 'public.stripe_events'::regclass AND contype = 'u'`,
+    );
+    expect(cons).toEqual([
+      { conname: 'stripe_events_stripe_event_id_uq', def: 'UNIQUE (stripe_event_id)' },
+    ]);
+    const insert = () =>
+      q(
+        `INSERT INTO stripe_events (stripe_event_id, event_type, payload_json)
+         VALUES ('evt_test_123', 'checkout.session.completed', '{}')`,
+      );
+    await insert();
+    expect(await pgErrorCode(insert())).toBe('23505');
+  });
+});
+
+describe('pgvector', () => {
+  it('la extensión está activa y product_embeddings tiene índice HNSW coseno', async () => {
+    const ext = await q<{ extname: string }>(
+      `SELECT extname FROM pg_extension WHERE extname = 'vector'`,
+    );
+    expect(ext).toHaveLength(1);
+    const idx = await q<{ indexdef: string }>(
+      `SELECT indexdef FROM pg_indexes WHERE tablename = 'product_embeddings'
+        AND indexname = 'product_embeddings_embedding_hnsw_idx'`,
+    );
+    expect(idx[0]?.indexdef).toMatch(/USING hnsw \(embedding (extensions\.)?vector_cosine_ops\)/);
+    const dims = await q<{ t: string }>(
+      `SELECT format_type(atttypid, atttypmod) AS t FROM pg_attribute
+        WHERE attrelid = 'public.product_embeddings'::regclass AND attname = 'embedding'`,
+    );
+    expect(dims[0]?.t).toBe(`vector(${String(EMBEDDING_DIMENSIONS)})`);
+  });
+
+  it('acepta vectores de 1024 dimensiones y ordena por distancia coseno (<=>)', async () => {
+    const v = (hot: number) =>
+      `[${Array.from({ length: EMBEDDING_DIMENSIONS }, (_, i) => (i === hot ? 1 : 0)).join(',')}]`;
+    await t.ex
+      .transaction(async (tx) => {
+        await tx.query(
+          `INSERT INTO product_embeddings (tenant_id, product_id, image_url, embedding)
+         VALUES ($1, $2, 'a.jpg', $3::vector), ($1, $4, 'b.jpg', $5::vector)`,
+          [SEED_IDS.manufacturer, SEED_IDS.product(1), v(0), SEED_IDS.product(2), v(1)],
+        );
+        const rows = await tx.query<{ product_id: string; d: number }>(
+          `SELECT product_id, embedding <=> $1::vector AS d FROM product_embeddings ORDER BY d LIMIT 1`,
+          [v(0)],
+        );
+        expect(rows[0]?.product_id).toBe(SEED_IDS.product(1));
+        expect(Number(rows[0]?.d)).toBeCloseTo(0);
+        const wrong = await pgErrorCode(
+          tx.query(
+            `INSERT INTO product_embeddings (tenant_id, product_id, image_url, embedding)
+           VALUES ($1, $2, 'c.jpg', '[1,0,0]')`,
+            [SEED_IDS.manufacturer, SEED_IDS.product(1)],
+          ),
+        );
+        expect(wrong).toBe('22000'); // dimensión incorrecta
+        throw new Rollback();
+      })
+      .catch((e: unknown) => {
+        if (!(e instanceof Rollback)) throw e;
+      });
+  });
+});
+
+class Rollback extends Error {}
+
+describe('historial y estados pendientes', () => {
+  it('no se puede borrar ni truncar el historial de cotizaciones', async () => {
+    expect(await pgErrorCode(q(`DELETE FROM quote_items`))).toBe('23001');
+    expect(await pgErrorCode(q(`DELETE FROM quotes`))).toBe('23001');
+    expect(await pgErrorCode(q(`TRUNCATE quotes CASCADE`))).toBe('23001');
+    const n = await q<{ n: number }>(`SELECT count(*)::int AS n FROM quote_items`);
+    expect(n[0]?.n).toBe(3);
+  });
+
+  it('soft delete: products y catalog_versions tienen deleted_at; el SKU se libera al borrar', async () => {
+    const cols = await q<{ table_name: string }>(
+      `SELECT table_name FROM information_schema.columns
+        WHERE table_schema = 'public' AND column_name = 'deleted_at' ORDER BY table_name`,
+    );
+    expect(cols.map((c) => c.table_name)).toEqual(['catalog_versions', 'products']);
+    const sku = `INSERT INTO products (tenant_id, sku, name, office_category, base_price)
+                 VALUES ($1, 'NB-TS-100', 'Duplicado', 'task_seating', 1)`;
+    expect(await pgErrorCode(q(sku, [SEED_IDS.manufacturer]))).toBe('23505');
+
+    // Al marcar deleted_at, el SKU queda libre y el registro histórico se conserva.
+    await q(`UPDATE products SET deleted_at = now() WHERE sku = 'NB-PB-900'`);
+    await q(
+      `INSERT INTO products (tenant_id, sku, name, office_category, base_price)
+       VALUES ($1, 'NB-PB-900', 'Quiet Booth v2', 'phone_booth', 9900)`,
+      [SEED_IDS.manufacturer],
+    );
+    expect(await q(`SELECT 1 FROM products WHERE sku = 'NB-PB-900'`)).toHaveLength(2);
+  });
+
+  it('"certified" exige documento y "available" exige archivo', async () => {
+    expect(
+      await pgErrorCode(
+        q(
+          `INSERT INTO product_certifications (tenant_id, product_id, standard, status)
+           VALUES ($1, $2, 'TAA', 'certified')`,
+          [SEED_IDS.manufacturer, SEED_IDS.product(1)],
+        ),
+      ),
+    ).toBe('23514');
+    expect(
+      await pgErrorCode(
+        q(
+          `INSERT INTO product_assets (tenant_id, product_id, type, status)
+           VALUES ($1, $2, 'dwg', 'available')`,
+          [SEED_IDS.manufacturer, SEED_IDS.product(1)],
+        ),
+      ),
+    ).toBe('23514');
+  });
+
+  it('una ficha "complete" no puede tener campos faltantes', async () => {
+    const code = await pgErrorCode(
+      q(`UPDATE product_specs SET status = 'complete' WHERE product_id = $1`, [
+        SEED_IDS.product(4),
+      ]),
+    );
+    expect(code).toBe('23514');
+  });
+
+  it('fabricantes y dealers requieren tenant; diseñadores no lo llevan', async () => {
+    expect(
+      await pgErrorCode(
+        q(
+          `INSERT INTO users (role, email, email_domain) VALUES ('dealer', 'x@y.example.com', 'y.example.com')`,
+        ),
+      ),
+    ).toBe('23514');
+    expect(
+      await pgErrorCode(
+        q(
+          `INSERT INTO users (tenant_id, role, email, email_domain)
+           VALUES ($1, 'designer', 'z@y.example.com', 'y.example.com')`,
+          [SEED_IDS.manufacturer],
+        ),
+      ),
+    ).toBe('23514');
+  });
+});

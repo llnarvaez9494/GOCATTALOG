@@ -1,0 +1,305 @@
+import { sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  char,
+  foreignKey,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgTable,
+  text,
+  unique,
+  uniqueIndex,
+  uuid,
+} from 'drizzle-orm/pg-core';
+
+import { createdAt, currency, id, isCurrency, tenantId, timestamptz } from './_shared';
+import {
+  assetStatus,
+  assetType,
+  catalogChangeStatus,
+  certificationStatus,
+  dataStatus,
+  productAvailability,
+  productStatus,
+} from './enums';
+import { certificationStandards, officeCategories } from './reference';
+import { tenants } from './tenancy';
+
+/**
+ * Productos (SKU padre). Soft delete con deleted_at: nunca se borran físicamente mientras
+ * existan cotizaciones que los referencien (las FKs desde quote_items son RESTRICT).
+ * UNIQUE (tenant_id, id) permite FKs compuestas que garantizan que los hijos pertenecen
+ * al mismo tenant que el producto.
+ */
+export const products = pgTable(
+  'products',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    sku: text('sku').notNull(),
+    name: text('name').notNull(),
+    officeCategory: text('office_category').notNull(),
+    type: text('type'),
+    style: text('style'),
+    collectionCode: text('collection_code'),
+    basePrice: numeric('base_price', { precision: 12, scale: 2, mode: 'string' }).notNull(),
+    currency: currency(),
+    enterpriseThreshold: integer('enterprise_threshold').notNull().default(10),
+    availability: productAvailability('availability').notNull().default('made_to_order'),
+    leadTimeWeeks: integer('lead_time_weeks'),
+    availabilityUpdatedAt: timestamptz('availability_updated_at'),
+    madeToMeasure: boolean('made_to_measure').notNull().default(false),
+    status: productStatus('status').notNull().default('draft'),
+    directPurchaseEnabled: boolean('direct_purchase_enabled').notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+    deletedAt: timestamptz('deleted_at'),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.tenantId],
+      foreignColumns: [tenants.id],
+      name: 'products_tenant_fk',
+    }).onDelete('restrict'),
+    foreignKey({
+      columns: [t.officeCategory],
+      foreignColumns: [officeCategories.code],
+      name: 'products_office_category_fk',
+    })
+      .onDelete('restrict')
+      .onUpdate('cascade'),
+    unique('products_tenant_id_uq').on(t.tenantId, t.id),
+    uniqueIndex('products_tenant_sku_live_uq')
+      .on(t.tenantId, t.sku)
+      .where(sql`${t.deletedAt} is null`),
+    index('products_tenant_category_idx').on(t.tenantId, t.officeCategory),
+    index('products_tenant_status_idx').on(t.tenantId, t.status),
+    check('products_base_price_ck', sql`${t.basePrice} >= 0`),
+    check('products_currency_ck', isCurrency(t.currency)),
+    check('products_enterprise_threshold_ck', sql`${t.enterpriseThreshold} > 0`),
+    check('products_lead_time_ck', sql`${t.leadTimeWeeks} is null or ${t.leadTimeWeeks} >= 0`),
+  ],
+).enableRLS();
+
+export const productVariants = pgTable(
+  'product_variants',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    productId: uuid('product_id').notNull(),
+    optionsJson: jsonb('options_json').notNull().default({}),
+    priceDelta: numeric('price_delta', { precision: 12, scale: 2, mode: 'string' })
+      .notNull()
+      .default('0'),
+    imageUrl: text('image_url'),
+    available: boolean('available').notNull().default(true),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.tenantId, t.productId],
+      foreignColumns: [products.tenantId, products.id],
+      name: 'product_variants_product_fk',
+    }).onDelete('cascade'),
+    unique('product_variants_tenant_product_id_uq').on(t.tenantId, t.productId, t.id),
+    index('product_variants_tenant_product_idx').on(t.tenantId, t.productId),
+  ],
+).enableRLS();
+
+/**
+ * Ficha técnica 1:1 con el producto. `status` + `pending_fields` hacen explícito lo que
+ * falta: un NULL solo se permite mientras status = 'pending' (y nunca significa "no").
+ */
+export const productSpecs = pgTable(
+  'product_specs',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    productId: uuid('product_id').notNull(),
+    status: dataStatus('status').notNull().default('pending'),
+    pendingFields: text('pending_fields')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    dimensionsJson: jsonb('dimensions_json'),
+    materialsJson: jsonb('materials_json'),
+    warrantyYears: integer('warranty_years'),
+    countryOfOrigin: char('country_of_origin', { length: 2 }),
+    moq: integer('moq'),
+    packagingJson: jsonb('packaging_json'),
+    installationRequired: boolean('installation_required'),
+    careNotes: text('care_notes'),
+    weightCapacityLbs: integer('weight_capacity_lbs'),
+    adjustableHeightRange: jsonb('adjustable_height_range'),
+    cableManagement: boolean('cable_management'),
+    cableManagementType: text('cable_management_type'),
+    quickship: boolean('quickship'),
+    quickshipLeadTimeDays: integer('quickship_lead_time_days'),
+    baaTaaCompliant: boolean('baa_taa_compliant'),
+    createdAt: createdAt(),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.tenantId, t.productId],
+      foreignColumns: [products.tenantId, products.id],
+      name: 'product_specs_product_fk',
+    }).onDelete('cascade'),
+    unique('product_specs_product_uq').on(t.productId),
+    index('product_specs_tenant_status_idx').on(t.tenantId, t.status),
+    check(
+      'product_specs_complete_ck',
+      sql`${t.status} = 'pending' or (
+        cardinality(${t.pendingFields}) = 0
+        and ${t.dimensionsJson} is not null
+        and ${t.materialsJson} is not null
+        and ${t.warrantyYears} is not null
+        and ${t.countryOfOrigin} is not null
+        and ${t.installationRequired} is not null
+        and ${t.cableManagement} is not null
+        and ${t.quickship} is not null
+        and ${t.baaTaaCompliant} is not null
+      )`,
+    ),
+    check(
+      'product_specs_quickship_ck',
+      sql`${t.quickship} is not true or ${t.quickshipLeadTimeDays} is not null`,
+    ),
+    check(
+      'product_specs_cable_type_ck',
+      sql`${t.cableManagement} is not false or ${t.cableManagementType} is null`,
+    ),
+  ],
+).enableRLS();
+
+export const productCertifications = pgTable(
+  'product_certifications',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    productId: uuid('product_id').notNull(),
+    standard: text('standard').notNull(),
+    status: certificationStatus('status').notNull().default('pending'),
+    documentUrl: text('document_url'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.tenantId, t.productId],
+      foreignColumns: [products.tenantId, products.id],
+      name: 'product_certifications_product_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.standard],
+      foreignColumns: [certificationStandards.code],
+      name: 'product_certifications_standard_fk',
+    })
+      .onDelete('restrict')
+      .onUpdate('cascade'),
+    unique('product_certifications_product_standard_uq').on(t.productId, t.standard),
+    index('product_certifications_tenant_product_idx').on(t.tenantId, t.productId),
+    check(
+      'product_certifications_document_ck',
+      sql`${t.status} <> 'certified' or ${t.documentUrl} is not null`,
+    ),
+  ],
+).enableRLS();
+
+export const productAssets = pgTable(
+  'product_assets',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    productId: uuid('product_id').notNull(),
+    type: assetType('type').notNull(),
+    fileUrl: text('file_url'),
+    status: assetStatus('status').notNull().default('pending'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.tenantId, t.productId],
+      foreignColumns: [products.tenantId, products.id],
+      name: 'product_assets_product_fk',
+    }).onDelete('cascade'),
+    index('product_assets_tenant_product_idx').on(t.tenantId, t.productId),
+    check('product_assets_file_ck', sql`${t.status} <> 'available' or ${t.fileUrl} is not null`),
+  ],
+).enableRLS();
+
+/** COM (Customer's Own Material): si el producto acepta tela del cliente. */
+export const productCom = pgTable(
+  'product_com',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    productId: uuid('product_id').notNull(),
+    accepts: boolean('accepts').notNull().default(false),
+    minYards: numeric('min_yards', { precision: 6, scale: 2, mode: 'string' }),
+    extraLeadTimeDays: integer('extra_lead_time_days'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.tenantId, t.productId],
+      foreignColumns: [products.tenantId, products.id],
+      name: 'product_com_product_fk',
+    }).onDelete('cascade'),
+    unique('product_com_product_uq').on(t.productId),
+    index('product_com_tenant_product_idx').on(t.tenantId, t.productId),
+    check('product_com_min_yards_ck', sql`${t.minYards} is null or ${t.minYards} > 0`),
+  ],
+).enableRLS();
+
+/** Versión de catálogo cargada (archivo fuente). Soft delete con deleted_at. */
+export const catalogVersions = pgTable(
+  'catalog_versions',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    sourceFileUrl: text('source_file_url').notNull(),
+    createdAt: createdAt(),
+    deletedAt: timestamptz('deleted_at'),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.tenantId],
+      foreignColumns: [tenants.id],
+      name: 'catalog_versions_tenant_fk',
+    }).onDelete('restrict'),
+    unique('catalog_versions_tenant_id_uq').on(t.tenantId, t.id),
+    index('catalog_versions_tenant_created_idx').on(t.tenantId, t.createdAt),
+  ],
+).enableRLS();
+
+export const catalogChanges = pgTable(
+  'catalog_changes',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    versionId: uuid('version_id').notNull(),
+    productId: uuid('product_id'),
+    field: text('field').notNull(),
+    oldValue: jsonb('old_value'),
+    newValue: jsonb('new_value'),
+    status: catalogChangeStatus('status').notNull().default('pending'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.tenantId, t.versionId],
+      foreignColumns: [catalogVersions.tenantId, catalogVersions.id],
+      name: 'catalog_changes_version_fk',
+    }).onDelete('restrict'),
+    foreignKey({
+      columns: [t.tenantId, t.productId],
+      foreignColumns: [products.tenantId, products.id],
+      name: 'catalog_changes_product_fk',
+    }).onDelete('restrict'),
+    index('catalog_changes_tenant_version_idx').on(t.tenantId, t.versionId),
+    index('catalog_changes_tenant_status_idx').on(t.tenantId, t.status),
+  ],
+).enableRLS();
