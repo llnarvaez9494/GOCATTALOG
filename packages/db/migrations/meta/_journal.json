@@ -36,6 +36,13 @@
       "when": 1796844802189,
       "tag": "0004_ai_generation_log",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796846645436,
+      "tag": "0005_manufacturer_onboarding",
+      "breakpoints": true
     }
   ]
 }

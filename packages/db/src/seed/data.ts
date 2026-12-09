@@ -10,6 +10,7 @@ import type {
   productCertifications,
   productCom,
   products,
+  tenantCategories,
   productSpecs,
   productVariants,
   quoteItems,
@@ -52,8 +53,17 @@ export const seedTenants: InferInsertModel<typeof tenants>[] = [
   {
     id: SEED_IDS.manufacturer,
     name: 'Northbeam Contract (demo)',
+    legalName: 'Northbeam Contract Furniture LLC (demo)',
     brandingJson: { primaryColor: '#1F3A5F', logoUrl: null },
     contactEmail: 'catalog@northbeam.example.com',
+    quoteEmail: 'quotes@northbeam.example.com',
+    phone: '+1 555 010 2030',
+    website: 'https://northbeam.example.com',
+    currency: 'USD',
+    enterpriseThreshold: 10,
+    // El fabricante demo ya terminó su onboarding (Prompt 06).
+    onboardingStep: 6,
+    onboardingCompletedAt: new Date('2026-01-06T15:00:00Z'),
     localeDefault: 'en-US',
     approvalPolicy: 'auto_verified_domain',
     subscriptionStatus: 'active',
@@ -577,3 +587,8 @@ export const seedAddonRequests: InferInsertModel<typeof addonRequests>[] = [
     notes: 'Demo: SEO para el catálogo público',
   },
 ];
+
+/** Categorías que maneja el fabricante demo: las de sus productos (onboarding, paso 4). */
+export const seedTenantCategories: InferInsertModel<typeof tenantCategories>[] = [
+  ...new Set(PRODUCTS.map((p) => p.product.officeCategory)),
+].map((categoryCode) => ({ tenantId: T, categoryCode }));

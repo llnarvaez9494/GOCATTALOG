@@ -2,6 +2,7 @@ import type { AppDatabase } from '@gocattalog/db';
 import { isTenantRole, type UserRole } from '@gocattalog/domain';
 import { initTRPC, TRPCError } from '@trpc/server';
 
+import type { AssetStorage } from './assets';
 import type { AuthProvider } from './auth/provider';
 import { resolveAppUser } from './auth/users';
 import { getClientIpPolicy, readClientIp, type ClientIpPolicy } from './client-ip';
@@ -14,6 +15,8 @@ export interface Services {
   now: () => Date;
   /** Secreto para seudonimizar IPs y correos (HMAC). AUTH_HASH_SECRET en producción. */
   hashSecret: string;
+  /** Archivos subidos por los tenants (logo del onboarding). */
+  assets: AssetStorage;
 }
 
 export interface Context {

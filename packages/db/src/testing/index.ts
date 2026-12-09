@@ -4,6 +4,6 @@
  */
 export { createTestDb, pgErrorCode, pgliteExecutor, type TestDb } from './test-db';
 export { schemaSnapshot } from './snapshot';
-export { migrateUp, migrateDown } from '../migrate/runner';
+export { migrateUp, migrateDown, loadMigrations } from '../migrate/runner';
 export { seed } from '../seed/seed';
 export { SEED_IDS } from '../seed/data';

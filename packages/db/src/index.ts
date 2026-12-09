@@ -17,4 +17,4 @@ export {
  * para usar la MISMA copia de drizzle-orm que el esquema (pnpm puede instalar otra copia
  * con distintas peer deps y los tipos dejarían de coincidir).
  */
-export { and, eq, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';
+export { and, asc, desc, eq, inArray, isNull, lt, ne, or, sql } from 'drizzle-orm';

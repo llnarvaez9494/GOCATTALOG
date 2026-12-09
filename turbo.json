@@ -37,6 +37,7 @@
         "TRUSTED_PROXY_HOPS",
         "AI_*",
         "REDIS_URL",
+        "GOCATTALOG_DEMO",
         "ULTRALYTICS_*",
         "GROUNDING_DINO_*",
         "BFL_*"

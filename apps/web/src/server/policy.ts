@@ -43,6 +43,13 @@ export const PERMISSIONS = {
     dealer: 'own_tenant',
     designer: 'none',
   },
+  'tenant.onboarding': {
+    label: 'Wizard de onboarding del fabricante (onboarding.*)',
+    admin: 'none',
+    manufacturer: 'own_tenant',
+    dealer: 'none',
+    designer: 'none',
+  },
   'user.role.change': {
     label: 'Cambiar rol de un usuario (admin.setUserRole)',
     admin: 'all',

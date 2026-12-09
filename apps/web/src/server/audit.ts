@@ -6,6 +6,9 @@ export const AUDIT_ACTIONS = {
   LOGOUT: 'auth.logout',
   DESIGNER_LINK_APPROVE: 'designer_link.approve',
   USER_ROLE_CHANGE: 'user.role_change',
+  /** "Necesito ayuda" en el wizard de onboarding: solicitud de asistencia. */
+  ONBOARDING_HELP_REQUESTED: 'onboarding.help_requested',
+  ONBOARDING_COMPLETED: 'onboarding.completed',
   /** "Entrar como" de un admin de plataforma. El endpoint llega en el Prompt 25. */
   ADMIN_IMPERSONATE_START: 'admin.impersonate_start',
   ADMIN_IMPERSONATE_END: 'admin.impersonate_end',

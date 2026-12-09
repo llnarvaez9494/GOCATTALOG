@@ -4,6 +4,7 @@ import type { UserRole } from '@gocattalog/domain';
 import { TRPCError } from '@trpc/server';
 import { expect } from 'vitest';
 
+import { createMemoryAssetStorage } from '../assets';
 import { FakeAuthProvider } from '../auth/fake-provider';
 import { appRouter } from '../router';
 import { createCallerFactory, type Services } from '../trpc';
@@ -72,6 +73,7 @@ export async function createHarness(): Promise<Harness> {
     auth,
     now: () => clock.now,
     hashSecret: TEST_HASH_SECRET,
+    assets: createMemoryAssetStorage(),
   };
 
   return {

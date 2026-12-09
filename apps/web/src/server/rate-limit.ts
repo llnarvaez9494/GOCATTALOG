@@ -33,6 +33,12 @@ export const AUTH_RATE_LIMITS = {
   verificationPerIp: { name: 'verify:ip', limit: 10, windowMs: 60 * MINUTE },
 } as const satisfies Record<string, RateLimitRule>;
 
+/** "Necesito ayuda": evita que un clic repetido llene audit_log. */
+export const ONBOARDING_RATE_LIMITS = {
+  helpPerUser: { name: 'onboarding:help:user', limit: 5, windowMs: 60 * MINUTE },
+  logoUploadPerUser: { name: 'onboarding:logo:user', limit: 20, windowMs: 60 * MINUTE },
+} as const satisfies Record<string, RateLimitRule>;
+
 export interface RateLimitResult {
   allowed: boolean;
   hits: number;
