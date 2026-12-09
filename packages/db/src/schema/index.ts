@@ -1,0 +1,49 @@
+export * from './enums';
+export * from './reference';
+export * from './tenancy';
+export * from './catalog';
+export * from './quotes';
+export * from './ai';
+export * from './billing';
+export * from './audit';
+
+/**
+ * Clasificación explícita de tablas (la verifican los tests contra la base real).
+ *
+ * TENANT: datos de un tenant → tenant_id + índice compuesto que empieza por tenant_id.
+ * users y audit_log tienen tenant_id NULLABLE (diseñadores/admins de plataforma y
+ * acciones de plataforma); el resto, NOT NULL.
+ */
+export const TENANT_TABLES = [
+  'users',
+  'designer_links',
+  'products',
+  'product_variants',
+  'product_specs',
+  'product_certifications',
+  'product_assets',
+  'product_com',
+  'product_embeddings',
+  'catalog_versions',
+  'catalog_changes',
+  'quotes',
+  'quote_items',
+  'image_generations',
+  'addon_requests',
+  'audit_log',
+] as const;
+
+export const NULLABLE_TENANT_TABLES = ['users', 'audit_log'] as const;
+
+/**
+ * GLOBAL: sin tenant_id, con el motivo de cada una.
+ */
+export const GLOBAL_TABLES = {
+  tenants: 'es la propia tabla de tenants',
+  designers: 'identidad del diseñador, se vincula a varios tenants vía designer_links',
+  sessions_usage: 'cupo del diseñador con la plataforma, no con un tenant',
+  session_purchases: 'pagos del diseñador a la plataforma, no a un tenant',
+  stripe_events: 'bandeja de webhooks: el tenant se conoce al procesar el evento',
+  office_categories: 'vocabulario compartido (extensible por INSERT)',
+  certification_standards: 'vocabulario compartido (extensible por INSERT)',
+} as const;

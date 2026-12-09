@@ -18,11 +18,28 @@ jobs:
     name: ci
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Postgres real con pgvector para los tests de packages/db (credenciales desechables del
+    # contenedor de CI, no son secretos). Localmente los tests usan PGlite en memoria.
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       CI: 'true'
       EXPO_OFFLINE: '1'
       EXPO_NO_TELEMETRY: '1'
       NEXT_TELEMETRY_DISABLED: '1'
+      TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
     steps:
       # Majors que corren sobre Node 24 (las v4 usaban Node 20, deprecado en los runners).
       - uses: actions/checkout@v7
@@ -47,8 +64,35 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      # El esquema Drizzle y las migraciones SQL no pueden divergir.
+      - name: DB drift check
+        run: |
+          pnpm --filter @gocattalog/db db:generate
+          pnpm --filter @gocattalog/db db:check
+          git status --porcelain packages/db/migrations
+          test -z "$(git status --porcelain packages/db/migrations)"
+
+      # Tests contra Postgres real (TEST_DATABASE_URL → servicio pgvector).
       - name: Test
         run: pnpm test
+
+      # Los mismos tests de db en PGlite, que es lo que corre cada dev en local.
+      - name: Test DB (PGlite)
+        run: pnpm --filter @gocattalog/db test
+        env:
+          TEST_DATABASE_URL: ''
+
+      # CLI de punta a punta: up → seed ×2 → status → down --all → up.
+      - name: DB migrate / seed smoke
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+        run: |
+          pnpm --filter @gocattalog/db db:migrate
+          pnpm --filter @gocattalog/db db:seed
+          pnpm --filter @gocattalog/db db:seed
+          pnpm --filter @gocattalog/db db:status
+          pnpm --filter @gocattalog/db db:rollback -- --all
+          pnpm --filter @gocattalog/db db:migrate
 
       - name: Build
         run: pnpm build

@@ -7,3 +7,6 @@ coverage
 pnpm-lock.yaml
 apps/mobile/expo-env.d.ts
 apps/web/next-env.d.ts
+
+# Generado por drizzle-kit (no reformatear: lo compara el chequeo de drift)
+packages/db/migrations/meta
