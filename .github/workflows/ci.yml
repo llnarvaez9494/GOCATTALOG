@@ -24,11 +24,13 @@ jobs:
       EXPO_NO_TELEMETRY: '1'
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
-      - uses: actions/checkout@v4
+      # Majors que corren sobre Node 24 (las v4 usaban Node 20, deprecado en los runners).
+      - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v4
+      # Sin `version`: toma pnpm del campo packageManager del package.json raíz.
+      - uses: pnpm/action-setup@v6
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
