@@ -15,7 +15,7 @@
     },
     "test": {
       "dependsOn": ["transit"],
-      "passThroughEnv": ["TEST_DATABASE_URL"],
+      "passThroughEnv": ["TEST_DATABASE_URL", "TEST_REDIS_URL"],
       "outputs": ["coverage/**"]
     },
     "build": {
@@ -34,7 +34,12 @@
         "NEXT_PUBLIC_APP_URL",
         "AUTH_HASH_SECRET",
         "CLIENT_IP_SOURCE",
-        "TRUSTED_PROXY_HOPS"
+        "TRUSTED_PROXY_HOPS",
+        "AI_*",
+        "REDIS_URL",
+        "ULTRALYTICS_*",
+        "GROUNDING_DINO_*",
+        "BFL_*"
       ]
     }
   }

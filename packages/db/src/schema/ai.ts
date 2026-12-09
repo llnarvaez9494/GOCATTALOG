@@ -21,20 +21,42 @@ import { designers } from './tenancy';
 /** Dimensiones del embedding de imagen (Finder, Prompt 14). */
 export const EMBEDDING_DIMENSIONS = 1024;
 
-/** Renders generados por IA para un diseñador (tenant = dueño del producto). */
+/** Operaciones de IA (packages/ai-provider). Todas registran costo aquí. */
+export const AI_OPERATIONS = [
+  'detect_objects',
+  'segment_object',
+  'replace_object',
+  'chat_edit',
+] as const;
+export type AiOperation = (typeof AI_OPERATIONS)[number];
+
+/** Resultado de la llamada: `failed` = intento que no produjo imagen (costo conocido o 0). */
+export const AI_GENERATION_STATUSES = ['succeeded', 'failed'] as const;
+export type AiGenerationStatus = (typeof AI_GENERATION_STATUSES)[number];
+
+/**
+ * Registro de costo de CADA llamada a la IA (stub o real), cacheada o no. Tenant = dueño del
+ * catálogo en el que trabaja el diseñador. product_id / variant_hash son obligatorios solo en
+ * `replace_object` (el render de una variante); detectar o segmentar una foto no es de un producto.
+ */
 export const imageGenerations = pgTable(
   'image_generations',
   {
     id: id(),
     tenantId: tenantId(),
     designerId: uuid('designer_id').notNull(),
-    productId: uuid('product_id').notNull(),
-    variantHash: text('variant_hash').notNull(),
+    productId: uuid('product_id'),
+    variantHash: text('variant_hash'),
+    operation: text('operation').$type<AiOperation>().notNull().default('replace_object'),
+    status: text('status').$type<AiGenerationStatus>().notNull().default('succeeded'),
     provider: text('provider').notNull(),
     costUsd: numeric('cost_usd', { precision: 10, scale: 4, mode: 'string' })
       .notNull()
       .default('0'),
     cached: boolean('cached').notNull().default(false),
+    /** Id del job de la cola (trazabilidad con el log y la dead-letter queue). */
+    jobId: text('job_id'),
+    error: text('error'),
     createdAt: createdAt(),
   },
   (t) => [
@@ -51,6 +73,16 @@ export const imageGenerations = pgTable(
     index('image_generations_tenant_product_idx').on(t.tenantId, t.productId),
     index('image_generations_designer_created_idx').on(t.designerId, t.createdAt),
     check('image_generations_cost_ck', sql`${t.costUsd} >= 0`),
+    check(
+      'image_generations_operation_ck',
+      sql`${t.operation} IN ('detect_objects', 'segment_object', 'replace_object', 'chat_edit')`,
+    ),
+    check('image_generations_status_ck', sql`${t.status} IN ('succeeded', 'failed')`),
+    check(
+      'image_generations_variant_ck',
+      sql`${t.operation} <> 'replace_object' OR (${t.productId} IS NOT NULL AND ${t.variantHash} IS NOT NULL)`,
+    ),
+    check('image_generations_cached_cost_ck', sql`NOT ${t.cached} OR ${t.costUsd} = 0`),
   ],
 ).enableRLS();
 

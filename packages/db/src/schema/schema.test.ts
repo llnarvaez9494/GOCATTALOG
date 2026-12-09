@@ -196,6 +196,40 @@ describe('pgvector', () => {
 
 class Rollback extends Error {}
 
+describe('image_generations: registro de costo de cada llamada a la IA', () => {
+  const insert = (cols: string, values: unknown[]) => {
+    const params = values.map((_, i) => `$${String(i + 3)}`).join(', ');
+    return q(
+      `INSERT INTO image_generations (tenant_id, designer_id, provider, ${cols})
+       VALUES ($1, $2, 'stub', ${params})`,
+      [SEED_IDS.manufacturer, SEED_IDS.designer, ...values],
+    );
+  };
+
+  it('detectar y segmentar se registran sin producto (también intentos fallidos)', async () => {
+    await insert('operation, cost_usd', ['detect_objects', '0.0020']);
+    await insert('operation, status, error', ['segment_object', 'failed', 'timeout']);
+  });
+
+  it('replace_object exige producto y variant_hash', async () => {
+    expect(await pgErrorCode(insert('operation', ['replace_object']))).toBe('23514');
+    await insert('operation, product_id, variant_hash, cost_usd', [
+      'replace_object',
+      SEED_IDS.product(1),
+      'abc123',
+      '0.0400',
+    ]);
+  });
+
+  it('un resultado cacheado cuesta 0; operación y estado son vocabularios cerrados', async () => {
+    expect(
+      await pgErrorCode(insert('operation, cached, cost_usd', ['chat_edit', true, '0.04'])),
+    ).toBe('23514');
+    expect(await pgErrorCode(insert('operation', ['upscale']))).toBe('23514');
+    expect(await pgErrorCode(insert('operation, status', ['chat_edit', 'pending']))).toBe('23514');
+  });
+});
+
 describe('historial y estados pendientes', () => {
   it('no se puede borrar ni truncar el historial de cotizaciones', async () => {
     expect(await pgErrorCode(q(`DELETE FROM quote_items`))).toBe('23001');

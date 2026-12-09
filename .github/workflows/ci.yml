@@ -34,12 +34,23 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      # Redis para la cola BullMQ de packages/ai-provider (reintentos y dead-letter queue).
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       CI: 'true'
       EXPO_OFFLINE: '1'
       EXPO_NO_TELEMETRY: '1'
       NEXT_TELEMETRY_DISABLED: '1'
       TEST_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+      TEST_REDIS_URL: redis://localhost:6379
     steps:
       # Majors que corren sobre Node 24 (las v4 usaban Node 20, deprecado en los runners).
       - uses: actions/checkout@v7
@@ -72,7 +83,18 @@ jobs:
           git status --porcelain packages/db/migrations
           test -z "$(git status --porcelain packages/db/migrations)"
 
-      # Tests contra Postgres real (TEST_DATABASE_URL → servicio pgvector).
+      # Ninguna llamada a proveedores de IA fuera de packages/ai-provider.
+      - name: AI layer boundary
+        run: |
+          pattern="api\.bfl\.ai|api\.ultralytics\.com|grounding_dino|roboflow|BFL_API_KEY|ULTRALYTICS_API_KEY|GROUNDING_DINO_|from 'bullmq'|from 'ioredis'"
+          if grep -rnE "$pattern" apps packages \
+              --include='*.ts' --include='*.tsx' --include='*.js' --include='*.mjs' \
+              --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=ai-provider; then
+            echo "::error::Llamada a un proveedor de IA fuera de packages/ai-provider"
+            exit 1
+          fi
+
+      # Tests contra Postgres real (TEST_DATABASE_URL → servicio pgvector) y Redis (TEST_REDIS_URL).
       - name: Test
         run: pnpm test
 

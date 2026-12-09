@@ -101,7 +101,7 @@ describe('seed reproducible', () => {
   });
 
   it('con datos cargados, down --all revierte sin errores y todo se puede reconstruir', async () => {
-    expect(await migrateDown(t.ex, { all: true })).toHaveLength(4);
+    expect(await migrateDown(t.ex, { all: true })).toHaveLength(5);
     const left = await t.ex.query<{ n: number }>(
       `SELECT count(*)::int AS n FROM information_schema.tables
         WHERE table_schema = 'public' AND table_name <> 'schema_migrations'`,
