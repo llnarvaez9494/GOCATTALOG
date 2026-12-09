@@ -1,0 +1,40 @@
+/**
+ * Genera los archivos de prueba manual de la importación (fixtures/):
+ *   pnpm --filter @gocattalog/catalog-import fixtures
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  buildCsv,
+  buildImageOnlyPdf,
+  buildSpecSheetPdf,
+  buildXlsx,
+  corruptPdf,
+  SAMPLE_CSV_ES,
+  SAMPLE_PRICE_LIST,
+  SAMPLE_SPEC_SHEET,
+} from '../src/testing/fixtures';
+
+const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'fixtures');
+mkdirSync(out, { recursive: true });
+
+const files: [string, Uint8Array][] = [
+  ['northbeam-price-list.xlsx', await buildXlsx(SAMPLE_PRICE_LIST)],
+  ['northbeam-lista-es.csv', buildCsv(SAMPLE_CSV_ES, { delimiter: ';', bom: true })],
+  ['northbeam-spec-sheet.pdf', await buildSpecSheetPdf(SAMPLE_SPEC_SHEET)],
+  ['corrupt.pdf', corruptPdf()],
+  ['scanned-no-text.pdf', await buildImageOnlyPdf()],
+  [
+    'unrecognized-columns.csv',
+    buildCsv([
+      ['Foo', 'Bar', 'Baz'],
+      ['1', '2', '3'],
+    ]),
+  ],
+];
+for (const [name, bytes] of files) {
+  writeFileSync(join(out, name), bytes);
+  console.log(`${name} (${String(bytes.length)} bytes)`);
+}

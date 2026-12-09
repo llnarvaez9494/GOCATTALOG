@@ -542,5 +542,144 @@
       "upload": "Impossible de téléverser ce fichier. Vérifiez son format et sa taille."
     },
     "reload": "Recharger"
+  },
+  "catalogImport": {
+    "title": "Importer le catalogue",
+    "open": "Importer le catalogue",
+    "description": "Téléversez votre liste de prix (Excel ou CSV) ou votre fiche technique PDF. Nous proposons les produits et vous choisissez lesquels importer.",
+    "upload": {
+      "label": "Fichier du catalogue",
+      "hint": "Excel (.xlsx) jusqu'à 20 Mo, CSV jusqu'à 10 Mo ou PDF jusqu'à 50 Mo.",
+      "button": "Téléverser et traiter",
+      "uploading": "Téléversement…"
+    },
+    "uploadError": {
+      "UNSUPPORTED_TYPE": "Format non pris en charge. Utilisez .xlsx, .csv ou .pdf.",
+      "LEGACY_XLS": "L'ancien format .xls n'est pas pris en charge : enregistrez-le en .xlsx.",
+      "TOO_LARGE": "Le fichier dépasse la taille maximale pour son type.",
+      "RATE_LIMITED": "Trop d’importations. Réessayez dans une heure.",
+      "QUEUE_UNAVAILABLE": "Impossible de lancer le traitement. Réessayez depuis l'historique.",
+      "EMPTY_FILE": "Le fichier est vide.",
+      "generic": "Le fichier n'a pas pu être téléversé."
+    },
+    "history": {
+      "title": "Importations",
+      "caption": "Historique des importations",
+      "empty": "Vous n'avez encore importé aucun catalogue.",
+      "file": "Fichier",
+      "date": "Date",
+      "status": "Statut",
+      "products": "Produits",
+      "unnamed": "Liste initiale"
+    },
+    "status": {
+      "processing": "Traitement",
+      "ready": "Prête à réviser",
+      "failed": "Échec"
+    },
+    "stage": {
+      "queued": "En file d'attente",
+      "reading": "Lecture du fichier",
+      "extracting": "Extraction des produits",
+      "saving": "Enregistrement des propositions",
+      "done": "Terminé"
+    },
+    "failure": {
+      "corrupt_file": "Le fichier est endommagé ou illisible.",
+      "encrypted_pdf": "Le PDF est protégé par un mot de passe.",
+      "no_text": "Le PDF ne contient pas de texte sélectionnable (est-ce un scan ?).",
+      "unrecognized_columns": "Colonnes non reconnues (il faut au moins le SKU ou le nom, plus une autre colonne).",
+      "no_products": "Aucun produit trouvé dans le fichier.",
+      "too_many_rows": "Le fichier contient trop de lignes ou de pages.",
+      "file_missing": "Le fichier téléversé n'est plus disponible.",
+      "extraction_unavailable": "Le service d'extraction n'a pas répondu. Vous pouvez réessayer.",
+      "timeout": "Le traitement a pris trop de temps. Vous pouvez réessayer.",
+      "queue_unavailable": "La file de traitement n'est pas disponible. Vous pouvez réessayer.",
+      "internal_error": "Une erreur inattendue est survenue. Vous pouvez réessayer."
+    },
+    "processingTitle": "Traitement de {file}",
+    "processingHint": "Vous pouvez quitter cette page : le traitement continue et la boîte sera prête ici.",
+    "failedTitle": "L'importation a échoué",
+    "found": "{count, plural, =0 {Aucun produit trouvé} one {# produit trouvé} other {# produits trouvés}}",
+    "summary": "{pending} en attente · {approved} importés · {rejected} écartés",
+    "reviewNotice": "Ce sont des propositions extraites du fichier : vérifiez chaque ligne avant de l’importer. Les produits sont créés en brouillon et les certifications restent en attente de document.",
+    "source": {
+      "pdf": "Page {page}",
+      "sheet": "{sheet}, ligne {row}",
+      "csv": "Ligne {row}"
+    },
+    "columns": {
+      "source": "Origine",
+      "sku": "SKU",
+      "name": "Nom",
+      "category": "Catégorie",
+      "price": "Prix",
+      "certifications": "Certifications",
+      "warnings": "Avertissements",
+      "status": "Statut"
+    },
+    "warning": {
+      "category_unmapped": "Sans catégorie",
+      "category_inferred": "Catégorie déduite",
+      "category_not_allowed": "Catégorie non activée",
+      "price_missing": "Sans prix",
+      "price_range": "Fourchette de prix (le plus bas retenu)",
+      "currency_mismatch": "Autre devise",
+      "dimensions_order_assumed": "Ordre des dimensions supposé (L×P×H)",
+      "converted_from_cm": "Dimensions converties depuis cm",
+      "certification_ambiguous": "Certification ambiguë",
+      "certification_unmapped": "Certification non reconnue",
+      "certification_inherited": "Certification héritée",
+      "image_pending": "Image en attente",
+      "sku_missing": "Sans SKU",
+      "sku_exists": "Le SKU existe déjà",
+      "sku_duplicate_in_file": "SKU répété dans le fichier",
+      "not_found_in_source": "SKU introuvable sur la page"
+    },
+    "outcome": {
+      "created": "Importé",
+      "sku_exists": "Non importé : le SKU existe déjà",
+      "category_not_allowed": "Non importé : catégorie non activée",
+      "incomplete": "Non importé : données obligatoires manquantes",
+      "invalid": "Non importé : données invalides",
+      "foreign_url": "Non importé : fichier d'un autre compte",
+      "not_pending": "Déjà traité"
+    },
+    "itemStatus": {
+      "pending": "En attente",
+      "approved": "Importé",
+      "rejected": "Écarté"
+    },
+    "missing": "Manque : {fields}",
+    "actions": {
+      "approveSelected": "Approuver et importer ({count})",
+      "approveAll": "Tout approuver et importer",
+      "rejectSelected": "Écarter ({count})",
+      "details": "Détail",
+      "retry": "Réessayer",
+      "backToImports": "Retour aux importations",
+      "viewProduct": "Voir le produit",
+      "selectAll": "Sélectionner toutes les lignes en attente",
+      "selectRow": "Sélectionner {name}"
+    },
+    "categoryPlaceholder": "Choisir une catégorie",
+    "details": {
+      "title": "Détail de la proposition",
+      "excerpt": "Texte d'origine",
+      "detected": "Certifications détectées",
+      "explicit": "explicite",
+      "inferred": "déduite de la catégorie",
+      "unmapped": "non reconnue",
+      "none": "Aucune certification détectée",
+      "noExcerpt": "Pas de texte d'origine"
+    },
+    "toast": {
+      "approved": "{count, plural, one {# produit importé en brouillon} other {# produits importés en brouillon}}",
+      "notImported": "{count, plural, one {# ligne n'a pas pu être importée} other {# lignes n'ont pas pu être importées}} : vérifiez le motif sur chacune.",
+      "rejected": "{count, plural, one {# proposition écartée} other {# propositions écartées}}",
+      "failed": "L'importation a échoué",
+      "saveError": "La modification n'a pas pu être enregistrée",
+      "stale": "La ligne a changé dans un autre onglet ; elle a été rechargée."
+    }
   }
 }

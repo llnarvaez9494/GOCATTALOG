@@ -28,6 +28,7 @@ export const TENANT_TABLES = [
   'product_embeddings',
   'catalog_versions',
   'catalog_changes',
+  'catalog_import_items',
   'quotes',
   'quote_items',
   'image_generations',

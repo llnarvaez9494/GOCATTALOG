@@ -1,6 +1,7 @@
 import { createDb } from '@gocattalog/db';
 
 import { createSupabaseAssetStorage } from './assets';
+import { createImportDispatcherFor, IMPORT_BUCKET } from './catalog-import/setup';
 import { getDemoServices, isDemoMode } from './demo';
 import { createSupabaseAuthProvider } from './auth/supabase-provider';
 import { getServerEnv } from './env';
@@ -16,20 +17,29 @@ export function getServices(): Services {
   if (globalForServices.gocattalogServices) return globalForServices.gocattalogServices;
   const env = getServerEnv();
   const appUrl = env.NEXT_PUBLIC_APP_URL;
+  const db = createDb(env.DATABASE_URL).db;
+  const now = () => new Date();
+  const importFiles = createSupabaseAssetStorage({
+    url: env.SUPABASE_URL,
+    serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
+    bucket: IMPORT_BUCKET,
+  });
   const services: Services = {
-    db: createDb(env.DATABASE_URL).db,
+    db,
     auth: createSupabaseAuthProvider({
       url: env.SUPABASE_URL,
       anonKey: env.SUPABASE_ANON_KEY,
       serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
       emailRedirectTo: appUrl ? new URL('/auth/callback', appUrl).toString() : undefined,
     }),
-    now: () => new Date(),
+    now,
     hashSecret: env.AUTH_HASH_SECRET,
     assets: createSupabaseAssetStorage({
       url: env.SUPABASE_URL,
       serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
     }),
+    importFiles,
+    imports: createImportDispatcherFor({ db, files: importFiles, now }),
   };
   globalForServices.gocattalogServices = services;
   return services;

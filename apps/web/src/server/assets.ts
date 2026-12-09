@@ -15,6 +15,8 @@ export interface AssetStorage {
   put(key: string, bytes: Uint8Array, contentType: string): Promise<string>;
   /** Solo el driver de memoria sirve archivos él mismo (ruta /api/assets/[...key]). */
   get(key: string): Promise<StoredAsset | null>;
+  /** Lee los bytes de un archivo propio por su URL (null si no es de aquí o no existe). */
+  read(url: string): Promise<Uint8Array | null>;
 }
 
 /** Logos: PNG, JPEG o WEBP, máx. 2 MB. SVG NO (puede llevar scripts). */
@@ -45,22 +47,32 @@ export const EXTENSION_OF = {
   'image/webp': 'webp',
 } as const;
 
-const KEY_PATTERN = /^[a-z0-9-]+\/[a-z0-9-]+\.(png|jpg|webp|pdf|dwg|rvt|skp|ifc|glb|zip)$/;
+const KEY_PATTERN = /^[a-z0-9-]+\/[a-z0-9-]+\.(png|jpg|webp|pdf|dwg|rvt|skp|ifc|glb|zip|xlsx|csv)$/;
 export const isAssetKey = (key: string) => KEY_PATTERN.test(key);
 
-export function createMemoryAssetStorage(): AssetStorage & { objects: Map<string, StoredAsset> } {
+/**
+ * Almacenamiento en memoria. Con el prefijo por defecto lo sirve /api/assets; con otro prefijo
+ * (p. ej. `memory://catalog-imports/`) es privado: solo se lee del lado servidor.
+ */
+export function createMemoryAssetStorage(
+  prefix = '/api/assets/',
+): AssetStorage & { objects: Map<string, StoredAsset> } {
   const objects = new Map<string, StoredAsset>();
   return {
     driver: 'memory',
-    publicPrefix: '/api/assets/',
+    publicPrefix: prefix,
     objects,
     put(key, bytes, contentType) {
       if (!isAssetKey(key)) return Promise.reject(new Error('Clave de archivo inválida'));
       objects.set(key, { bytes, contentType });
-      return Promise.resolve(`/api/assets/${key}`);
+      return Promise.resolve(`${prefix}${key}`);
     },
     get(key) {
       return Promise.resolve(objects.get(key) ?? null);
+    },
+    read(url) {
+      if (!url.startsWith(prefix)) return Promise.resolve(null);
+      return Promise.resolve(objects.get(url.slice(prefix.length))?.bytes ?? null);
     },
   };
 }
@@ -93,6 +105,19 @@ export function createSupabaseAssetStorage(options: {
     },
     get() {
       return Promise.resolve(null);
+    },
+    // Lectura autenticada (sirve también para buckets privados, como `catalog-imports`).
+    async read(url) {
+      const publicPrefix = `${base}/storage/v1/object/public/${bucket}/`;
+      if (!url.startsWith(publicPrefix)) return null;
+      const key = url.slice(publicPrefix.length);
+      if (!isAssetKey(key)) return null;
+      const res = await http(`${base}/storage/v1/object/${bucket}/${key}`, {
+        headers: { authorization: `Bearer ${options.serviceRoleKey}` },
+      });
+      if (res.status === 404 || res.status === 400) return null;
+      if (!res.ok) throw new Error(`Supabase Storage respondió ${String(res.status)}`);
+      return new Uint8Array(await res.arrayBuffer());
     },
   };
 }

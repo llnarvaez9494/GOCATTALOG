@@ -14,7 +14,10 @@ export type {
   DetectedObject,
   DetectionBackend,
   EditBackend,
+  ExtractionBackend,
+  ExtractionInput,
   Metered,
+  PdfPageText,
   ReplaceObjectOptions,
 } from './types';
 export { AI_OPERATIONS } from './types';
@@ -24,7 +27,9 @@ export {
   readAIEnv,
   DETECT_PROVIDERS,
   EDIT_PROVIDERS,
+  EXTRACT_PROVIDERS,
   type AIEnv,
+  type ExtractProviderName,
   type DetectProviderName,
   type EditProviderName,
 } from './env';
@@ -54,7 +59,22 @@ export {
   createSupabaseStorage,
   type ObjectStorage,
 } from './storage';
-export { createStorage, resolveProviders, type ResolvedProviders } from './select';
+export {
+  createStorage,
+  resolveExtraction,
+  resolveProviders,
+  type ResolvedExtraction,
+  type ResolvedProviders,
+} from './select';
+export { createHeuristicExtraction, extractHeuristically } from './providers/extract-stub';
+export { createAnthropicExtraction, EXTRACTION_OUTPUT_SCHEMA } from './providers/anthropic-extract';
+export {
+  createJobProducer,
+  startJobWorker,
+  type JobProducer,
+  type JobQueueSettings,
+  type JobWorkerHandle,
+} from './jobs';
 export { executeOperation, type ExecutorDeps } from './executor';
 export {
   connectRedis,

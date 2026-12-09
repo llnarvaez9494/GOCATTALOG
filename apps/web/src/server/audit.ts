@@ -13,6 +13,11 @@ export const AUDIT_ACTIONS = {
   CATALOG_PRODUCT_UPDATED: 'catalog.product_updated',
   CATALOG_PRODUCT_ARCHIVED: 'catalog.product_archived',
   CATALOG_PRODUCT_RESTORED: 'catalog.product_restored',
+  /** Importación de catálogo (Prompt 08). */
+  CATALOG_IMPORT_UPLOADED: 'catalog.import_uploaded',
+  CATALOG_IMPORT_APPROVED: 'catalog.import_approved',
+  CATALOG_IMPORT_REJECTED: 'catalog.import_rejected',
+  CATALOG_IMPORT_RETRIED: 'catalog.import_retried',
   /** "Entrar como" de un admin de plataforma. El endpoint llega en el Prompt 25. */
   ADMIN_IMPERSONATE_START: 'admin.impersonate_start',
   ADMIN_IMPERSONATE_END: 'admin.impersonate_end',

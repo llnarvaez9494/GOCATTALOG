@@ -84,12 +84,14 @@ jobs:
           test -z "$(git status --porcelain packages/db/migrations)"
 
       # Ninguna llamada a proveedores de IA fuera de packages/ai-provider.
+      # next.config.ts solo NOMBRA paquetes para no empaquetarlos (serverExternalPackages).
       - name: AI layer boundary
         run: |
-          pattern="api\.bfl\.ai|api\.ultralytics\.com|grounding_dino|roboflow|BFL_API_KEY|ULTRALYTICS_API_KEY|GROUNDING_DINO_|from 'bullmq'|from 'ioredis'"
+          pattern="api\.bfl\.ai|api\.ultralytics\.com|grounding_dino|roboflow|BFL_API_KEY|ULTRALYTICS_API_KEY|GROUNDING_DINO_|api\.anthropic\.com|ANTHROPIC_API_KEY|@anthropic-ai/sdk|from 'bullmq'|from 'ioredis'"
           if grep -rnE "$pattern" apps packages \
               --include='*.ts' --include='*.tsx' --include='*.js' --include='*.mjs' \
-              --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=ai-provider; then
+              --exclude-dir=node_modules --exclude-dir=.next --exclude-dir=ai-provider \
+              --exclude=next.config.ts; then
             echo "::error::Llamada a un proveedor de IA fuera de packages/ai-provider"
             exit 1
           fi

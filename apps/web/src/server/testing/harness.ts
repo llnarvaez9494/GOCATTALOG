@@ -5,6 +5,7 @@ import { TRPCError } from '@trpc/server';
 import { expect } from 'vitest';
 
 import { createMemoryAssetStorage } from '../assets';
+import { createImportDispatcherFor, MEMORY_IMPORT_PREFIX } from '../catalog-import/setup';
 import { FakeAuthProvider } from '../auth/fake-provider';
 import { appRouter } from '../router';
 import { createCallerFactory, type Services } from '../trpc';
@@ -68,12 +69,21 @@ export async function createHarness(): Promise<Harness> {
   }
 
   const clock = { now: new Date('2026-12-09T15:00:00Z') };
+  const importFiles = createMemoryAssetStorage(MEMORY_IMPORT_PREFIX);
   const services: Services = {
     db: t.db,
     auth,
     now: () => clock.now,
     hashSecret: TEST_HASH_SECRET,
     assets: createMemoryAssetStorage(),
+    importFiles,
+    imports: createImportDispatcherFor({
+      db: t.db,
+      files: importFiles,
+      now: () => clock.now,
+      env: {},
+      quiet: true,
+    }),
   };
 
   return {

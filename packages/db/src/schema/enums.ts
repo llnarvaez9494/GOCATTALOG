@@ -73,6 +73,19 @@ export const catalogChangeStatus = pgEnum('catalog_change_status', [
   'applied',
 ]);
 
+/** Importación de catálogo (Prompt 08). */
+export const catalogVersionStatus = pgEnum('catalog_version_status', [
+  'processing',
+  'ready',
+  'failed',
+]);
+
+export const catalogImportItemStatus = pgEnum('catalog_import_item_status', [
+  'pending',
+  'approved',
+  'rejected',
+]);
+
 export const quoteStatus = pgEnum('quote_status', [
   'draft',
   'submitted',

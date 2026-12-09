@@ -111,4 +111,6 @@ export async function pruneExpiredRateLimits(db: AppDatabase, now: Date): Promis
 /** Subidas de archivos del catálogo (CAD, PDF, imágenes…). */
 export const CATALOG_RATE_LIMITS = {
   assetUploadPerUser: { name: 'catalog:upload:user', limit: 120, windowMs: 60 * MINUTE },
+  /** Importaciones de catálogo (Prompt 08): cada una puede costar extracción con IA. */
+  importPerUser: { name: 'catalog:import:user', limit: 20, windowMs: 60 * MINUTE },
 } as const satisfies Record<string, RateLimitRule>;

@@ -542,5 +542,144 @@
       "upload": "No pudimos subir ese archivo. Revisa su formato y tamaño."
     },
     "reload": "Recargar"
+  },
+  "catalogImport": {
+    "title": "Importar catálogo",
+    "open": "Importar catálogo",
+    "description": "Sube tu lista de precios (Excel o CSV) o tu ficha técnica en PDF. Te proponemos los productos y tú decides cuáles importar.",
+    "upload": {
+      "label": "Archivo del catálogo",
+      "hint": "Excel (.xlsx) hasta 20 MB, CSV hasta 10 MB o PDF hasta 50 MB.",
+      "button": "Subir y procesar",
+      "uploading": "Subiendo…"
+    },
+    "uploadError": {
+      "UNSUPPORTED_TYPE": "Formato no admitido. Usa .xlsx, .csv o .pdf.",
+      "LEGACY_XLS": "El formato .xls antiguo no se admite: guárdalo como .xlsx.",
+      "TOO_LARGE": "El archivo supera el tamaño máximo para su tipo.",
+      "RATE_LIMITED": "Hiciste demasiadas importaciones. Intenta en una hora.",
+      "QUEUE_UNAVAILABLE": "No pudimos iniciar el procesamiento. Reintenta desde el historial.",
+      "EMPTY_FILE": "El archivo está vacío.",
+      "generic": "No se pudo subir el archivo."
+    },
+    "history": {
+      "title": "Importaciones",
+      "caption": "Historial de importaciones",
+      "empty": "Aún no has importado ningún catálogo.",
+      "file": "Archivo",
+      "date": "Fecha",
+      "status": "Estado",
+      "products": "Productos",
+      "unnamed": "Lista inicial"
+    },
+    "status": {
+      "processing": "Procesando",
+      "ready": "Lista para revisar",
+      "failed": "Falló"
+    },
+    "stage": {
+      "queued": "En cola",
+      "reading": "Leyendo el archivo",
+      "extracting": "Extrayendo productos",
+      "saving": "Guardando propuestas",
+      "done": "Terminado"
+    },
+    "failure": {
+      "corrupt_file": "El archivo está dañado o no se puede leer.",
+      "encrypted_pdf": "El PDF está protegido con contraseña.",
+      "no_text": "El PDF no tiene texto seleccionable (¿es un escaneo?).",
+      "unrecognized_columns": "No reconocimos las columnas (se necesita al menos SKU o nombre, y otra columna).",
+      "no_products": "No se encontró ningún producto en el archivo.",
+      "too_many_rows": "El archivo tiene demasiadas filas o páginas.",
+      "file_missing": "El archivo subido ya no está disponible.",
+      "extraction_unavailable": "El servicio de extracción no respondió. Puedes reintentar.",
+      "timeout": "El procesamiento tardó demasiado. Puedes reintentar.",
+      "queue_unavailable": "La cola de procesamiento no está disponible. Puedes reintentar.",
+      "internal_error": "Ocurrió un error inesperado. Puedes reintentar."
+    },
+    "processingTitle": "Procesando {file}",
+    "processingHint": "Puedes salir de esta página: el proceso continúa y la bandeja quedará lista aquí.",
+    "failedTitle": "La importación falló",
+    "found": "{count, plural, =0 {No se encontraron productos} one {# producto encontrado} other {# productos encontrados}}",
+    "summary": "{pending} pendientes · {approved} importados · {rejected} descartados",
+    "reviewNotice": "Son propuestas extraídas del archivo: revisa cada fila antes de importarla. Los productos se crean como borrador y las certificaciones quedan pendientes de documento.",
+    "source": {
+      "pdf": "Página {page}",
+      "sheet": "{sheet}, fila {row}",
+      "csv": "Fila {row}"
+    },
+    "columns": {
+      "source": "Origen",
+      "sku": "SKU",
+      "name": "Nombre",
+      "category": "Categoría",
+      "price": "Precio",
+      "certifications": "Certificaciones",
+      "warnings": "Avisos",
+      "status": "Estado"
+    },
+    "warning": {
+      "category_unmapped": "Sin categoría",
+      "category_inferred": "Categoría deducida",
+      "category_not_allowed": "Categoría no habilitada",
+      "price_missing": "Sin precio",
+      "price_range": "Precio en rango (se tomó el menor)",
+      "currency_mismatch": "Otra moneda",
+      "dimensions_order_assumed": "Orden de medidas asumido (An×Fo×Al)",
+      "converted_from_cm": "Medidas convertidas de cm",
+      "certification_ambiguous": "Certificación ambigua",
+      "certification_unmapped": "Certificación no reconocida",
+      "certification_inherited": "Certificación heredada",
+      "image_pending": "Imagen pendiente",
+      "sku_missing": "Sin SKU",
+      "sku_exists": "El SKU ya existe",
+      "sku_duplicate_in_file": "SKU repetido en el archivo",
+      "not_found_in_source": "SKU no encontrado en la página"
+    },
+    "outcome": {
+      "created": "Importado",
+      "sku_exists": "No importado: el SKU ya existe",
+      "category_not_allowed": "No importado: categoría no habilitada",
+      "incomplete": "No importado: faltan datos obligatorios",
+      "invalid": "No importado: hay datos inválidos",
+      "foreign_url": "No importado: archivo de otra cuenta",
+      "not_pending": "Ya decidido"
+    },
+    "itemStatus": {
+      "pending": "Pendiente",
+      "approved": "Importado",
+      "rejected": "Descartado"
+    },
+    "missing": "Falta: {fields}",
+    "actions": {
+      "approveSelected": "Aprobar e importar ({count})",
+      "approveAll": "Aprobar e importar todo",
+      "rejectSelected": "Descartar ({count})",
+      "details": "Detalle",
+      "retry": "Reintentar",
+      "backToImports": "Volver a importaciones",
+      "viewProduct": "Ver producto",
+      "selectAll": "Seleccionar todas las pendientes",
+      "selectRow": "Seleccionar {name}"
+    },
+    "categoryPlaceholder": "Elegir categoría",
+    "details": {
+      "title": "Detalle de la propuesta",
+      "excerpt": "Texto de origen",
+      "detected": "Certificaciones detectadas",
+      "explicit": "explícita",
+      "inferred": "deducida por la categoría",
+      "unmapped": "no reconocida",
+      "none": "Sin certificaciones detectadas",
+      "noExcerpt": "Sin texto de origen"
+    },
+    "toast": {
+      "approved": "{count, plural, one {# producto importado como borrador} other {# productos importados como borrador}}",
+      "notImported": "{count, plural, one {# fila no se pudo importar} other {# filas no se pudieron importar}}: revisa el motivo en cada una.",
+      "rejected": "{count, plural, one {# propuesta descartada} other {# propuestas descartadas}}",
+      "failed": "La importación falló",
+      "saveError": "No se pudo guardar el cambio",
+      "stale": "La fila cambió en otra pestaña; se recargó."
+    }
   }
 }
