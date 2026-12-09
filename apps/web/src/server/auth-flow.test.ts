@@ -1,12 +1,16 @@
-import { eq, schema } from '@gocattalog/db';
+import { createHash } from 'node:crypto';
+
+import { and, eq, schema } from '@gocattalog/db';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { pseudonymize } from './pseudonym';
 import {
   createHarness,
   expectTRPCError,
   PASSWORD,
   SEED_EMAILS,
   SEED_IDS,
+  TEST_HASH_SECRET,
   type Harness,
 } from './testing/harness';
 
@@ -66,6 +70,49 @@ describe('auth.signUp', () => {
   });
 });
 
+describe('auth.signIn no aplica la política de contraseñas del alta', () => {
+  const email = 'corto@northbeam.example.com';
+
+  beforeAll(async () => {
+    // Cuenta creada por un admin con una contraseña de 6 caracteres (Supabase acepta ≥ 6;
+    // nuestra política de alta exige 10).
+    await h.t.db.insert(schema.users).values({
+      tenantId: SEED_IDS.manufacturer,
+      role: 'manufacturer',
+      email,
+      emailDomain: 'northbeam.example.com',
+    });
+    h.auth.addAccount(email, 'abc123', true);
+  });
+
+  it('login con contraseña CORTA que es la correcta → funciona', async () => {
+    const res = await h.caller(null, '192.0.2.40').auth.signIn({ email, password: 'abc123' });
+    expect(res.user).toMatchObject({ role: 'manufacturer', tenantId: SEED_IDS.manufacturer });
+  });
+
+  it('contraseña corta incorrecta → UNAUTHORIZED (no BAD_REQUEST por la política)', async () => {
+    await expectTRPCError(
+      h.caller(null, '192.0.2.41').auth.signIn({ email, password: 'xyz' }),
+      'UNAUTHORIZED',
+    );
+  });
+
+  it('solo se rechaza una contraseña vacía (o un payload gigante)', async () => {
+    await expectTRPCError(h.caller(null).auth.signIn({ email, password: '' }), 'BAD_REQUEST');
+    await expectTRPCError(
+      h.caller(null).auth.signIn({ email, password: 'x'.repeat(1025) }),
+      'BAD_REQUEST',
+    );
+  });
+
+  it('el alta SÍ sigue exigiendo la política (mínimo 10)', async () => {
+    await expectTRPCError(
+      h.caller(null).auth.signUp({ email: 'nuevo-corto@x.example.com', password: 'abc123' }),
+      'BAD_REQUEST',
+    );
+  });
+});
+
 describe('auth.signIn', () => {
   it('correo sin verificar → FORBIDDEN EMAIL_NOT_VERIFIED', async () => {
     await h
@@ -99,7 +146,12 @@ describe('auth.signIn', () => {
     const audit = await h.t.db
       .select()
       .from(schema.auditLog)
-      .where(eq(schema.auditLog.action, 'auth.login'));
+      .where(
+        and(
+          eq(schema.auditLog.action, 'auth.login'),
+          eq(schema.auditLog.actorId, SEED_IDS.manufacturerUser),
+        ),
+      );
     expect(audit).toHaveLength(1);
     expect(audit[0]).toMatchObject({
       actorId: SEED_IDS.manufacturerUser,
@@ -108,8 +160,10 @@ describe('auth.signIn', () => {
       targetId: SEED_IDS.manufacturerUser,
     });
     const meta = audit[0]?.metadataJson as Record<string, unknown>;
-    expect(meta).toHaveProperty('ipHash');
-    expect(JSON.stringify(meta)).not.toContain('192.0.2.7'); // la IP no se guarda en claro
+    // La IP no se guarda en claro ni como sha256 simple (reversible): es un HMAC con secreto.
+    expect(meta.ipHash).toBe(pseudonymize(TEST_HASH_SECRET, 'audit:ip', '192.0.2.7'));
+    expect(meta.ipHash).not.toBe(createHash('sha256').update('192.0.2.7').digest('hex'));
+    expect(JSON.stringify(meta)).not.toContain('192.0.2.7');
     expect(JSON.stringify(audit)).not.toContain(PASSWORD);
   });
 

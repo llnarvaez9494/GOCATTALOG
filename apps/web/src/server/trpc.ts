@@ -4,20 +4,23 @@ import { initTRPC, TRPCError } from '@trpc/server';
 
 import type { AuthProvider } from './auth/provider';
 import { resolveAppUser } from './auth/users';
-import { hitRateLimit, type RateLimitRule } from './rate-limit';
+import { getClientIpPolicy, readClientIp, type ClientIpPolicy } from './client-ip';
+import { hitRateLimit, resetRateLimit, type RateLimitRule } from './rate-limit';
 
 /** Dependencias del servidor: inyectables para que los tests usen PGlite y un auth falso. */
 export interface Services {
   db: AppDatabase;
   auth: AuthProvider;
   now: () => Date;
+  /** Secreto para seudonimizar IPs y correos (HMAC). AUTH_HASH_SECRET en producción. */
+  hashSecret: string;
 }
 
 export interface Context {
   services: Services;
   /** Bearer token del header Authorization (null si no viene). */
   accessToken: string | null;
-  /** IP del cliente (primer valor de x-forwarded-for, la fija el proxy de la plataforma). */
+  /** IP del cliente según la política de proxies de confianza (ver client-ip.ts). */
   clientIp: string;
 }
 
@@ -27,22 +30,21 @@ export function readBearerToken(headers: Headers): string | null {
   return match?.[1] ?? null;
 }
 
-export function readClientIp(headers: Headers): string {
-  const forwarded = headers.get('x-forwarded-for')?.split(',')[0]?.trim();
-  return forwarded || headers.get('x-real-ip') || 'unknown';
-}
-
 /**
  * Contexto por request. Los servicios se resuelven de forma perezosa: un endpoint público
  * como `health` funciona aunque no haya base ni Supabase configurados.
  */
-export function createContext(resolveServices: () => Services, req: Request): Context {
+export function createContext(
+  resolveServices: () => Services,
+  req: Request,
+  ipPolicy: ClientIpPolicy = getClientIpPolicy(process.env),
+): Context {
   return {
     get services() {
       return resolveServices();
     },
     accessToken: readBearerToken(req.headers),
-    clientIp: readClientIp(req.headers),
+    clientIp: readClientIp(req.headers, ipPolicy),
   };
 }
 
@@ -61,18 +63,21 @@ export const AUTH_ERRORS = {
   RATE_LIMITED: 'RATE_LIMITED',
 } as const;
 
+export type RateLimitCheck = readonly [RateLimitRule, string];
+
 /**
  * Aplica reglas de rate limiting; lanza TOO_MANY_REQUESTS si alguna se excede.
  * Se evalúan TODAS (cada intento cuenta en cada regla).
  */
 export async function enforceRateLimits(
   ctx: Context,
-  checks: readonly (readonly [RateLimitRule, string])[],
+  checks: readonly RateLimitCheck[],
 ): Promise<void> {
+  const { db, hashSecret } = ctx.services;
   const now = ctx.services.now();
   let retryAfter = 0;
   for (const [rule, subject] of checks) {
-    const result = await hitRateLimit(ctx.services.db, rule, subject, now);
+    const result = await hitRateLimit(db, hashSecret, rule, subject, now);
     if (!result.allowed) retryAfter = Math.max(retryAfter, result.retryAfterSeconds);
   }
   if (retryAfter > 0) {
@@ -80,6 +85,16 @@ export async function enforceRateLimits(
       code: 'TOO_MANY_REQUESTS',
       message: `${AUTH_ERRORS.RATE_LIMITED}: reintenta en ${String(retryAfter)} s`,
     });
+  }
+}
+
+/** Reinicia contadores: el intento terminó bien y no debe contar como fallo. */
+export async function resetRateLimits(
+  ctx: Context,
+  checks: readonly RateLimitCheck[],
+): Promise<void> {
+  for (const [rule, subject] of checks) {
+    await resetRateLimit(ctx.services.db, ctx.services.hashSecret, rule, subject);
   }
 }
 

@@ -101,8 +101,12 @@ export async function resolveTenantAccess(
     )
     .limit(1);
   const status = rows[0]?.designerStatus;
-  return status === 'pending' || status === 'verified' ? 'linked' : 'none';
+  return status !== undefined && isActiveDesignerStatus(status) ? 'linked' : 'none';
 }
+
+/** Un diseñador suspendido o rechazado no obtiene acceso ni nuevos vínculos aprobados. */
+export const isActiveDesignerStatus = (status: string) =>
+  status === 'pending' || status === 'verified';
 
 /** Precio trade exacto: solo con acceso total o vínculo aprobado. */
 export const canViewTradePrices = (access: TenantAccess) => access !== 'none';

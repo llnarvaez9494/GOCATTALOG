@@ -113,11 +113,18 @@ Supabase Auth (email + contraseña, verificación de correo obligatoria) detrás
 - **Endpoints:** `auth.signUp`, `auth.signIn`, `auth.me`, `auth.logout`,
   `auth.requestEmailVerification`, `designerLinks.approve`, `admin.setUserRole`,
   `catalog.productPrice`. El cliente envía `Authorization: Bearer <access_token>`.
+- **Catálogo:** `catalog.productPrice` solo expone productos publicados (`status = 'active'`);
+  sin acceso al tenant dueño (o con borrador/descontinuado) responde `NOT_FOUND`, sin datos.
 - **audit_log:** login exitoso, logout, aprobación de vínculo, cambio de rol e impersonación
-  (helper listo para el Prompt 25).
-- **Rate limiting** en Postgres (`auth_rate_limits`, compartido entre instancias): login 5/15 min
-  por correo y 20/15 min por IP; registro 5/h por IP; reenvío de verificación 3/h por correo y
-  10/h por IP.
+  (helper listo para el Prompt 25). La IP se guarda como HMAC con `AUTH_HASH_SECRET`.
+- **Rate limiting** en Postgres (`auth_rate_limits`, claves HMAC, compartido entre instancias).
+  Login: 20/15 min por IP; 5 fallos/15 min por correo+IP (el atacante se bloquea a sí mismo,
+  no a la víctima); 50 fallos/15 min por correo desde cualquier IP (temporal). Un login exitoso
+  reinicia los contadores de fallos. Registro 5/h por IP; reenvío de verificación 3/h por
+  correo y 10/h por IP.
+- **IP del cliente** (`client-ip.ts`): solo de headers de un proxy de confianza. En Vercel,
+  `x-vercel-forwarded-for`; en otro hosting, la entrada N-ésima desde la derecha de
+  `x-forwarded-for` (`TRUSTED_PROXY_HOPS`). La app debe ir detrás de ese proxy.
 - **Supabase (configuración única):** activar "Confirm email"; mantener también sus límites de
   auth (la anon key es pública y alguien podría llamar a Supabase directamente).
 - Tests: `pnpm --filter @gocattalog/web test` (PGlite + seed + proveedor de identidad falso).

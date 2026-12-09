@@ -7,13 +7,22 @@ import { protectedProcedure, router } from '../trpc';
 
 const { products } = schema;
 
+/**
+ * Estado publicado del producto. El enum `product_status` es draft | active | discontinued:
+ * `active` es el único estado publicado. Borradores y descontinuados no se exponen aquí.
+ */
+export const PUBLISHED_PRODUCT_STATUS = 'active';
+
+const notFound = () => new TRPCError({ code: 'NOT_FOUND', message: 'Producto no encontrado' });
+
 export const catalogRouter = router({
   /**
-   * Precio trade de un producto, aplicando la política en el servidor:
+   * Precio trade de un producto PUBLICADO, aplicando la política en el servidor:
    *  - admin, o miembro del tenant dueño          → precio exacto
    *  - diseñador con vínculo APROBADO a ese tenant → precio exacto
-   *  - diseñador sin vínculo aprobado              → producto visible, precio oculto
-   *  - fabricante/dealer de OTRO tenant            → NOT_FOUND (no revela que existe)
+   *  - cualquier otro (diseñador sin vínculo aprobado, miembro de otro tenant)
+   *                                                → NOT_FOUND, sin nombre ni SKU
+   *  - borrador, descontinuado o borrado           → NOT_FOUND para todos
    */
   productPrice: protectedProcedure
     .input(z.object({ productId: z.uuid() }))
@@ -28,22 +37,27 @@ export const catalogRouter = router({
           currency: products.currency,
         })
         .from(products)
-        .where(and(eq(products.id, input.productId), isNull(products.deletedAt)))
+        .where(
+          and(
+            eq(products.id, input.productId),
+            eq(products.status, PUBLISHED_PRODUCT_STATUS),
+            isNull(products.deletedAt),
+          ),
+        )
         .limit(1);
-      if (!product) throw new TRPCError({ code: 'NOT_FOUND', message: 'Producto no encontrado' });
+      if (!product) throw notFound();
 
+      // Sin acceso al tenant dueño: misma respuesta que si el producto no existiera.
       const access = await resolveTenantAccess(ctx.services.db, ctx.user, product.tenantId);
-      const base = { productId: product.id, sku: product.sku, name: product.name };
+      if (!canViewTradePrices(access)) throw notFound();
 
-      if (canViewTradePrices(access)) {
-        return {
-          ...base,
-          visibility: 'exact' as const,
-          basePrice: product.basePrice,
-          currency: product.currency,
-        };
-      }
-      if (ctx.user.role === 'designer') return { ...base, visibility: 'hidden' as const };
-      throw new TRPCError({ code: 'NOT_FOUND', message: 'Producto no encontrado' });
+      return {
+        productId: product.id,
+        sku: product.sku,
+        name: product.name,
+        visibility: 'exact' as const,
+        basePrice: product.basePrice,
+        currency: product.currency,
+      };
     }),
 });

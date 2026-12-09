@@ -23,14 +23,18 @@ afterAll(async () => {
   await h.close();
 });
 
-async function pendingLink(tenantId: string, email: string): Promise<string> {
+async function pendingLink(
+  tenantId: string,
+  email: string,
+  designerStatus: 'pending' | 'verified' | 'suspended' | 'rejected' = 'pending',
+): Promise<string> {
   const [user] = await h.t.db
     .insert(schema.users)
     .values({ role: 'designer', email, emailDomain: email.split('@')[1] ?? '' })
     .returning();
   const [designer] = await h.t.db
     .insert(schema.designers)
-    .values({ userId: user?.id ?? '' })
+    .values({ userId: user?.id ?? '', status: designerStatus })
     .returning();
   const [link] = await h.t.db
     .insert(schema.designerLinks)
@@ -64,6 +68,30 @@ describe('audit_log: aprobación de vínculo', () => {
     await expectTRPCError(as(RIVAL.email).designerLinks.approve({ linkId }), 'NOT_FOUND');
     expect(await auditRows(AUDIT_ACTIONS.DESIGNER_LINK_APPROVE)).toHaveLength(before);
   });
+
+  it.each(['suspended', 'rejected'] as const)(
+    'no se puede aprobar el vínculo de un diseñador %s (y no queda auditoría)',
+    async (status) => {
+      const linkId = await pendingLink(
+        SEED_IDS.manufacturer,
+        `${status}@estudio.example.com`,
+        status,
+      );
+      const before = (await auditRows(AUDIT_ACTIONS.DESIGNER_LINK_APPROVE)).length;
+      for (const email of [SEED_EMAILS.manufacturer, SEED_EMAILS.admin]) {
+        await expectTRPCError(
+          as(email).designerLinks.approve({ linkId }),
+          'BAD_REQUEST',
+          'DESIGNER_NOT_ACTIVE',
+        );
+      }
+      const link = await h.t.db.query.designerLinks.findFirst({
+        where: eq(schema.designerLinks.id, linkId),
+      });
+      expect(link?.status).toBe('pending');
+      expect(await auditRows(AUDIT_ACTIONS.DESIGNER_LINK_APPROVE)).toHaveLength(before);
+    },
+  );
 });
 
 describe('audit_log: cambio de rol', () => {

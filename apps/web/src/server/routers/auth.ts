@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import { schema } from '@gocattalog/db';
 import { emailSchema, extractEmailDomain, passwordSchema } from '@gocattalog/domain';
 import { TRPCError } from '@trpc/server';
@@ -8,10 +6,27 @@ import { z } from 'zod';
 import { AUDIT_ACTIONS, recordAudit } from '../audit';
 import { resolveAppUser } from '../auth/users';
 import { isUniqueViolation } from '../errors';
+import { pseudonymize } from '../pseudonym';
 import { AUTH_RATE_LIMITS } from '../rate-limit';
-import { AUTH_ERRORS, enforceRateLimits, publicProcedure, router, sessionProcedure } from '../trpc';
+import {
+  AUTH_ERRORS,
+  enforceRateLimits,
+  publicProcedure,
+  resetRateLimits,
+  router,
+  sessionProcedure,
+  type RateLimitCheck,
+} from '../trpc';
 
-const credentials = z.object({ email: emailSchema, password: passwordSchema });
+/** Alta: aplica la política de contraseñas. */
+const signUpInput = z.object({ email: emailSchema, password: passwordSchema });
+
+/**
+ * Login: NO aplica la política de alta (una cuenta con una contraseña anterior o creada por
+ * un admin debe poder entrar). Solo exige que venga algo y acota el tamaño del payload;
+ * si la contraseña es correcta lo decide el proveedor.
+ */
+const signInInput = z.object({ email: emailSchema, password: z.string().min(1).max(1024) });
 
 /** Respuesta idéntica exista o no el correo (anti-enumeración). */
 const GENERIC_SIGNUP_RESPONSE = {
@@ -19,15 +34,13 @@ const GENERIC_SIGNUP_RESPONSE = {
   message: 'Si el correo es válido, recibirás un enlace para verificarlo.',
 };
 
-const hashIp = (ip: string) => createHash('sha256').update(ip).digest('hex').slice(0, 16);
-
 export const authRouter = router({
   /**
    * Registro self-service de DISEÑADORES. Los usuarios de fabricantes y dealers los crea un
    * admin de plataforma y los activan al iniciar sesión con su correo verificado.
    * Guarda el dominio del correo en users.email_domain (política del Prompt 09.5).
    */
-  signUp: publicProcedure.input(credentials).mutation(async ({ ctx, input }) => {
+  signUp: publicProcedure.input(signUpInput).mutation(async ({ ctx, input }) => {
     await enforceRateLimits(ctx, [[AUTH_RATE_LIMITS.signUpPerIp, ctx.clientIp]]);
     const emailDomain = extractEmailDomain(input.email);
 
@@ -60,11 +73,18 @@ export const authRouter = router({
     return GENERIC_SIGNUP_RESPONSE;
   }),
 
-  /** Inicio de sesión. Rate limit por correo y por IP. Registra el login exitoso. */
-  signIn: publicProcedure.input(credentials).mutation(async ({ ctx, input }) => {
+  /**
+   * Inicio de sesión. Rate limit por IP, por correo+IP y por correo (tope alto, temporal).
+   * Un login exitoso reinicia los contadores de fallos. Registra el login en audit_log.
+   */
+  signIn: publicProcedure.input(signInInput).mutation(async ({ ctx, input }) => {
+    const failureCounters: RateLimitCheck[] = [
+      [AUTH_RATE_LIMITS.signInFailuresPerEmailIp, `${input.email}|${ctx.clientIp}`],
+      [AUTH_RATE_LIMITS.signInFailuresPerEmail, input.email],
+    ];
     await enforceRateLimits(ctx, [
       [AUTH_RATE_LIMITS.signInPerIp, ctx.clientIp],
-      [AUTH_RATE_LIMITS.signInPerEmail, input.email],
+      ...failureCounters,
     ]);
 
     const result = await ctx.services.auth.signIn(input.email, input.password);
@@ -81,13 +101,14 @@ export const authRouter = router({
       throw new TRPCError({ code: 'FORBIDDEN', message: AUTH_ERRORS.ACCOUNT_NOT_PROVISIONED });
     }
 
+    await resetRateLimits(ctx, failureCounters);
     await recordAudit(ctx.services.db, {
       action: AUDIT_ACTIONS.LOGIN,
       actorId: user.id,
       tenantId: user.tenantId,
       targetType: 'user',
       targetId: user.id,
-      metadata: { ipHash: hashIp(ctx.clientIp) },
+      metadata: { ipHash: pseudonymize(ctx.services.hashSecret, 'audit:ip', ctx.clientIp) },
     });
 
     return {

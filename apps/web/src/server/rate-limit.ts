@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto';
+import { eq, lt, schema, sql, type AppDatabase } from '@gocattalog/db';
 
-import { lt, schema, sql, type AppDatabase } from '@gocattalog/db';
+import { pseudonymize } from './pseudonym';
 
 const { authRateLimits } = schema;
 
@@ -13,10 +13,21 @@ export interface RateLimitRule {
 
 const MINUTE = 60_000;
 
-/** Límites de los endpoints de auth (protección contra fuerza bruta y abuso). */
+/**
+ * Límites de los endpoints de auth (protección contra fuerza bruta y abuso).
+ *
+ * Login, sin bloqueo dirigido de cuentas:
+ *  - signInPerIp: todos los intentos de una IP (frena el credential stuffing).
+ *  - signInFailuresPerEmailIp: fallos de UN correo desde UNA IP. Es el límite fino: el
+ *    atacante solo se bloquea a sí mismo; la víctima entra desde su IP sin problema.
+ *  - signInFailuresPerEmail: tope alto de fallos de un correo desde cualquier IP (ataque
+ *    distribuido). Bloqueo temporal, nunca permanente: se libera al cerrar la ventana.
+ * Las dos reglas de fallos se REINICIAN con un login exitoso.
+ */
 export const AUTH_RATE_LIMITS = {
-  signInPerEmail: { name: 'signin:email', limit: 5, windowMs: 15 * MINUTE },
   signInPerIp: { name: 'signin:ip', limit: 20, windowMs: 15 * MINUTE },
+  signInFailuresPerEmailIp: { name: 'signin:fail:email-ip', limit: 5, windowMs: 15 * MINUTE },
+  signInFailuresPerEmail: { name: 'signin:fail:email', limit: 50, windowMs: 15 * MINUTE },
   signUpPerIp: { name: 'signup:ip', limit: 5, windowMs: 60 * MINUTE },
   verificationPerEmail: { name: 'verify:email', limit: 3, windowMs: 60 * MINUTE },
   verificationPerIp: { name: 'verify:ip', limit: 10, windowMs: 60 * MINUTE },
@@ -29,9 +40,9 @@ export interface RateLimitResult {
   retryAfterSeconds: number;
 }
 
-/** Clave seudonimizada: nunca guardamos el email ni la IP en claro. */
-export const rateLimitKey = (rule: RateLimitRule, subject: string) =>
-  createHash('sha256').update(`${rule.name}:${subject.toLowerCase()}`).digest('hex');
+/** Clave seudonimizada (HMAC con secreto): nunca guardamos el email ni la IP en claro. */
+export const rateLimitKey = (secret: string, rule: RateLimitRule, subject: string) =>
+  pseudonymize(secret, `ratelimit:${rule.name}`, subject);
 
 /**
  * Registra un intento y dice si está dentro del límite. Ventana fija por clave, en una sola
@@ -40,11 +51,12 @@ export const rateLimitKey = (rule: RateLimitRule, subject: string) =>
  */
 export async function hitRateLimit(
   db: AppDatabase,
+  secret: string,
   rule: RateLimitRule,
   subject: string,
   now: Date,
 ): Promise<RateLimitResult> {
-  const key = rateLimitKey(rule, subject);
+  const key = rateLimitKey(secret, rule, subject);
   const nowIso = now.toISOString();
   const cutoffIso = new Date(now.getTime() - rule.windowMs).toISOString();
   const expiresIso = new Date(now.getTime() + rule.windowMs).toISOString();
@@ -71,6 +83,18 @@ export async function hitRateLimit(
     remaining: Math.max(0, rule.limit - row.hits),
     retryAfterSeconds: Math.max(1, Math.ceil((resetAt - now.getTime()) / 1000)),
   };
+}
+
+/** Reinicia el contador de una regla (p. ej. tras un login exitoso). */
+export async function resetRateLimit(
+  db: AppDatabase,
+  secret: string,
+  rule: RateLimitRule,
+  subject: string,
+): Promise<void> {
+  await db
+    .delete(authRateLimits)
+    .where(eq(authRateLimits.key, rateLimitKey(secret, rule, subject)));
 }
 
 /** Limpieza de ventanas vencidas (para una tarea programada; la tabla no crece sin fin). */

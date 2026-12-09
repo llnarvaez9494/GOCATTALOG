@@ -9,6 +9,8 @@ const serverEnvSchema = z.object({
   SUPABASE_URL: z.url(),
   SUPABASE_ANON_KEY: z.string().min(1),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
+  /** Secreto para seudonimizar IPs y correos (HMAC). Mínimo 32 caracteres. */
+  AUTH_HASH_SECRET: z.string().min(32),
   /** URL pública de la app; destino del enlace de verificación de correo. */
   NEXT_PUBLIC_APP_URL: z.url().optional(),
 });

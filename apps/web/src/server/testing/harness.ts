@@ -9,6 +9,8 @@ import { appRouter } from '../router';
 import { createCallerFactory, type Services } from '../trpc';
 
 export const PASSWORD = 'Contraseña-segura-123';
+/** Secreto HMAC solo para tests (en producción: AUTH_HASH_SECRET). */
+export const TEST_HASH_SECRET = 'test-secret-de-al-menos-32-caracteres!!';
 
 /** Correos de los usuarios del seed (packages/db/src/seed/data.ts). */
 export const SEED_EMAILS = {
@@ -65,7 +67,12 @@ export async function createHarness(): Promise<Harness> {
   }
 
   const clock = { now: new Date('2026-12-09T15:00:00Z') };
-  const services: Services = { db: t.db, auth, now: () => clock.now };
+  const services: Services = {
+    db: t.db,
+    auth,
+    now: () => clock.now,
+    hashSecret: TEST_HASH_SECRET,
+  };
 
   return {
     t,

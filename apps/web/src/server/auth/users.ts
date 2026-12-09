@@ -37,7 +37,13 @@ export async function resolveAppUser(
       .set({ authProviderId: identity.authUserId })
       .where(and(sql`lower(${users.email}) = ${identity.email}`, isNull(users.authProviderId)))
       .returning();
-    row = claimed;
+    // Carrera: otro request de la misma identidad pudo reclamar la cuenta entre la búsqueda y
+    // el UPDATE (que entonces no toca filas). Releer por auth_provider_id antes de rendirse.
+    row =
+      claimed ??
+      (await db.query.users.findFirst({
+        where: eq(users.authProviderId, identity.authUserId),
+      }));
   }
   if (!row) return null;
 

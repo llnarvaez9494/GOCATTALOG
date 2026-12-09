@@ -23,6 +23,7 @@ export function getServices(): Services {
       emailRedirectTo: appUrl ? new URL('/auth/callback', appUrl).toString() : undefined,
     }),
     now: () => new Date(),
+    hashSecret: env.AUTH_HASH_SECRET,
   };
   globalForServices.gocattalogServices = services;
   return services;
