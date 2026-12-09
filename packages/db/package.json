@@ -6,7 +6,8 @@
   "description": "Capa de datos: esquema Drizzle (PostgreSQL/Supabase + pgvector), migraciones up/down y seed.",
   "exports": {
     ".": "./src/index.ts",
-    "./schema": "./src/schema/index.ts"
+    "./schema": "./src/schema/index.ts",
+    "./testing": "./src/testing/index.ts"
   },
   "scripts": {
     "lint": "eslint .",

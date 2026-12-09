@@ -1,13 +1,167 @@
-import { initTRPC } from '@trpc/server';
+import type { AppDatabase } from '@gocattalog/db';
+import { isTenantRole, type UserRole } from '@gocattalog/domain';
+import { initTRPC, TRPCError } from '@trpc/server';
 
-/** Contexto por request. El tenant se resolverá aquí cuando exista autenticación. */
-export function createContext({ req }: { req: Request }) {
-  return { headers: req.headers };
+import type { AuthProvider } from './auth/provider';
+import { resolveAppUser } from './auth/users';
+import { hitRateLimit, type RateLimitRule } from './rate-limit';
+
+/** Dependencias del servidor: inyectables para que los tests usen PGlite y un auth falso. */
+export interface Services {
+  db: AppDatabase;
+  auth: AuthProvider;
+  now: () => Date;
 }
 
-export type Context = ReturnType<typeof createContext>;
+export interface Context {
+  services: Services;
+  /** Bearer token del header Authorization (null si no viene). */
+  accessToken: string | null;
+  /** IP del cliente (primer valor de x-forwarded-for, la fija el proxy de la plataforma). */
+  clientIp: string;
+}
+
+export function readBearerToken(headers: Headers): string | null {
+  const header = headers.get('authorization');
+  const match = header ? /^Bearer\s+(\S+)$/i.exec(header) : null;
+  return match?.[1] ?? null;
+}
+
+export function readClientIp(headers: Headers): string {
+  const forwarded = headers.get('x-forwarded-for')?.split(',')[0]?.trim();
+  return forwarded || headers.get('x-real-ip') || 'unknown';
+}
+
+/**
+ * Contexto por request. Los servicios se resuelven de forma perezosa: un endpoint público
+ * como `health` funciona aunque no haya base ni Supabase configurados.
+ */
+export function createContext(resolveServices: () => Services, req: Request): Context {
+  return {
+    get services() {
+      return resolveServices();
+    },
+    accessToken: readBearerToken(req.headers),
+    clientIp: readClientIp(req.headers),
+  };
+}
 
 const t = initTRPC.context<Context>().create();
 
 export const router = t.router;
+export const createCallerFactory = t.createCallerFactory;
 export const publicProcedure = t.procedure;
+
+/** Códigos de error de negocio (van en `message`; el cliente los distingue). */
+export const AUTH_ERRORS = {
+  NOT_AUTHENTICATED: 'NOT_AUTHENTICATED',
+  ACCOUNT_NOT_PROVISIONED: 'ACCOUNT_NOT_PROVISIONED',
+  EMAIL_NOT_VERIFIED: 'EMAIL_NOT_VERIFIED',
+  ROLE_NOT_ALLOWED: 'ROLE_NOT_ALLOWED',
+  RATE_LIMITED: 'RATE_LIMITED',
+} as const;
+
+/**
+ * Aplica reglas de rate limiting; lanza TOO_MANY_REQUESTS si alguna se excede.
+ * Se evalúan TODAS (cada intento cuenta en cada regla).
+ */
+export async function enforceRateLimits(
+  ctx: Context,
+  checks: readonly (readonly [RateLimitRule, string])[],
+): Promise<void> {
+  const now = ctx.services.now();
+  let retryAfter = 0;
+  for (const [rule, subject] of checks) {
+    const result = await hitRateLimit(ctx.services.db, rule, subject, now);
+    if (!result.allowed) retryAfter = Math.max(retryAfter, result.retryAfterSeconds);
+  }
+  if (retryAfter > 0) {
+    throw new TRPCError({
+      code: 'TOO_MANY_REQUESTS',
+      message: `${AUTH_ERRORS.RATE_LIMITED}: reintenta en ${String(retryAfter)} s`,
+    });
+  }
+}
+
+/**
+ * Guard 1 — autenticado: token válido en el proveedor + cuenta en nuestra tabla users.
+ * El rol y el tenant salen de la base, nunca del token ni del input.
+ */
+const authed = t.middleware(async ({ ctx, next }) => {
+  if (!ctx.accessToken) {
+    throw new TRPCError({ code: 'UNAUTHORIZED', message: AUTH_ERRORS.NOT_AUTHENTICATED });
+  }
+  const identity = await ctx.services.auth.getIdentity(ctx.accessToken);
+  if (!identity) {
+    throw new TRPCError({ code: 'UNAUTHORIZED', message: AUTH_ERRORS.NOT_AUTHENTICATED });
+  }
+  const user = await resolveAppUser(ctx.services.db, identity, ctx.services.now());
+  if (!user) {
+    throw new TRPCError({ code: 'FORBIDDEN', message: AUTH_ERRORS.ACCOUNT_NOT_PROVISIONED });
+  }
+  return next({
+    ctx: {
+      accessToken: ctx.accessToken,
+      user,
+      /** Usuario que realmente actúa (en el Prompt 25 puede diferir al "entrar como"). */
+      actor: user,
+      impersonatorId: null as string | null,
+    },
+  });
+});
+
+/** Sesión válida aunque el correo no esté verificado (solo auth.me / auth.logout). */
+export const sessionProcedure = publicProcedure.use(authed);
+
+/** Guard 2 — autenticado + correo verificado. Base de todos los guards por rol. */
+export const protectedProcedure = sessionProcedure.use(({ ctx, next }) => {
+  if (!ctx.user.emailVerified) {
+    throw new TRPCError({ code: 'FORBIDDEN', message: AUTH_ERRORS.EMAIL_NOT_VERIFIED });
+  }
+  return next();
+});
+
+/** Fábrica de guards por rol. */
+export const requireRole = (...roles: readonly UserRole[]) =>
+  protectedProcedure.use(({ ctx, next }) => {
+    if (!roles.includes(ctx.user.role)) {
+      throw new TRPCError({ code: 'FORBIDDEN', message: AUTH_ERRORS.ROLE_NOT_ALLOWED });
+    }
+    return next();
+  });
+
+/** Guard admin: admin de PLATAFORMA (equipo Gocattalog), acceso global. */
+export const adminProcedure = requireRole('admin');
+
+/**
+ * Guard de miembro de tenant (manufacturer o dealer): expone `ctx.tenantId` como string.
+ * Los procedimientos filtran SIEMPRE por ctx.tenantId; nunca por un tenantId del input.
+ */
+const tenantScoped = (...roles: readonly ('manufacturer' | 'dealer')[]) =>
+  requireRole(...roles).use(({ ctx, next }) => {
+    const { tenantId, role } = ctx.user;
+    if (!isTenantRole(role) || tenantId === null) {
+      // El CHECK users_tenant_by_role_ck hace esto imposible; si pasa, es un bug.
+      throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'Usuario sin tenant' });
+    }
+    return next({ ctx: { tenantId } });
+  });
+
+/** Guard manufacturer: solo su tenant_id. */
+export const manufacturerProcedure = tenantScoped('manufacturer');
+/** Guard dealer: solo su tenant_id. */
+export const dealerProcedure = tenantScoped('dealer');
+/** Manufacturer o dealer: solo su tenant_id. */
+export const tenantMemberProcedure = tenantScoped('manufacturer', 'dealer');
+
+/** Guard designer: su cuenta (perfil de diseñador) y, por política, sus tenants vinculados. */
+export const designerProcedure = requireRole('designer').use(async ({ ctx, next }) => {
+  const designer = await ctx.services.db.query.designers.findFirst({
+    where: (d, { eq }) => eq(d.userId, ctx.user.id),
+    columns: { id: true, status: true, premiumStatus: true },
+  });
+  if (!designer) {
+    throw new TRPCError({ code: 'FORBIDDEN', message: AUTH_ERRORS.ACCOUNT_NOT_PROVISIONED });
+  }
+  return next({ ctx: { designer } });
+});

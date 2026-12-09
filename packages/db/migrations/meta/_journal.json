@@ -22,6 +22,13 @@
       "when": 1796832787265,
       "tag": "0002_guards_reference",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796835663481,
+      "tag": "0003_auth_rate_limits",
+      "breakpoints": true
     }
   ]
 }

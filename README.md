@@ -1,4 +1,4 @@
-# Gocattalog
+﻿# Gocattalog
 
 SaaS B2B multi-tenant para la industria del mobiliario de oficina (contract furniture). App web + app iOS.
 
@@ -60,7 +60,7 @@ cp .env.example .env     # completa los valores locales; nunca commitees .env
 | `pnpm dev`          | Levanta web (http://localhost:3000) y Expo dev server              |
 | `pnpm lint`         | ESLint en todos los paquetes (TypeScript con información de tipos) |
 | `pnpm typecheck`    | `tsc --noEmit` en todos los paquetes                               |
-| `pnpm test`         | Vitest en `domain` y `db` (db: migraciones, esquema y seed)        |
+| `pnpm test`         | Vitest en `domain`, `db` y `web` (auth, guards, tenancy)           |
 | `pnpm build`        | `next build` (web) + `expo export --platform ios` (mobile)         |
 | `pnpm format`       | Prettier sobre todo el repo                                        |
 | `pnpm format:check` | Verifica formato (lo corre el CI)                                  |
@@ -98,6 +98,29 @@ Reglas:
 - Nunca `db:rollback --all` contra producción.
 - Tests: PGlite en memoria por defecto (sin Docker). Con `TEST_DATABASE_URL` corren contra
   Postgres real (en CI, el servicio `pgvector/pgvector:pg17`).
+
+## Autenticación y autorización (`apps/web/src/server`)
+
+Supabase Auth (email + contraseña, verificación de correo obligatoria) detrás de tRPC.
+
+- **Identidad vs. permisos:** Supabase solo dice quién es y si verificó el correo. El rol y el
+  `tenant_id` salen siempre de la tabla `users`, nunca del token ni del input.
+- **Guards** (`trpc.ts`): `sessionProcedure` (sesión válida) → `protectedProcedure` (+ correo
+  verificado) → `adminProcedure`, `manufacturerProcedure`, `dealerProcedure`,
+  `tenantMemberProcedure`, `designerProcedure`. Los procedimientos de tenant filtran por
+  `ctx.tenantId`; un recurso de otro tenant responde `NOT_FOUND`.
+- **Matriz de permisos:** `policy.ts` (`PERMISSIONS`), única fuente de verdad.
+- **Endpoints:** `auth.signUp`, `auth.signIn`, `auth.me`, `auth.logout`,
+  `auth.requestEmailVerification`, `designerLinks.approve`, `admin.setUserRole`,
+  `catalog.productPrice`. El cliente envía `Authorization: Bearer <access_token>`.
+- **audit_log:** login exitoso, logout, aprobación de vínculo, cambio de rol e impersonación
+  (helper listo para el Prompt 25).
+- **Rate limiting** en Postgres (`auth_rate_limits`, compartido entre instancias): login 5/15 min
+  por correo y 20/15 min por IP; registro 5/h por IP; reenvío de verificación 3/h por correo y
+  10/h por IP.
+- **Supabase (configuración única):** activar "Confirm email"; mantener también sus límites de
+  auth (la anon key es pública y alguien podría llamar a Supabase directamente).
+- Tests: `pnpm --filter @gocattalog/web test` (PGlite + seed + proveedor de identidad falso).
 
 ## Variables de entorno
 

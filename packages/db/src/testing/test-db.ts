@@ -6,8 +6,9 @@ import { drizzle as drizzlePglite } from 'drizzle-orm/pglite';
 import { drizzle as drizzlePostgres } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 
+import type { AppDatabase } from '../client';
 import { postgresExecutor, type Executor } from '../migrate/executor';
-import type { SeedDatabase } from '../seed/seed';
+import * as schema from '../schema';
 
 /**
  * Base de datos efímera para tests.
@@ -18,7 +19,8 @@ import type { SeedDatabase } from '../seed/seed';
 export interface TestDb {
   kind: 'pglite' | 'postgres';
   ex: Executor;
-  db: SeedDatabase;
+  /** Drizzle con el esquema completo (API relacional `db.query.*` disponible). */
+  db: AppDatabase;
   close(): Promise<void>;
 }
 
@@ -44,7 +46,7 @@ export async function createTestDb(): Promise<TestDb> {
     return {
       kind: 'pglite',
       ex: pgliteExecutor(pg),
-      db: drizzlePglite({ client: pg }) as unknown as SeedDatabase,
+      db: drizzlePglite({ client: pg, schema }) as unknown as AppDatabase,
       close: () => pg.close(),
     };
   }
@@ -59,7 +61,7 @@ export async function createTestDb(): Promise<TestDb> {
   return {
     kind: 'postgres',
     ex: postgresExecutor(client),
-    db: drizzlePostgres({ client }) as unknown as SeedDatabase,
+    db: drizzlePostgres({ client, schema }) as unknown as AppDatabase,
     async close() {
       await client.end();
       await admin.unsafe(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
