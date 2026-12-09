@@ -542,5 +542,144 @@
       "upload": "We could not upload that file. Check its format and size."
     },
     "reload": "Reload"
+  },
+  "catalogImport": {
+    "title": "Import catalog",
+    "open": "Import catalog",
+    "description": "Upload your price list (Excel or CSV) or your PDF spec sheet. We propose the products and you decide which ones to import.",
+    "upload": {
+      "label": "Catalog file",
+      "hint": "Excel (.xlsx) up to 20 MB, CSV up to 10 MB or PDF up to 50 MB.",
+      "button": "Upload and process",
+      "uploading": "Uploading…"
+    },
+    "uploadError": {
+      "UNSUPPORTED_TYPE": "Unsupported format. Use .xlsx, .csv or .pdf.",
+      "LEGACY_XLS": "The old .xls format is not supported: save it as .xlsx.",
+      "TOO_LARGE": "The file exceeds the maximum size for its type.",
+      "RATE_LIMITED": "Too many imports. Try again in an hour.",
+      "QUEUE_UNAVAILABLE": "We could not start processing. Retry from the history.",
+      "EMPTY_FILE": "The file is empty.",
+      "generic": "The file could not be uploaded."
+    },
+    "history": {
+      "title": "Imports",
+      "caption": "Import history",
+      "empty": "You have not imported a catalog yet.",
+      "file": "File",
+      "date": "Date",
+      "status": "Status",
+      "products": "Products",
+      "unnamed": "Initial list"
+    },
+    "status": {
+      "processing": "Processing",
+      "ready": "Ready for review",
+      "failed": "Failed"
+    },
+    "stage": {
+      "queued": "Queued",
+      "reading": "Reading the file",
+      "extracting": "Extracting products",
+      "saving": "Saving proposals",
+      "done": "Done"
+    },
+    "failure": {
+      "corrupt_file": "The file is damaged or cannot be read.",
+      "encrypted_pdf": "The PDF is password-protected.",
+      "no_text": "The PDF has no selectable text (is it a scan?).",
+      "unrecognized_columns": "We could not recognize the columns (we need at least SKU or name, plus one more column).",
+      "no_products": "No products were found in the file.",
+      "too_many_rows": "The file has too many rows or pages.",
+      "file_missing": "The uploaded file is no longer available.",
+      "extraction_unavailable": "The extraction service did not respond. You can retry.",
+      "timeout": "Processing took too long. You can retry.",
+      "queue_unavailable": "The processing queue is unavailable. You can retry.",
+      "internal_error": "An unexpected error occurred. You can retry."
+    },
+    "processingTitle": "Processing {file}",
+    "processingHint": "You can leave this page: processing continues and the inbox will be ready here.",
+    "failedTitle": "The import failed",
+    "found": "{count, plural, =0 {No products found} one {# product found} other {# products found}}",
+    "summary": "{pending} pending · {approved} imported · {rejected} discarded",
+    "reviewNotice": "These are proposals extracted from the file: review each row before importing it. Products are created as drafts and certifications stay pending a document.",
+    "source": {
+      "pdf": "Page {page}",
+      "sheet": "{sheet}, row {row}",
+      "csv": "Row {row}"
+    },
+    "columns": {
+      "source": "Source",
+      "sku": "SKU",
+      "name": "Name",
+      "category": "Category",
+      "price": "Price",
+      "certifications": "Certifications",
+      "warnings": "Warnings",
+      "status": "Status"
+    },
+    "warning": {
+      "category_unmapped": "No category",
+      "category_inferred": "Category inferred",
+      "category_not_allowed": "Category not enabled",
+      "price_missing": "No price",
+      "price_range": "Price range (lowest used)",
+      "currency_mismatch": "Different currency",
+      "dimensions_order_assumed": "Dimension order assumed (W×D×H)",
+      "converted_from_cm": "Dimensions converted from cm",
+      "certification_ambiguous": "Ambiguous certification",
+      "certification_unmapped": "Unrecognized certification",
+      "certification_inherited": "Inherited certification",
+      "image_pending": "Image pending",
+      "sku_missing": "No SKU",
+      "sku_exists": "SKU already exists",
+      "sku_duplicate_in_file": "SKU repeated in file",
+      "not_found_in_source": "SKU not found on the page"
+    },
+    "outcome": {
+      "created": "Imported",
+      "sku_exists": "Not imported: SKU already exists",
+      "category_not_allowed": "Not imported: category not enabled",
+      "incomplete": "Not imported: required data missing",
+      "invalid": "Not imported: invalid data",
+      "foreign_url": "Not imported: another account's file",
+      "not_pending": "Already decided"
+    },
+    "itemStatus": {
+      "pending": "Pending",
+      "approved": "Imported",
+      "rejected": "Discarded"
+    },
+    "missing": "Missing: {fields}",
+    "actions": {
+      "approveSelected": "Approve and import ({count})",
+      "approveAll": "Approve and import all",
+      "rejectSelected": "Discard ({count})",
+      "details": "Details",
+      "retry": "Retry",
+      "backToImports": "Back to imports",
+      "viewProduct": "View product",
+      "selectAll": "Select all pending",
+      "selectRow": "Select {name}"
+    },
+    "categoryPlaceholder": "Choose a category",
+    "details": {
+      "title": "Proposal details",
+      "excerpt": "Source text",
+      "detected": "Detected certifications",
+      "explicit": "explicit",
+      "inferred": "inferred from category",
+      "unmapped": "not recognized",
+      "none": "No certifications detected",
+      "noExcerpt": "No source text"
+    },
+    "toast": {
+      "approved": "{count, plural, one {# product imported as draft} other {# products imported as drafts}}",
+      "notImported": "{count, plural, one {# row could not be imported} other {# rows could not be imported}}: check the reason on each.",
+      "rejected": "{count, plural, one {# proposal discarded} other {# proposals discarded}}",
+      "failed": "The import failed",
+      "saveError": "The change could not be saved",
+      "stale": "The row changed in another tab; it was reloaded."
+    }
   }
 }

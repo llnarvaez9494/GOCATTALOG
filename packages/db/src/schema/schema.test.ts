@@ -388,3 +388,87 @@ describe('catálogo: assets y estado "pendiente" (0006)', () => {
     expect(wrongType).toBe('23514');
   });
 });
+
+describe('importación de catálogo: versiones y bandeja de propuestas (0007)', () => {
+  const T = () => SEED_IDS.manufacturer;
+  const newVersion = async (tenant = T()) => {
+    const [row] = await q<{ id: string }>(
+      `INSERT INTO catalog_versions (tenant_id, source_file_url, file_kind)
+       VALUES ($1, 'https://files.example.com/x.pdf', 'pdf') RETURNING id`,
+      [tenant],
+    );
+    return row?.id ?? '';
+  };
+  const item = (version: string, sort: number, status = 'pending') =>
+    q(
+      `INSERT INTO catalog_import_items (tenant_id, version_id, sort, source_ref, data, status)
+       VALUES ($1, $2, $3, '{"kind":"pdf","page":1}', '{}', $4)`,
+      [T(), version, sort, status],
+    );
+
+  it('la versión del seed (anterior a la importación) quedó "ready"', async () => {
+    const [row] = await q<{ status: string; stage: string; finished_at: Date | null }>(
+      `SELECT status, stage, finished_at FROM catalog_versions WHERE id = $1`,
+      [SEED_IDS.catalogVersion],
+    );
+    expect(row?.status).toBe('ready');
+    expect(row?.stage).toBe('done');
+    expect(row?.finished_at).not.toBeNull();
+  });
+
+  it('una versión nueva nace "processing"; "failed" exige motivo y fecha de fin', async () => {
+    const v = await newVersion();
+    const [row] = await q<{ status: string; stage: string; progress: number }>(
+      `SELECT status, stage, progress FROM catalog_versions WHERE id = $1`,
+      [v],
+    );
+    expect(row).toEqual({ status: 'processing', stage: 'queued', progress: 0 });
+    const noReason = await pgErrorCode(
+      q(`UPDATE catalog_versions SET status = 'failed', finished_at = now() WHERE id = $1`, [v]),
+    );
+    expect(noReason).toBe('23514');
+    const badReason = await pgErrorCode(
+      q(
+        `UPDATE catalog_versions SET status = 'failed', failure_reason = 'oops', finished_at = now() WHERE id = $1`,
+        [v],
+      ),
+    );
+    expect(badReason).toBe('23514');
+    const noFinish = await pgErrorCode(
+      q(`UPDATE catalog_versions SET status = 'ready' WHERE id = $1`, [v]),
+    );
+    expect(noFinish).toBe('23514');
+    await q(
+      `UPDATE catalog_versions SET status = 'failed', failure_reason = 'corrupt_file', finished_at = now() WHERE id = $1`,
+      [v],
+    );
+  });
+
+  it('un ítem aprobado exige producto; uno decidido exige fecha', async () => {
+    const v = await newVersion();
+    expect(await pgErrorCode(item(v, 0, 'approved'))).toBe('23514');
+    expect(await pgErrorCode(item(v, 1, 'rejected'))).toBe('23514');
+    await item(v, 2);
+    expect(await pgErrorCode(item(v, 2))).toBe('23505'); // orden único por versión
+  });
+
+  it('borrar la versión borra sus propuestas; la FK de versión respeta el tenant', async () => {
+    const v = await newVersion();
+    await item(v, 0);
+    await q(`DELETE FROM catalog_versions WHERE id = $1`, [v]);
+    const [n] = await q<{ n: number }>(
+      `SELECT count(*)::int AS n FROM catalog_import_items WHERE version_id = $1`,
+      [v],
+    );
+    expect(n?.n).toBe(0);
+    const other = await newVersion(SEED_IDS.dealer);
+    const cross = await pgErrorCode(
+      q(
+        `INSERT INTO catalog_import_items (tenant_id, version_id, sort, source_ref, data)
+         VALUES ($1, $2, 0, '{}', '{}')`,
+        [T(), other],
+      ),
+    );
+    expect(cross).toBe('23503');
+  });
+});

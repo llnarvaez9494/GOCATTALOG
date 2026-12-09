@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import { schema } from '@gocattalog/db';
 
 import { createMemoryAssetStorage } from './assets';
+import { createImportDispatcherFor, MEMORY_IMPORT_PREFIX } from './catalog-import/setup';
 import { FakeAuthProvider } from './auth/fake-provider';
 import type { Services } from './trpc';
 
@@ -73,12 +74,23 @@ async function createDemoServices(): Promise<Services> {
   });
   const auth = new FakeAuthProvider();
   for (const email of DEMO_ACCOUNTS) auth.addAccount(email, DEMO_PASSWORD, true);
+  const importFiles = createMemoryAssetStorage(MEMORY_IMPORT_PREFIX);
+  const now = () => new Date();
   return {
     db: t.db,
     auth,
-    now: () => new Date(),
+    now,
     hashSecret: 'demo-hash-secret-solo-para-modo-local-000',
     assets: createMemoryAssetStorage(),
+    importFiles,
+    // La demo procesa siempre en el proceso (sin Redis); con la clave de Claude y
+    // AI_EXTRACT_PROVIDER=anthropic usa Claude para los PDF, si no el extractor heurístico.
+    imports: createImportDispatcherFor({
+      db: t.db,
+      files: importFiles,
+      now,
+      env: { ...process.env, REDIS_URL: undefined, CATALOG_IMPORT_REQUIRE_QUEUE: undefined },
+    }),
   };
 }
 

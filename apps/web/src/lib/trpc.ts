@@ -82,3 +82,30 @@ export async function uploadCatalogFile(
   if (!res.ok || !json.url) throw new Error(json.error ?? `HTTP ${String(res.status)}`);
   return { url: json.url, fileName: json.fileName ?? null };
 }
+
+/** Error de subida con el código del servidor (UNSUPPORTED_TYPE, TOO_LARGE…). */
+export class UploadError extends Error {
+  constructor(
+    readonly code: string,
+    readonly versionId: string | null = null,
+  ) {
+    super(code);
+  }
+}
+
+/** Sube un catálogo para importar (xlsx/csv/pdf). Devuelve la versión que se está procesando. */
+export async function uploadCatalogImport(file: File): Promise<{ versionId: string }> {
+  const body = new FormData();
+  body.append('file', file);
+  const token = readToken();
+  const res = await fetch('/api/uploads/catalog-import', {
+    method: 'POST',
+    body,
+    headers: token ? { authorization: `Bearer ${token}` } : {},
+  });
+  const json = (await res.json().catch(() => ({}))) as { versionId?: string; error?: string };
+  if (!res.ok || !json.versionId) {
+    throw new UploadError(json.error ?? `HTTP_${String(res.status)}`, json.versionId ?? null);
+  }
+  return { versionId: json.versionId };
+}

@@ -10,6 +10,7 @@ import {
   jsonb,
   numeric,
   pgTable,
+  smallint,
   text,
   unique,
   uniqueIndex,
@@ -20,6 +21,8 @@ import { createdAt, currency, id, isCurrency, tenantId, timestamptz } from './_s
 import {
   assetStatus,
   catalogChangeStatus,
+  catalogImportItemStatus,
+  catalogVersionStatus,
   certificationStatus,
   dataStatus,
   productAvailability,
@@ -32,7 +35,7 @@ import {
   pendingFieldsSql,
 } from './pending';
 import { assetTypes, certificationStandards, officeCategories } from './reference';
-import { tenants } from './tenancy';
+import { tenants, users } from './tenancy';
 
 /**
  * Productos (SKU padre). Soft delete con deleted_at: nunca se borran físicamente mientras
@@ -303,7 +306,26 @@ export const catalogVersions = pgTable(
     id: id(),
     tenantId: tenantId(),
     sourceFileUrl: text('source_file_url').notNull(),
+    /** Importación (Prompt 08): estado del procesamiento del archivo. */
+    status: catalogVersionStatus('status').notNull().default('processing'),
+    stage: text('stage').notNull().default('queued'),
+    progress: smallint('progress').notNull().default(0),
+    fileName: text('file_name'),
+    fileKind: text('file_kind'),
+    fileSizeBytes: integer('file_size_bytes'),
+    createdBy: uuid('created_by'),
+    failureReason: text('failure_reason'),
+    failureDetail: text('failure_detail'),
+    itemCount: integer('item_count').notNull().default(0),
+    extractor: text('extractor'),
+    extractionCostUsd: numeric('extraction_cost_usd', { precision: 10, scale: 4 })
+      .notNull()
+      .default('0'),
+    attempts: smallint('attempts').notNull().default(0),
+    startedAt: timestamptz('started_at'),
+    finishedAt: timestamptz('finished_at'),
     createdAt: createdAt(),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
     deletedAt: timestamptz('deleted_at'),
   },
   (t) => [
@@ -312,8 +334,96 @@ export const catalogVersions = pgTable(
       foreignColumns: [tenants.id],
       name: 'catalog_versions_tenant_fk',
     }).onDelete('restrict'),
+    foreignKey({
+      columns: [t.createdBy],
+      foreignColumns: [users.id],
+      name: 'catalog_versions_created_by_fk',
+    }).onDelete('set null'),
     unique('catalog_versions_tenant_id_uq').on(t.tenantId, t.id),
     index('catalog_versions_tenant_created_idx').on(t.tenantId, t.createdAt),
+    index('catalog_versions_tenant_status_idx').on(t.tenantId, t.status),
+    check(
+      'catalog_versions_file_kind_ck',
+      sql`${t.fileKind} is null or ${t.fileKind} in ('xlsx', 'csv', 'pdf')`,
+    ),
+    check(
+      'catalog_versions_stage_ck',
+      sql`${t.stage} in ('queued', 'reading', 'extracting', 'saving', 'done')`,
+    ),
+    check('catalog_versions_progress_ck', sql`${t.progress} between 0 and 100`),
+    check(
+      'catalog_versions_failure_ck',
+      sql`(${t.status} = 'failed') = (${t.failureReason} is not null)`,
+    ),
+    check(
+      'catalog_versions_failure_reason_ck',
+      sql`${t.failureReason} is null or ${t.failureReason} in ('corrupt_file', 'encrypted_pdf', 'no_text', 'unrecognized_columns', 'no_products', 'too_many_rows', 'file_missing', 'extraction_unavailable', 'timeout', 'queue_unavailable', 'internal_error')`,
+    ),
+    check(
+      'catalog_versions_finished_ck',
+      sql`${t.status} = 'processing' or ${t.finishedAt} is not null`,
+    ),
+    check('catalog_versions_cost_ck', sql`${t.extractionCostUsd} >= 0`),
+  ],
+).enableRLS();
+
+/**
+ * Bandeja de propuestas: cada producto extraído de un archivo, pendiente de revisión.
+ * Al aprobarlo se crea el producto real (draft) y queda enlazado en `product_id`.
+ */
+export const catalogImportItems = pgTable(
+  'catalog_import_items',
+  {
+    id: id(),
+    tenantId: tenantId(),
+    versionId: uuid('version_id').notNull(),
+    sort: integer('sort').notNull(),
+    /** {kind:'pdf',page} | {kind:'sheet',sheet,row} | {kind:'csv',row} */
+    sourceRef: jsonb('source_ref').notNull(),
+    sourceExcerpt: text('source_excerpt'),
+    /** Propuesta: formulario de producto parcial (ImportProposal). */
+    data: jsonb('data').notNull(),
+    detectedCertifications: jsonb('detected_certifications').notNull().default([]),
+    warnings: text('warnings')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    status: catalogImportItemStatus('status').notNull().default('pending'),
+    productId: uuid('product_id'),
+    /** Último resultado de aprobación que no creó producto (sku_exists, incomplete…). */
+    error: text('error'),
+    decidedAt: timestamptz('decided_at'),
+    decidedBy: uuid('decided_by'),
+    createdAt: createdAt(),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.tenantId, t.versionId],
+      foreignColumns: [catalogVersions.tenantId, catalogVersions.id],
+      name: 'catalog_import_items_version_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.tenantId, t.productId],
+      foreignColumns: [products.tenantId, products.id],
+      name: 'catalog_import_items_product_fk',
+    }).onDelete('restrict'),
+    foreignKey({
+      columns: [t.decidedBy],
+      foreignColumns: [users.id],
+      name: 'catalog_import_items_decided_by_fk',
+    }).onDelete('set null'),
+    unique('catalog_import_items_version_sort_uq').on(t.versionId, t.sort),
+    index('catalog_import_items_tenant_version_idx').on(t.tenantId, t.versionId, t.status),
+    check(
+      'catalog_import_items_approved_ck',
+      sql`(${t.status} = 'approved') = (${t.productId} is not null)`,
+    ),
+    check(
+      'catalog_import_items_decided_ck',
+      sql`${t.status} = 'pending' or ${t.decidedAt} is not null`,
+    ),
+    check('catalog_import_items_sort_ck', sql`${t.sort} >= 0`),
   ],
 ).enableRLS();
 

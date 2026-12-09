@@ -1,6 +1,8 @@
 import type { AIEnv } from './env';
 import type { Fetch } from './http';
 import type { Logger } from './logger';
+import { createAnthropicExtraction } from './providers/anthropic-extract';
+import { createHeuristicExtraction } from './providers/extract-stub';
 import { createFluxEdit } from './providers/flux';
 import { createGroundingDinoDetection } from './providers/grounding-dino';
 import { createStubBackends } from './providers/stub';
@@ -11,7 +13,7 @@ import {
   createSupabaseStorage,
   type ObjectStorage,
 } from './storage';
-import type { DetectionBackend, EditBackend } from './types';
+import type { DetectionBackend, EditBackend, ExtractionBackend } from './types';
 
 export interface ResolvedProviders {
   detection: DetectionBackend;
@@ -124,6 +126,53 @@ export function resolveProviders(
         fallback: detectMissing !== null,
       },
       edit: { requested: env.AI_EDIT_PROVIDER, active: edit.name, fallback: editMissing !== null },
+    },
+  };
+}
+
+export interface ResolvedExtraction {
+  backend: ExtractionBackend;
+  selection: { requested: string; active: string; fallback: boolean };
+}
+
+/**
+ * Extractor de catálogos según el entorno. Sin ANTHROPIC_API_KEY cae al extractor heurístico
+ * (determinista, sin red) y lo deja en el log.
+ */
+export function resolveExtraction(
+  env: AIEnv,
+  deps: { logger: Logger; fetch?: Fetch },
+): ResolvedExtraction {
+  let backend: ExtractionBackend = createHeuristicExtraction();
+  let missing: string | null = null;
+  if (env.AI_EXTRACT_PROVIDER === 'anthropic') {
+    if (env.ANTHROPIC_API_KEY) {
+      backend = createAnthropicExtraction({
+        apiKey: env.ANTHROPIC_API_KEY,
+        ...(env.ANTHROPIC_BASE_URL ? { baseURL: env.ANTHROPIC_BASE_URL } : {}),
+        model: env.ANTHROPIC_EXTRACT_MODEL,
+        inputUsdPerMTok: env.ANTHROPIC_INPUT_USD_PER_MTOK,
+        outputUsdPerMTok: env.ANTHROPIC_OUTPUT_USD_PER_MTOK,
+        pagesPerCall: env.AI_EXTRACT_PAGES_PER_CALL,
+        timeoutMs: env.AI_EXTRACT_TIMEOUT_MS,
+        ...(deps.fetch ? { fetch: deps.fetch } : {}),
+      });
+    } else missing = 'ANTHROPIC_API_KEY';
+  }
+  if (missing) {
+    deps.logger.log('warn', 'ai.provider.fallback_to_stub', {
+      kind: 'extract',
+      requested: env.AI_EXTRACT_PROVIDER,
+      missing,
+    });
+  }
+  deps.logger.log('info', 'ai.extract.selected', { extract: backend.name });
+  return {
+    backend,
+    selection: {
+      requested: env.AI_EXTRACT_PROVIDER,
+      active: backend.name,
+      fallback: missing !== null,
     },
   };
 }

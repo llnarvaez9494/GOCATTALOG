@@ -5,6 +5,7 @@ import { authRouter } from './routers/auth';
 import { catalogRouter } from './routers/catalog';
 import { designerLinksRouter } from './routers/designer-links';
 import { catalogAdminRouter } from './routers/catalog-admin';
+import { catalogImportRouter } from './routers/catalog-import';
 import { onboardingRouter } from './routers/onboarding';
 import { tenantRouter } from './routers/tenant';
 import { publicProcedure, router } from './trpc';
@@ -22,6 +23,7 @@ export const appRouter = router({
   tenant: tenantRouter,
   onboarding: onboardingRouter,
   catalogAdmin: catalogAdminRouter,
+  catalogImport: catalogImportRouter,
 });
 
 /** Tipo del router: lo importarán los clientes tRPC (web y mobile). */

@@ -111,7 +111,7 @@ export const VARIANT_OPTION_PRESETS = ['fabric', 'color', 'leg'] as const;
 /* ───────────────────────── Piezas ───────────────────────── */
 
 /** Texto opcional: '' → null (= pendiente). */
-const nullableText = (max: number) =>
+export const nullableText = (max: number) =>
   z
     .string()
     .trim()
@@ -119,9 +119,10 @@ const nullableText = (max: number) =>
     .nullable()
     .transform((v) => (v === '' ? null : v));
 
-const nullableInt = (min: number, max: number) => z.number().int().min(min).max(max).nullable();
+export const nullableInt = (min: number, max: number) =>
+  z.number().int().min(min).max(max).nullable();
 
-const money = z
+export const money = z
   .number()
   .min(0)
   .max(10_000_000)
@@ -136,7 +137,7 @@ export const assetUrlSchema = z
 
 export const skuSchema = firstProductSchema.shape.sku;
 
-const codeSchema = z
+export const codeSchema = z
   .string()
   .trim()
   .regex(/^[a-z0-9_]{1,64}$/);

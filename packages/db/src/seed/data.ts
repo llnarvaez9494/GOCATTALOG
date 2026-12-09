@@ -158,6 +158,12 @@ export const seedCatalogVersions: InferInsertModel<typeof catalogVersions>[] = [
     id: SEED_IDS.catalogVersion,
     tenantId: T,
     sourceFileUrl: 'https://files.example.com/demo/northbeam-price-list-2026.xlsx',
+    status: 'ready',
+    stage: 'done',
+    progress: 100,
+    fileKind: 'xlsx',
+    fileName: 'northbeam-price-list-2026.xlsx',
+    finishedAt: new Date('2026-01-15T12:00:00Z'),
   },
 ];
 

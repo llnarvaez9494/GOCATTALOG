@@ -1,4 +1,4 @@
-import type { OfficeCategoryCode } from '@gocattalog/domain';
+import type { OfficeCategoryCode, RawProduct } from '@gocattalog/domain';
 
 /** Caja normalizada (0–1) respecto a la imagen: origen arriba a la izquierda. */
 export interface BoundingBox {
@@ -137,4 +137,27 @@ export interface AIJobResult<T = unknown> {
   provider: string;
   costUsd: number;
   cached: boolean;
+}
+
+/* ───────── Extracción de catálogos (Prompt 08) ───────── */
+
+/** Texto de una página de PDF (líneas separadas por 
+). */
+export interface PdfPageText {
+  page: number;
+  text: string;
+}
+
+export interface ExtractionInput {
+  pages: PdfPageText[];
+  hints: { categories: readonly string[]; currency: string };
+}
+
+/**
+ * Extrae productos de texto de un catálogo. Devuelve SOLO textos literales con su página: el
+ * mapeo a códigos (categoría, certificaciones, precio…) lo hace @gocattalog/catalog-import.
+ */
+export interface ExtractionBackend {
+  readonly name: string;
+  extractCatalog(input: ExtractionInput, signal?: AbortSignal): Promise<Metered<RawProduct[]>>;
 }

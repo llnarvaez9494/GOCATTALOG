@@ -5,6 +5,8 @@ import { AIError } from './errors';
 export const DETECT_PROVIDERS = ['stub', 'ultralytics', 'grounding-dino'] as const;
 export const EDIT_PROVIDERS = ['stub', 'flux'] as const;
 export const STORAGE_DRIVERS = ['local', 'supabase', 'memory'] as const;
+export const EXTRACT_PROVIDERS = ['stub', 'anthropic'] as const;
+export type ExtractProviderName = (typeof EXTRACT_PROVIDERS)[number];
 
 export type DetectProviderName = (typeof DETECT_PROVIDERS)[number];
 export type EditProviderName = (typeof EDIT_PROVIDERS)[number];
@@ -90,6 +92,29 @@ export const aiEnvSchema = z.object({
   AI_STORAGE_BUCKET: z.string().trim().default('ai-generations'),
   SUPABASE_URL: optional,
   SUPABASE_SERVICE_ROLE_KEY: optional,
+
+  // Extracción de catálogos (Prompt 08): texto de PDF → productos propuestos.
+  AI_EXTRACT_PROVIDER: choice(EXTRACT_PROVIDERS, 'stub'),
+  ANTHROPIC_API_KEY: optional,
+  ANTHROPIC_BASE_URL: optional,
+  ANTHROPIC_EXTRACT_MODEL: z.string().trim().default('claude-opus-5-5'),
+  /** USD por millón de tokens (tarifa pública del modelo por defecto). */
+  ANTHROPIC_INPUT_USD_PER_MTOK: z.coerce.number().min(0).default(4),
+  ANTHROPIC_OUTPUT_USD_PER_MTOK: z.coerce.number().min(0).default(20),
+  /** Páginas de texto por llamada al modelo. */
+  AI_EXTRACT_PAGES_PER_CALL: int(6, 1),
+  AI_EXTRACT_TIMEOUT_MS: int(180_000, 1),
+
+  // Cola de importación de catálogos (BullMQ, la misma Redis).
+  CATALOG_IMPORT_QUEUE_NAME: z.string().trim().default('catalog-import'),
+  CATALOG_IMPORT_ATTEMPTS: int(3, 1),
+  CATALOG_IMPORT_CONCURRENCY: int(2, 1),
+  /** En producción: sin Redis, la subida falla con 503 en vez de procesar en el proceso web. */
+  CATALOG_IMPORT_REQUIRE_QUEUE: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => v === 'true' || v === '1'),
 });
 
 export type AIEnv = z.infer<typeof aiEnvSchema>;

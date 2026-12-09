@@ -1,3 +1,4 @@
+import type { ImportDispatcher } from '@gocattalog/catalog-import';
 import type { AppDatabase } from '@gocattalog/db';
 import { isTenantRole, type UserRole } from '@gocattalog/domain';
 import { initTRPC, TRPCError } from '@trpc/server';
@@ -17,6 +18,10 @@ export interface Services {
   hashSecret: string;
   /** Archivos subidos por los tenants (logo del onboarding). */
   assets: AssetStorage;
+  /** Archivos de importación de catálogo (privados: nunca se sirven por URL pública). */
+  importFiles: AssetStorage;
+  /** Procesamiento de importaciones (cola BullMQ o en proceso). */
+  imports: ImportDispatcher;
 }
 
 export interface Context {

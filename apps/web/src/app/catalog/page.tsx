@@ -16,7 +16,7 @@ import {
   Skeleton,
   type DataTableColumn,
 } from '@gocattalog/ui';
-import { Plus } from 'lucide-react';
+import { FileUp, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -152,10 +152,19 @@ function CatalogList() {
             <h1 className="text-xl font-semibold">{tc('title')}</h1>
             <CardDescription>{tc('description')}</CardDescription>
           </div>
-          <Link href="/catalog/new" className={buttonVariants({ size: 'sm' })}>
-            <Plus aria-hidden="true" />
-            {tc('newProduct')}
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href="/catalog/import"
+              className={buttonVariants({ size: 'sm', variant: 'outline' })}
+            >
+              <FileUp aria-hidden="true" />
+              {t('catalogImport.open')}
+            </Link>
+            <Link href="/catalog/new" className={buttonVariants({ size: 'sm' })}>
+              <Plus aria-hidden="true" />
+              {tc('newProduct')}
+            </Link>
+          </div>
         </CardHeader>
         <CardContent>
           {data.list.rows.length === 0 ? (
