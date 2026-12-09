@@ -20,6 +20,7 @@ describe('archivos de migración', () => {
       '0001_init',
       '0002_guards_reference',
       '0003_auth_rate_limits',
+      '0004_ai_generation_log',
     ]);
     for (const m of migrations) {
       expect(splitStatements(m.up).length).toBeGreaterThan(0);

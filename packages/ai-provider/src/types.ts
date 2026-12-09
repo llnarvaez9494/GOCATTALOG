@@ -1,0 +1,140 @@
+import type { OfficeCategoryCode } from '@gocattalog/domain';
+
+/** Caja normalizada (0–1) respecto a la imagen: origen arriba a la izquierda. */
+export interface BoundingBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export interface DetectedObject {
+  label: string;
+  boundingBox: BoundingBox;
+  /**
+   * Confianza 0–1. `null` cuando el proveedor no la entrega (Ultralytics VLM no devuelve
+   * puntaje en modelos con clases por texto).
+   */
+  confidence: number | null;
+  /** Categoría de oficina inferida de la etiqueta; null si no corresponde a ninguna. */
+  category: OfficeCategoryCode | null;
+}
+
+export interface ReplaceObjectOptions {
+  /** Producto que se coloca: se usa para la clave de cache `variant:{productId}:{hash}`. */
+  productId: string;
+  /** Atributos de la variante (acabado, tapizado…): parte del hash de la variante. */
+  variant?: Record<string, string | number | boolean>;
+  /** Indicaciones extra para el modelo de edición. */
+  prompt?: string;
+}
+
+export interface ChatEditContext {
+  /** Si la edición es sobre el render de un producto, se cachea por variante. */
+  productId?: string;
+  variant?: Record<string, string | number | boolean>;
+  /** Restringe la edición a una zona (solo cambian los píxeles blancos de la máscara). */
+  maskUrl?: string;
+  /** Historial breve de instrucciones previas (para coherencia). */
+  history?: string[];
+}
+
+/**
+ * Interfaz única de IA de Gocattalog. Ningún componente de UI llama a un proveedor: todo
+ * pasa por aquí (y, en la app, por la cola: ver `createAI`).
+ */
+export interface AIProvider {
+  detectObjects(imageUrl: string, labels: readonly string[]): Promise<DetectedObject[]>;
+  segmentObject(imageUrl: string, boundingBox: BoundingBox): Promise<string>;
+  replaceObject(
+    imageUrl: string,
+    maskUrl: string,
+    productImageUrl: string,
+    options: ReplaceObjectOptions,
+  ): Promise<string>;
+  chatEdit(imageUrl: string, instruction: string, context?: ChatEditContext): Promise<string>;
+}
+
+export const AI_OPERATIONS = [
+  'detect_objects',
+  'segment_object',
+  'replace_object',
+  'chat_edit',
+] as const;
+export type AIOperation = (typeof AI_OPERATIONS)[number];
+
+/** Resultado de un backend con su costo real (o simulado en el stub). */
+export interface Metered<T> {
+  value: T;
+  costUsd: number;
+}
+
+/** Backend de detección + segmentación (stub, Ultralytics VLM o Grounding DINO). */
+export interface DetectionBackend {
+  readonly name: string;
+  detectObjects(imageUrl: string, labels: readonly string[]): Promise<Metered<DetectedObject[]>>;
+  segmentObject(imageUrl: string, boundingBox: BoundingBox): Promise<Metered<string>>;
+}
+
+/** Backend de edición por máscara (stub o FLUX 3.1). */
+export interface EditBackend {
+  readonly name: string;
+  replaceObject(
+    imageUrl: string,
+    maskUrl: string,
+    productImageUrl: string,
+    options: ReplaceObjectOptions,
+  ): Promise<Metered<string>>;
+  chatEdit(
+    imageUrl: string,
+    instruction: string,
+    context?: ChatEditContext,
+  ): Promise<Metered<string>>;
+}
+
+/** Quién pide la operación: a quién se le imputa el costo en image_generations. */
+export interface AIScope {
+  tenantId: string;
+  /** designers.id (no users.id). */
+  designerId: string;
+}
+
+/** Datos de un job de la cola (serializables). */
+export type AIJobData =
+  | {
+      operation: 'detect_objects';
+      scope: AIScope;
+      args: { imageUrl: string; labels: string[] };
+    }
+  | {
+      operation: 'segment_object';
+      scope: AIScope;
+      args: { imageUrl: string; boundingBox: BoundingBox };
+    }
+  | {
+      operation: 'replace_object';
+      scope: AIScope;
+      args: {
+        imageUrl: string;
+        maskUrl: string;
+        productImageUrl: string;
+        options: ReplaceObjectOptions;
+      };
+    }
+  | {
+      operation: 'chat_edit';
+      scope: AIScope;
+      args: { imageUrl: string; instruction: string; context?: ChatEditContext };
+    };
+
+export type AIJobValue<O extends AIOperation> = O extends 'detect_objects'
+  ? DetectedObject[]
+  : string;
+
+/** Resultado de un job: el valor más los datos de costo que quedaron registrados. */
+export interface AIJobResult<T = unknown> {
+  value: T;
+  provider: string;
+  costUsd: number;
+  cached: boolean;
+}

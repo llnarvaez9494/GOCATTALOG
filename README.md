@@ -153,6 +153,29 @@ nombres de cliente: solo leen tokens CSS.
 - **Guardas en tests:** `source-hygiene.test.ts` falla si aparece un hex o un texto visible
   escrito a mano en `packages/ui/src`; `tokens.test.ts` verifica contraste AA de los tokens.
 
+## IA (`packages/ai-provider`)
+
+Regla no negociable: **ninguna llamada a IA ocurre fuera de esta capa.** La UI y los routers
+usan `createAI({ db }).forScope({ tenantId, designerId })`, que expone la interfaz única
+`AIProvider`: `detectObjects`, `segmentObject`, `replaceObject`, `chatEdit`.
+
+- **Sin configurar nada funciona:** `AI_DETECT_PROVIDER` / `AI_EDIT_PROVIDER` valen `stub` por
+  defecto (mocks deterministas, PNG reales, 2 s de latencia simulada y costo simulado).
+- **Proveedores reales = solo variables de entorno:** detección `ultralytics` (VLM zero-shot,
+  `ULTRALYTICS_API_KEY`) o `grounding-dino` (Roboflow Inference, `GROUNDING_DINO_URL` + key);
+  edición `flux` (FLUX 3.1 de BFL con máscara: solo cambian los píxeles blancos, `BFL_API_KEY`).
+  Si falta la key, cae al stub con un aviso `ai.provider.fallback_to_stub` en el log.
+- **Cola:** BullMQ + Redis (`REDIS_URL`), reintentos con backoff exponencial y dead-letter queue
+  `ai-operations-dlq` (job original + motivo). Worker: `pnpm --filter @gocattalog/ai-provider
+worker` (necesita `REDIS_URL` y `DATABASE_URL`). Sin `REDIS_URL` las operaciones corren en el
+  proceso (dev); con `AI_REQUIRE_QUEUE=true` fallan con `AI_QUEUE_UNAVAILABLE`, sin crash.
+- **Cache por variante:** `variant:{productId}:{variantHash}` en Redis → URL del render en el
+  storage. Se consulta antes de llamar a la IA; un acierto cuesta 0 y queda `cached = true`.
+- **Costos:** cada llamada (stub o real, cacheada o fallida) es una fila de `image_generations`
+  con operación, proveedor, `cost_usd`, `cached` y `status`.
+- **Guarda en CI:** el paso _AI layer boundary_ falla si aparece un host, key o cliente de cola
+  de IA fuera de `packages/ai-provider`.
+
 ## Variables de entorno
 
 Todas están documentadas en [`.env.example`](./.env.example). Reglas:
