@@ -1,0 +1,188 @@
+{
+  "common": {
+    "close": "Close",
+    "cancel": "Cancel",
+    "confirm": "Confirm",
+    "save": "Save",
+    "loading": "Loading…",
+    "retry": "Try again",
+    "search": "Search",
+    "clear": "Clear",
+    "all": "All",
+    "language": "Language",
+    "selectPlaceholder": "Select an option"
+  },
+  "locale": {
+    "en": "English",
+    "fr": "Français",
+    "es": "Español"
+  },
+  "meta": {
+    "description": "B2B product catalogs and specification for the contract furniture industry."
+  },
+  "home": {
+    "title": "Welcome",
+    "description": "Specification catalogs for office designers and architects.",
+    "designSystemLink": "Open the design system"
+  },
+  "brand": {
+    "logoAlt": "{tenant} logo",
+    "home": "{tenant} home"
+  },
+  "footer": {
+    "poweredBy": "Powered by {product}"
+  },
+  "emptyState": {
+    "title": "Nothing here yet",
+    "description": "When there is something to show, it will appear here."
+  },
+  "errorState": {
+    "title": "Something went wrong",
+    "description": "We couldn't load this content. Check your connection and try again."
+  },
+  "toast": {
+    "region": "Notifications"
+  },
+  "chip": {
+    "remove": "Remove {label}",
+    "detected": "Detected attribute"
+  },
+  "table": {
+    "filtersLabel": "Table filters",
+    "searchPlaceholder": "Filter rows…",
+    "searchLabel": "Filter rows",
+    "filterBy": "Filter by {column}",
+    "clearFilters": "Clear filters",
+    "noResults": "No rows match the current filters.",
+    "rowCount": "{shown, plural, one {# row} other {# rows}} of {total}",
+    "keyboardHint": "Use the arrow keys to move between rows and Enter to open one."
+  },
+  "upload": {
+    "label": "Product image",
+    "hint": "PNG, JPG or WEBP, up to {maxMb} MB. Drag and drop, choose a file or take a photo.",
+    "chooseFile": "Choose file",
+    "takePhoto": "Take photo",
+    "remove": "Remove image",
+    "previewAlt": "Preview of the selected image",
+    "dropHere": "Drop the image here",
+    "selected": "Selected: {name}",
+    "errors": {
+      "unsupported": "This file type isn't supported. Use PNG, JPG or WEBP.",
+      "tooLarge": "The image is larger than {maxMb} MB."
+    }
+  },
+  "availability": {
+    "in_stock": "In Stock",
+    "made_to_order": "Made to Order",
+    "backorder": "Backorder",
+    "discontinued": "Discontinued"
+  },
+  "stockStatus": {
+    "in_stock": "In Stock",
+    "made_to_order": "Made to Order",
+    "quick_ship": "Quick-ship",
+    "backorder": "Backorder",
+    "discontinued": "Discontinued"
+  },
+  "officeCategory": {
+    "task_seating": "Task seating",
+    "executive_seating": "Executive seating",
+    "guest_seating": "Guest seating",
+    "workstation": "Workstations",
+    "benching": "Benching",
+    "meeting_table": "Meeting tables",
+    "private_office_desk": "Private office desks",
+    "storage": "Storage",
+    "lounge": "Lounge",
+    "acoustic": "Acoustic",
+    "accessory": "Accessories"
+  },
+  "certification": {
+    "ANSI_BIFMA_X5_1": "ANSI/BIFMA X5.1 — Office chairs",
+    "ANSI_BIFMA_X5_5": "ANSI/BIFMA X5.5 — Desks and tables",
+    "ANSI_BIFMA_X5_9": "ANSI/BIFMA X5.9 — Storage units",
+    "ANSI_BIFMA_X7_1": "ANSI/BIFMA X7.1 — Low-emitting furniture",
+    "LEVEL_1": "BIFMA LEVEL 1",
+    "LEVEL_2": "BIFMA LEVEL 2",
+    "LEVEL_3": "BIFMA LEVEL 3",
+    "GREENGUARD": "UL GREENGUARD",
+    "GREENGUARD_GOLD": "UL GREENGUARD Gold",
+    "CAL_117": "California Technical Bulletin 117",
+    "TB_117_2013": "California TB 117-2013",
+    "BAA": "Build America, Buy America Act",
+    "TAA": "Trade Agreements Act"
+  },
+  "certificationStatus": {
+    "certified": "Certified",
+    "pending": "Pending",
+    "not_applicable": "Not applicable"
+  },
+  "addon": {
+    "seo": "SEO",
+    "marketing": "Marketing",
+    "google_business": "Google Business Profile",
+    "other": "Other services"
+  },
+  "designSystem": {
+    "title": "Design system",
+    "description": "Base components and tokens. Colors, font and logo come from the tenant's branding.",
+    "brandingTitle": "Tenant branding (provider mock)",
+    "brandingDescription": "Change the values: the whole interface updates at runtime, without touching code.",
+    "primary": "Primary color",
+    "secondary": "Secondary color",
+    "accent": "Accent color",
+    "font": "Font family",
+    "logoUrl": "Logo URL",
+    "tenantName": "Tenant name",
+    "reset": "Reset to defaults",
+    "buttons": "Buttons",
+    "primaryAction": "Add to specification",
+    "secondaryAction": "Compare",
+    "outlineAction": "Download spec sheet",
+    "ghostAction": "Share",
+    "destructiveAction": "Remove",
+    "accentAction": "Quick-ship",
+    "disabledAction": "Unavailable",
+    "form": "Form controls",
+    "projectName": "Project name",
+    "projectNamePlaceholder": "e.g. Headquarters, 4th floor",
+    "projectNameHint": "Visible only to your team.",
+    "category": "Category",
+    "badges": "Badges and status",
+    "chips": "Detected attributes",
+    "chipLabels": {
+      "mesh_back": "Mesh back",
+      "adjustable_arms": "Adjustable arms",
+      "lumbar_support": "Lumbar support",
+      "casters": "Casters"
+    },
+    "cardTitle": "Product card",
+    "cardDescription": "Card with dense specification information.",
+    "cardBody": "Lead time {weeks, plural, one {# week} other {# weeks}}",
+    "dialogTrigger": "Open dialog",
+    "dialogTitle": "Add to specification",
+    "dialogDescription": "The product will be added to the active project.",
+    "toastTrigger": "Show notification",
+    "toastTitle": "Added to specification",
+    "toastDescription": "You can review it in the project.",
+    "tabs": "Tabs",
+    "tabOverview": "Overview",
+    "tabSpecs": "Specifications",
+    "tabFinishes": "Finishes",
+    "tabOverviewBody": "Summary of the product and its main options.",
+    "tabSpecsBody": "Dimensions, materials and certifications.",
+    "tabFinishesBody": "Available upholstery and finish options.",
+    "states": "Loading, empty and error states",
+    "staticTable": "Simple table",
+    "virtualTable": "Virtualized table ({count} rows)",
+    "colName": "Product",
+    "colCategory": "Category",
+    "colStatus": "Availability",
+    "colLeadTime": "Lead time",
+    "productName": "{category} model {n}",
+    "weeks": "{weeks, plural, one {# week} other {# weeks}}",
+    "upload": "Image upload (Finder)",
+    "addons": "Add-ons",
+    "rowActivated": "Opened: {name}"
+  }
+}

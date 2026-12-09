@@ -1,0 +1,188 @@
+{
+  "common": {
+    "close": "Cerrar",
+    "cancel": "Cancelar",
+    "confirm": "Confirmar",
+    "save": "Guardar",
+    "loading": "Cargando…",
+    "retry": "Reintentar",
+    "search": "Buscar",
+    "clear": "Limpiar",
+    "all": "Todos",
+    "language": "Idioma",
+    "selectPlaceholder": "Elige una opción"
+  },
+  "locale": {
+    "en": "English",
+    "fr": "Français",
+    "es": "Español"
+  },
+  "meta": {
+    "description": "Catálogos B2B y especificación para la industria del mobiliario de oficina."
+  },
+  "home": {
+    "title": "Bienvenido",
+    "description": "Catálogos de especificación para diseñadores de oficinas y arquitectos.",
+    "designSystemLink": "Abrir el design system"
+  },
+  "brand": {
+    "logoAlt": "Logo de {tenant}",
+    "home": "Inicio de {tenant}"
+  },
+  "footer": {
+    "poweredBy": "Powered by {product}"
+  },
+  "emptyState": {
+    "title": "Todavía no hay nada aquí",
+    "description": "Cuando haya contenido, aparecerá en esta sección."
+  },
+  "errorState": {
+    "title": "Algo salió mal",
+    "description": "No pudimos cargar este contenido. Revisa tu conexión e inténtalo de nuevo."
+  },
+  "toast": {
+    "region": "Notificaciones"
+  },
+  "chip": {
+    "remove": "Quitar {label}",
+    "detected": "Atributo detectado"
+  },
+  "table": {
+    "filtersLabel": "Filtros de la tabla",
+    "searchPlaceholder": "Filtrar filas…",
+    "searchLabel": "Filtrar filas",
+    "filterBy": "Filtrar por {column}",
+    "clearFilters": "Limpiar filtros",
+    "noResults": "Ninguna fila coincide con los filtros.",
+    "rowCount": "{shown, plural, one {# fila} other {# filas}} de {total}",
+    "keyboardHint": "Usa las flechas para moverte entre filas y Enter para abrir una."
+  },
+  "upload": {
+    "label": "Imagen del producto",
+    "hint": "PNG, JPG o WEBP, hasta {maxMb} MB. Arrastra y suelta, elige un archivo o toma una foto.",
+    "chooseFile": "Elegir archivo",
+    "takePhoto": "Tomar foto",
+    "remove": "Quitar imagen",
+    "previewAlt": "Vista previa de la imagen seleccionada",
+    "dropHere": "Suelta la imagen aquí",
+    "selected": "Seleccionado: {name}",
+    "errors": {
+      "unsupported": "Este tipo de archivo no es compatible. Usa PNG, JPG o WEBP.",
+      "tooLarge": "La imagen supera los {maxMb} MB."
+    }
+  },
+  "availability": {
+    "in_stock": "En stock",
+    "made_to_order": "Bajo pedido",
+    "backorder": "Pendiente de reposición",
+    "discontinued": "Descontinuado"
+  },
+  "stockStatus": {
+    "in_stock": "En stock",
+    "made_to_order": "Bajo pedido",
+    "quick_ship": "Envío rápido",
+    "backorder": "Pendiente de reposición",
+    "discontinued": "Descontinuado"
+  },
+  "officeCategory": {
+    "task_seating": "Sillas operativas",
+    "executive_seating": "Sillas ejecutivas",
+    "guest_seating": "Sillas de visita",
+    "workstation": "Estaciones de trabajo",
+    "benching": "Benching",
+    "meeting_table": "Mesas de reunión",
+    "private_office_desk": "Escritorios de oficina privada",
+    "storage": "Almacenamiento",
+    "lounge": "Lounge",
+    "acoustic": "Acústica",
+    "accessory": "Accesorios"
+  },
+  "certification": {
+    "ANSI_BIFMA_X5_1": "ANSI/BIFMA X5.1 — Sillas de oficina",
+    "ANSI_BIFMA_X5_5": "ANSI/BIFMA X5.5 — Escritorios y mesas",
+    "ANSI_BIFMA_X5_9": "ANSI/BIFMA X5.9 — Almacenamiento",
+    "ANSI_BIFMA_X7_1": "ANSI/BIFMA X7.1 — Mobiliario de baja emisión",
+    "LEVEL_1": "BIFMA LEVEL 1",
+    "LEVEL_2": "BIFMA LEVEL 2",
+    "LEVEL_3": "BIFMA LEVEL 3",
+    "GREENGUARD": "UL GREENGUARD",
+    "GREENGUARD_GOLD": "UL GREENGUARD Gold",
+    "CAL_117": "California Technical Bulletin 117",
+    "TB_117_2013": "California TB 117-2013",
+    "BAA": "Build America, Buy America Act",
+    "TAA": "Trade Agreements Act"
+  },
+  "certificationStatus": {
+    "certified": "Certificado",
+    "pending": "En trámite",
+    "not_applicable": "No aplica"
+  },
+  "addon": {
+    "seo": "SEO",
+    "marketing": "Marketing",
+    "google_business": "Perfil de Google Business",
+    "other": "Otros servicios"
+  },
+  "designSystem": {
+    "title": "Design system",
+    "description": "Componentes base y tokens. Colores, tipografía y logo salen del branding del tenant.",
+    "brandingTitle": "Branding del tenant (mock del provider)",
+    "brandingDescription": "Cambia los valores: toda la interfaz se actualiza en runtime, sin tocar código.",
+    "primary": "Color primario",
+    "secondary": "Color secundario",
+    "accent": "Color de acento",
+    "font": "Tipografía",
+    "logoUrl": "URL del logo",
+    "tenantName": "Nombre del tenant",
+    "reset": "Restablecer valores por defecto",
+    "buttons": "Botones",
+    "primaryAction": "Agregar a la especificación",
+    "secondaryAction": "Comparar",
+    "outlineAction": "Descargar ficha técnica",
+    "ghostAction": "Compartir",
+    "destructiveAction": "Quitar",
+    "accentAction": "Envío rápido",
+    "disabledAction": "No disponible",
+    "form": "Controles de formulario",
+    "projectName": "Nombre del proyecto",
+    "projectNamePlaceholder": "p. ej. Sede central, piso 4",
+    "projectNameHint": "Solo lo ve tu equipo.",
+    "category": "Categoría",
+    "badges": "Badges y estados",
+    "chips": "Atributos detectados",
+    "chipLabels": {
+      "mesh_back": "Respaldo de malla",
+      "adjustable_arms": "Brazos ajustables",
+      "lumbar_support": "Soporte lumbar",
+      "casters": "Ruedas"
+    },
+    "cardTitle": "Tarjeta de producto",
+    "cardDescription": "Tarjeta con información de especificación densa.",
+    "cardBody": "Plazo de entrega {weeks, plural, one {# semana} other {# semanas}}",
+    "dialogTrigger": "Abrir diálogo",
+    "dialogTitle": "Agregar a la especificación",
+    "dialogDescription": "El producto se agregará al proyecto activo.",
+    "toastTrigger": "Mostrar notificación",
+    "toastTitle": "Agregado a la especificación",
+    "toastDescription": "Puedes revisarlo en el proyecto.",
+    "tabs": "Pestañas",
+    "tabOverview": "Resumen",
+    "tabSpecs": "Especificaciones",
+    "tabFinishes": "Acabados",
+    "tabOverviewBody": "Resumen del producto y sus opciones principales.",
+    "tabSpecsBody": "Dimensiones, materiales y certificaciones.",
+    "tabFinishesBody": "Tapizados y acabados disponibles.",
+    "states": "Estados de carga, vacío y error",
+    "staticTable": "Tabla simple",
+    "virtualTable": "Tabla virtualizada ({count} filas)",
+    "colName": "Producto",
+    "colCategory": "Categoría",
+    "colStatus": "Disponibilidad",
+    "colLeadTime": "Plazo",
+    "productName": "{category} modelo {n}",
+    "weeks": "{weeks, plural, one {# semana} other {# semanas}}",
+    "upload": "Subida de imagen (Finder)",
+    "addons": "Add-ons",
+    "rowActivated": "Abierto: {name}"
+  }
+}

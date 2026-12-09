@@ -22,7 +22,7 @@ gocattalog/
 │  ├─ web/        Next.js + tRPC (src/app/api/trpc/[trpc]/route.ts)
 │  └─ mobile/     Expo + Expo Router (app/)
 ├─ packages/
-│  ├─ config/     eslint/, tsconfig/, prettier.config.js, tailwind.css
+│  ├─ config/     eslint/, tsconfig/, prettier.config.js
 │  ├─ domain/     src/*.ts + *.test.ts
 │  ├─ db/         src/*.ts + *.test.ts
 │  └─ ui/         src/index.ts
@@ -128,6 +128,30 @@ Supabase Auth (email + contraseña, verificación de correo obligatoria) detrás
 - **Supabase (configuración única):** activar "Confirm email"; mantener también sus límites de
   auth (la anon key es pública y alguien podría llamar a Supabase directamente).
 - Tests: `pnpm --filter @gocattalog/web test` (PGlite + seed + proveedor de identidad falso).
+
+## Design system (`packages/ui`)
+
+Regla: **el branding es configuración, no código.** Ningún componente conoce colores, logos ni
+nombres de cliente: solo leen tokens CSS.
+
+- **Tokens** (`@gocattalog/ui/tokens.css`, Tailwind v4 `@theme`): `--color-primary`,
+  `--color-secondary`, `--color-accent`, `--font-family`, `--logo-url`, más neutros, estados
+  (success/warning/info/danger) y 3 breakpoints mobile-first (`sm` 40rem, `md` 64rem, `lg` 90rem).
+- **`<TenantThemeProvider branding={tenant.branding_json}>`** (o `fetchBranding`) valida el JSON
+  campo por campo (colores hex/rgb/oklch, fuente, logo https; lo inválido se descarta) y lo
+  inyecta como variables CSS en runtime, en su contenedor y en `<html>` (para los portales).
+  Calcula además `-foreground` (texto legible sobre el color) y `-text` (el color oscurecido
+  hasta 4.5:1 sobre el fondo), así cualquier marca cumple contraste AA.
+- **API:** `tenant.branding({ tenantId })` (tRPC, pública) devuelve nombre + branding validado.
+- **i18n:** next-intl, `en`/`fr`/`es` en `packages/ui/src/i18n/messages`. `<I18nProvider>` cambia
+  de idioma sin recargar (estado de React + cookie `gc_locale` para el primer render).
+- **Componentes:** Button, Input/Label/Field, Select, Card, Badge, Dialog, Toast, Table, Tabs,
+  Skeleton, EmptyState, ErrorState, Chip, StatusBadge, CertificationBadge, DataTable
+  (virtualizada, filtros persistentes), ImageUpload (archivo o cámara), BrandLogo,
+  LocaleSwitcher, PoweredByFooter.
+- **Vitrina:** `pnpm dev` → http://localhost:3000/design-system (editor de branding en vivo).
+- **Guardas en tests:** `source-hygiene.test.ts` falla si aparece un hex o un texto visible
+  escrito a mano en `packages/ui/src`; `tokens.test.ts` verifica contraste AA de los tokens.
 
 ## Variables de entorno
 

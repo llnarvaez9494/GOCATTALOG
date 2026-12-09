@@ -9,7 +9,6 @@
     "./eslint/next": "./eslint/next.js",
     "./eslint/react": "./eslint/react.js",
     "./prettier": "./prettier.config.js",
-    "./tailwind.css": "./tailwind.css",
     "./tsconfig/*": "./tsconfig/*"
   },
   "scripts": {

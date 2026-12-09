@@ -1,0 +1,188 @@
+{
+  "common": {
+    "close": "Fermer",
+    "cancel": "Annuler",
+    "confirm": "Confirmer",
+    "save": "Enregistrer",
+    "loading": "Chargement…",
+    "retry": "Réessayer",
+    "search": "Rechercher",
+    "clear": "Effacer",
+    "all": "Tous",
+    "language": "Langue",
+    "selectPlaceholder": "Choisir une option"
+  },
+  "locale": {
+    "en": "English",
+    "fr": "Français",
+    "es": "Español"
+  },
+  "meta": {
+    "description": "Catalogues de produits B2B et prescription pour l’industrie du mobilier de bureau."
+  },
+  "home": {
+    "title": "Bienvenue",
+    "description": "Catalogues de prescription pour les designers d’espaces de bureau et les architectes.",
+    "designSystemLink": "Ouvrir le design system"
+  },
+  "brand": {
+    "logoAlt": "Logo de {tenant}",
+    "home": "Accueil {tenant}"
+  },
+  "footer": {
+    "poweredBy": "Powered by {product}"
+  },
+  "emptyState": {
+    "title": "Rien pour le moment",
+    "description": "Dès qu’il y aura du contenu, il apparaîtra ici."
+  },
+  "errorState": {
+    "title": "Une erreur est survenue",
+    "description": "Impossible de charger ce contenu. Vérifiez votre connexion et réessayez."
+  },
+  "toast": {
+    "region": "Notifications"
+  },
+  "chip": {
+    "remove": "Retirer {label}",
+    "detected": "Attribut détecté"
+  },
+  "table": {
+    "filtersLabel": "Filtres du tableau",
+    "searchPlaceholder": "Filtrer les lignes…",
+    "searchLabel": "Filtrer les lignes",
+    "filterBy": "Filtrer par {column}",
+    "clearFilters": "Effacer les filtres",
+    "noResults": "Aucune ligne ne correspond aux filtres.",
+    "rowCount": "{shown, plural, one {# ligne} other {# lignes}} sur {total}",
+    "keyboardHint": "Utilisez les flèches pour parcourir les lignes et Entrée pour en ouvrir une."
+  },
+  "upload": {
+    "label": "Image du produit",
+    "hint": "PNG, JPG ou WEBP, jusqu’à {maxMb} Mo. Glissez-déposez, choisissez un fichier ou prenez une photo.",
+    "chooseFile": "Choisir un fichier",
+    "takePhoto": "Prendre une photo",
+    "remove": "Retirer l’image",
+    "previewAlt": "Aperçu de l’image sélectionnée",
+    "dropHere": "Déposez l’image ici",
+    "selected": "Sélectionné : {name}",
+    "errors": {
+      "unsupported": "Ce type de fichier n’est pas pris en charge. Utilisez PNG, JPG ou WEBP.",
+      "tooLarge": "L’image dépasse {maxMb} Mo."
+    }
+  },
+  "availability": {
+    "in_stock": "En stock",
+    "made_to_order": "Sur commande",
+    "backorder": "En réapprovisionnement",
+    "discontinued": "Arrêté"
+  },
+  "stockStatus": {
+    "in_stock": "En stock",
+    "made_to_order": "Sur commande",
+    "quick_ship": "Expédition rapide",
+    "backorder": "En réapprovisionnement",
+    "discontinued": "Arrêté"
+  },
+  "officeCategory": {
+    "task_seating": "Sièges de travail",
+    "executive_seating": "Sièges de direction",
+    "guest_seating": "Sièges visiteurs",
+    "workstation": "Postes de travail",
+    "benching": "Bureaux bench",
+    "meeting_table": "Tables de réunion",
+    "private_office_desk": "Bureaux individuels",
+    "storage": "Rangement",
+    "lounge": "Espaces détente",
+    "acoustic": "Acoustique",
+    "accessory": "Accessoires"
+  },
+  "certification": {
+    "ANSI_BIFMA_X5_1": "ANSI/BIFMA X5.1 — Sièges de bureau",
+    "ANSI_BIFMA_X5_5": "ANSI/BIFMA X5.5 — Bureaux et tables",
+    "ANSI_BIFMA_X5_9": "ANSI/BIFMA X5.9 — Rangements",
+    "ANSI_BIFMA_X7_1": "ANSI/BIFMA X7.1 — Mobilier à faibles émissions",
+    "LEVEL_1": "BIFMA LEVEL 1",
+    "LEVEL_2": "BIFMA LEVEL 2",
+    "LEVEL_3": "BIFMA LEVEL 3",
+    "GREENGUARD": "UL GREENGUARD",
+    "GREENGUARD_GOLD": "UL GREENGUARD Gold",
+    "CAL_117": "California Technical Bulletin 117",
+    "TB_117_2013": "California TB 117-2013",
+    "BAA": "Build America, Buy America Act",
+    "TAA": "Trade Agreements Act"
+  },
+  "certificationStatus": {
+    "certified": "Certifié",
+    "pending": "En cours",
+    "not_applicable": "Non applicable"
+  },
+  "addon": {
+    "seo": "SEO",
+    "marketing": "Marketing",
+    "google_business": "Fiche Google Business",
+    "other": "Autres services"
+  },
+  "designSystem": {
+    "title": "Design system",
+    "description": "Composants de base et tokens. Couleurs, police et logo proviennent du branding du client.",
+    "brandingTitle": "Branding du client (simulation du provider)",
+    "brandingDescription": "Modifiez les valeurs : toute l’interface se met à jour en direct, sans toucher au code.",
+    "primary": "Couleur principale",
+    "secondary": "Couleur secondaire",
+    "accent": "Couleur d’accent",
+    "font": "Police",
+    "logoUrl": "URL du logo",
+    "tenantName": "Nom du client",
+    "reset": "Rétablir les valeurs par défaut",
+    "buttons": "Boutons",
+    "primaryAction": "Ajouter à la prescription",
+    "secondaryAction": "Comparer",
+    "outlineAction": "Télécharger la fiche technique",
+    "ghostAction": "Partager",
+    "destructiveAction": "Retirer",
+    "accentAction": "Expédition rapide",
+    "disabledAction": "Indisponible",
+    "form": "Champs de formulaire",
+    "projectName": "Nom du projet",
+    "projectNamePlaceholder": "ex. Siège, 4e étage",
+    "projectNameHint": "Visible uniquement par votre équipe.",
+    "category": "Catégorie",
+    "badges": "Badges et statuts",
+    "chips": "Attributs détectés",
+    "chipLabels": {
+      "mesh_back": "Dossier en résille",
+      "adjustable_arms": "Accoudoirs réglables",
+      "lumbar_support": "Soutien lombaire",
+      "casters": "Roulettes"
+    },
+    "cardTitle": "Fiche produit",
+    "cardDescription": "Carte avec des informations de prescription denses.",
+    "cardBody": "Délai {weeks, plural, one {# semaine} other {# semaines}}",
+    "dialogTrigger": "Ouvrir la boîte de dialogue",
+    "dialogTitle": "Ajouter à la prescription",
+    "dialogDescription": "Le produit sera ajouté au projet actif.",
+    "toastTrigger": "Afficher une notification",
+    "toastTitle": "Ajouté à la prescription",
+    "toastDescription": "Vous pouvez le consulter dans le projet.",
+    "tabs": "Onglets",
+    "tabOverview": "Aperçu",
+    "tabSpecs": "Caractéristiques",
+    "tabFinishes": "Finitions",
+    "tabOverviewBody": "Résumé du produit et de ses principales options.",
+    "tabSpecsBody": "Dimensions, matériaux et certifications.",
+    "tabFinishesBody": "Revêtements et finitions disponibles.",
+    "states": "États de chargement, vide et erreur",
+    "staticTable": "Tableau simple",
+    "virtualTable": "Tableau virtualisé ({count} lignes)",
+    "colName": "Produit",
+    "colCategory": "Catégorie",
+    "colStatus": "Disponibilité",
+    "colLeadTime": "Délai",
+    "productName": "{category} modèle {n}",
+    "weeks": "{weeks, plural, one {# semaine} other {# semaines}}",
+    "upload": "Envoi d’image (Finder)",
+    "addons": "Services complémentaires",
+    "rowActivated": "Ouvert : {name}"
+  }
+}
