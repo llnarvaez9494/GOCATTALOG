@@ -1,0 +1,106 @@
+import { schema } from '@gocattalog/db';
+import { createTestDb, migrateUp, seed, SEED_IDS, type TestDb } from '@gocattalog/db/testing';
+import type { UserRole } from '@gocattalog/domain';
+import { TRPCError } from '@trpc/server';
+import { expect } from 'vitest';
+
+import { FakeAuthProvider } from '../auth/fake-provider';
+import { appRouter } from '../router';
+import { createCallerFactory, type Services } from '../trpc';
+
+export const PASSWORD = 'Contraseña-segura-123';
+/** Secreto HMAC solo para tests (en producción: AUTH_HASH_SECRET). */
+export const TEST_HASH_SECRET = 'test-secret-de-al-menos-32-caracteres!!';
+
+/** Correos de los usuarios del seed (packages/db/src/seed/data.ts). */
+export const SEED_EMAILS = {
+  admin: 'admin@gocattalog.example.com',
+  manufacturer: 'ops@northbeam.example.com',
+  dealer: 'sales@atlasdealers.example.com',
+  designer: 'maria@studio-lumen.example.com',
+} as const satisfies Record<UserRole, string>;
+
+export const RIVAL = {
+  tenantId: '0a000000-0000-4000-8000-00000000000b',
+  userId: '0b000000-0000-4000-8000-00000000000b',
+  email: 'ops@rival-mfg.example.com',
+} as const;
+
+export interface Harness {
+  t: TestDb;
+  auth: FakeAuthProvider;
+  services: Services;
+  clock: { now: Date };
+  /** Cliente tRPC del lado servidor con el token y la IP indicados. */
+  caller: (token?: string | null, ip?: string) => ReturnType<typeof createCaller>;
+  tokenFor: (email: string) => string;
+  close: () => Promise<void>;
+}
+
+const createCaller = createCallerFactory(appRouter);
+
+/**
+ * Base efímera migrada + seed + proveedor de identidad falso con cuentas verificadas para
+ * los 4 usuarios del seed y un segundo fabricante ("rival") en otro tenant.
+ */
+export async function createHarness(): Promise<Harness> {
+  const t = await createTestDb();
+  await migrateUp(t.ex);
+  await seed(t.db);
+
+  await t.db.insert(schema.tenants).values({
+    id: RIVAL.tenantId,
+    name: 'Rival Manufacturing (test)',
+    contactEmail: RIVAL.email,
+  });
+  await t.db.insert(schema.users).values({
+    id: RIVAL.userId,
+    tenantId: RIVAL.tenantId,
+    role: 'manufacturer',
+    email: RIVAL.email,
+    emailDomain: 'rival-mfg.example.com',
+  });
+
+  const auth = new FakeAuthProvider();
+  for (const email of [...Object.values(SEED_EMAILS), RIVAL.email]) {
+    auth.addAccount(email, PASSWORD, true);
+  }
+
+  const clock = { now: new Date('2026-12-09T15:00:00Z') };
+  const services: Services = {
+    db: t.db,
+    auth,
+    now: () => clock.now,
+    hashSecret: TEST_HASH_SECRET,
+  };
+
+  return {
+    t,
+    auth,
+    services,
+    clock,
+    caller: (token = null, ip = '203.0.113.10') =>
+      createCaller({ services, accessToken: token, clientIp: ip }),
+    tokenFor: (email) => auth.tokenFor(email),
+    close: () => t.close(),
+  };
+}
+
+/** Espera un TRPCError con ese código (y, opcionalmente, ese mensaje). */
+export async function expectTRPCError(
+  promise: Promise<unknown>,
+  code: TRPCError['code'],
+  message?: string | RegExp,
+): Promise<void> {
+  const error = await promise.then(
+    () => {
+      throw new Error(`Se esperaba ${code} y la llamada tuvo éxito`);
+    },
+    (e: unknown) => e,
+  );
+  expect(error).toBeInstanceOf(TRPCError);
+  expect((error as TRPCError).code).toBe(code);
+  if (message !== undefined) expect((error as TRPCError).message).toMatch(message);
+}
+
+export { SEED_IDS };

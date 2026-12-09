@@ -25,7 +25,17 @@
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": [
+        "DATABASE_URL",
+        "SUPABASE_URL",
+        "SUPABASE_ANON_KEY",
+        "SUPABASE_SERVICE_ROLE_KEY",
+        "NEXT_PUBLIC_APP_URL",
+        "AUTH_HASH_SECRET",
+        "CLIENT_IP_SOURCE",
+        "TRUSTED_PROXY_HOPS"
+      ]
     }
   }
 }

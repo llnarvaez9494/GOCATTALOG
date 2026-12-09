@@ -1,5 +1,9 @@
 import { healthStatusSchema, type HealthStatus } from '@gocattalog/domain';
 
+import { adminRouter } from './routers/admin';
+import { authRouter } from './routers/auth';
+import { catalogRouter } from './routers/catalog';
+import { designerLinksRouter } from './routers/designer-links';
 import { publicProcedure, router } from './trpc';
 
 export const appRouter = router({
@@ -8,6 +12,10 @@ export const appRouter = router({
     service: 'web',
     timestamp: new Date().toISOString(),
   })),
+  auth: authRouter,
+  designerLinks: designerLinksRouter,
+  admin: adminRouter,
+  catalog: catalogRouter,
 });
 
 /** Tipo del router: lo importarán los clientes tRPC (web y mobile). */

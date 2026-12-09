@@ -1,0 +1,55 @@
+import { schema, type AppDatabase } from '@gocattalog/db';
+
+/** Acciones sensibles que quedan en audit_log. */
+export const AUDIT_ACTIONS = {
+  LOGIN: 'auth.login',
+  LOGOUT: 'auth.logout',
+  DESIGNER_LINK_APPROVE: 'designer_link.approve',
+  USER_ROLE_CHANGE: 'user.role_change',
+  /** "Entrar como" de un admin de plataforma. El endpoint llega en el Prompt 25. */
+  ADMIN_IMPERSONATE_START: 'admin.impersonate_start',
+  ADMIN_IMPERSONATE_END: 'admin.impersonate_end',
+} as const;
+
+export type AuditAction = (typeof AUDIT_ACTIONS)[keyof typeof AUDIT_ACTIONS];
+
+/** Acepta la base o una transacción (para escribir el audit en la misma transacción). */
+export type AuditWriter = Pick<AppDatabase, 'insert'>;
+
+export interface AuditEntry {
+  action: AuditAction;
+  actorId: string | null;
+  tenantId: string | null;
+  targetType: string;
+  targetId: string | null;
+  metadata?: Record<string, unknown>;
+}
+
+export async function recordAudit(db: AuditWriter, entry: AuditEntry): Promise<void> {
+  await db.insert(schema.auditLog).values({
+    action: entry.action,
+    actorId: entry.actorId,
+    tenantId: entry.tenantId,
+    targetType: entry.targetType,
+    targetId: entry.targetId,
+    metadataJson: entry.metadata ?? {},
+  });
+}
+
+/**
+ * Registro del "entrar como" (impersonación) de un admin de plataforma. Preparado para el
+ * Prompt 25: la sesión impersonada deberá llamar a esto ANTES de emitir credenciales.
+ */
+export function auditImpersonationStart(
+  db: AuditWriter,
+  input: { adminId: string; targetUserId: string; targetTenantId: string | null; reason: string },
+): Promise<void> {
+  return recordAudit(db, {
+    action: AUDIT_ACTIONS.ADMIN_IMPERSONATE_START,
+    actorId: input.adminId,
+    tenantId: input.targetTenantId,
+    targetType: 'user',
+    targetId: input.targetUserId,
+    metadata: { reason: input.reason },
+  });
+}

@@ -6,6 +6,7 @@ export * from './quotes';
 export * from './ai';
 export * from './billing';
 export * from './audit';
+export * from './security';
 
 /**
  * Clasificación explícita de tablas (la verifican los tests contra la base real).
@@ -46,4 +47,5 @@ export const GLOBAL_TABLES = {
   stripe_events: 'bandeja de webhooks: el tenant se conoce al procesar el evento',
   office_categories: 'vocabulario compartido (extensible por INSERT)',
   certification_standards: 'vocabulario compartido (extensible por INSERT)',
+  auth_rate_limits: 'contadores de rate limiting de auth (clave hasheada de IP/email)',
 } as const;
