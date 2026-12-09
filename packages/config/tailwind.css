@@ -1,0 +1,11 @@
+/*
+ * Tokens de diseño compartidos (Tailwind v4, configuración CSS-first).
+ * Uso en una app: @import 'tailwindcss'; @import '@gocattalog/config/tailwind.css';
+ * Solo tokens: los componentes llegan en prompts posteriores (shadcn/ui).
+ */
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --color-brand-50: oklch(0.97 0.01 250);
+  --color-brand-500: oklch(0.55 0.15 250);
+  --color-brand-900: oklch(0.25 0.06 250);
+}

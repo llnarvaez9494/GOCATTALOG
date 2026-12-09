@@ -1,1 +1,124 @@
-# GOCATTALOG
+# Gocattalog
+
+SaaS B2B multi-tenant para la industria del mobiliario de oficina (contract furniture). App web + app iOS.
+
+## Stack
+
+| Pieza             | Tecnología                                                            |
+| ----------------- | --------------------------------------------------------------------- |
+| Monorepo          | pnpm workspaces + Turborepo                                           |
+| `apps/web`        | Next.js (App Router) + TypeScript + Tailwind v4, listo para shadcn/ui |
+| API               | tRPC v11 dentro de Next.js (`/api/trpc`)                              |
+| `apps/mobile`     | Expo (SDK 58) + Expo Router                                           |
+| `packages/domain` | Tipos y validaciones Zod compartidas                                  |
+| `packages/db`     | Drizzle ORM (sin base de datos configurada todavía)                   |
+| `packages/ui`     | Componentes compartidos (vacío por ahora)                             |
+| `packages/config` | ESLint (flat), Prettier, tsconfig y tokens de Tailwind compartidos    |
+| Tests             | Vitest (`domain`, `db`)                                               |
+
+```
+gocattalog/
+├─ apps/
+│  ├─ web/        Next.js + tRPC (src/app/api/trpc/[trpc]/route.ts)
+│  └─ mobile/     Expo + Expo Router (app/)
+├─ packages/
+│  ├─ config/     eslint/, tsconfig/, prettier.config.js, tailwind.css
+│  ├─ domain/     src/*.ts + *.test.ts
+│  ├─ db/         src/*.ts + *.test.ts
+│  └─ ui/         src/index.ts
+├─ .github/workflows/ci.yml
+├─ turbo.json
+└─ pnpm-workspace.yaml
+```
+
+Los paquetes se consumen como **fuente TypeScript** (sin paso de build propio): Next los compila con
+`transpilePackages` y Metro (Expo) los resuelve de forma nativa.
+
+## Requisitos
+
+- Node.js **22.12+** (ver `.nvmrc`; Node 24 también funciona)
+- pnpm **10.34.9** (fijado en `packageManager`). Con corepack:
+
+```bash
+corepack enable          # en Windows puede requerir una terminal como administrador
+# o, sin habilitarlo globalmente:
+corepack pnpm@10.34.9 --version
+```
+
+## Instalación
+
+```bash
+git clone <repo> gocattalog && cd gocattalog
+pnpm install
+cp .env.example .env     # completa los valores locales; nunca commitees .env
+```
+
+## Comandos (desde la raíz)
+
+| Comando             | Qué hace                                                           |
+| ------------------- | ------------------------------------------------------------------ |
+| `pnpm dev`          | Levanta web (http://localhost:3000) y Expo dev server              |
+| `pnpm lint`         | ESLint en todos los paquetes (TypeScript con información de tipos) |
+| `pnpm typecheck`    | `tsc --noEmit` en todos los paquetes                               |
+| `pnpm test`         | Vitest en `domain` y `db`                                          |
+| `pnpm build`        | `next build` (web) + `expo export --platform ios` (mobile)         |
+| `pnpm format`       | Prettier sobre todo el repo                                        |
+| `pnpm format:check` | Verifica formato (lo corre el CI)                                  |
+
+Un solo paquete: `pnpm --filter @gocattalog/web dev`, `pnpm --filter @gocattalog/domain test`, etc.
+
+App iOS en desarrollo: `pnpm --filter @gocattalog/mobile dev` y abre con Expo Go o el simulador
+(`i` en la terminal, requiere macOS para el simulador).
+
+Verificar la API: con `pnpm --filter @gocattalog/web dev` corriendo, abre
+`http://localhost:3000/api/trpc/health`.
+
+## Variables de entorno
+
+Todas están documentadas en [`.env.example`](./.env.example). Reglas:
+
+- `.env` y `.env.*` están en `.gitignore` (excepto `.env.example`).
+- `NEXT_PUBLIC_*` y `EXPO_PUBLIC_*` se exponen al cliente: nunca pongas secretos en ellas.
+- Turborepo corre en modo estricto de entorno: una variable nueva que afecte el build debe
+  declararse en `turbo.json` (`env` / `globalPassThroughEnv`).
+
+## CI
+
+`.github/workflows/ci.yml` corre en cada pull request y en push a `main`:
+install (`--frozen-lockfile`) → format:check → lint → typecheck → test → build.
+
+### Bloquear el merge si falla (configuración única en GitHub)
+
+El workflow solo reporta el estado; el bloqueo lo hace la protección de rama:
+
+1. GitHub → **Settings → Branches → Add branch ruleset** (o _Branch protection rule_) para `main`.
+2. Activa **Require a pull request before merging**.
+3. Activa **Require status checks to pass** y agrega el check **`ci`**.
+4. (Recomendado) **Require branches to be up to date before merging**.
+
+Con `gh` (requiere permisos de admin):
+
+```bash
+gh api -X PUT repos/<owner>/<repo>/branches/main/protection \
+  -F required_status_checks[strict]=true \
+  -F required_status_checks[contexts][]=ci \
+  -F enforce_admins=true \
+  -F required_pull_request_reviews=null \
+  -F restrictions=null
+```
+
+En repos privados la protección de ramas requiere un plan de pago de GitHub.
+
+## Notas
+
+- **OneDrive:** si el repo vive dentro de una carpeta sincronizada (OneDrive/Dropbox), `node_modules`
+  y `.next` generan bloqueos de archivos y sincronización masiva. Recomendado: clonar en una carpeta
+  local, p. ej. `C:\dev\gocattalog`.
+- **`expo export` falla con `Unable to resolve module ../core/index.js` (Windows):** pasa cuando el
+  store de pnpm vive en una carpeta virtualizada (p. ej. al correr desde una app empaquetada MSIX) y los
+  hard links quedan como reparse points que Metro ignora. Solución: reinstalar copiando archivos:
+  `pnpm install --config.package-import-method=copy`.
+- Expo fija la versión de React: al actualizar el SDK de Expo, alinea `react`/`react-dom` en `apps/web`
+  y `packages/ui` a la misma versión exacta (una sola copia de React en el monorepo).
+- Instala dependencias nativas de la app móvil con `pnpm --filter @gocattalog/mobile exec expo install <pkg>`
+  para obtener versiones compatibles con el SDK.
