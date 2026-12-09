@@ -187,7 +187,8 @@ describe('auth.me y auth.logout', () => {
         role: 'dealer',
         emailVerified: true,
       },
-      tenant: { id: SEED_IDS.dealer, name: 'Atlas Office Dealers (demo)' },
+      // onboarding: solo los fabricantes pasan por el wizard.
+      tenant: { id: SEED_IDS.dealer, name: 'Atlas Office Dealers (demo)', onboarding: null },
     });
     const admin = await h.caller(h.tokenFor(SEED_EMAILS.admin)).auth.me();
     expect(admin.user.role).toBe('admin');

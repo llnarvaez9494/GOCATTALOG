@@ -32,6 +32,7 @@ export const TENANT_TABLES = [
   'image_generations',
   'addon_requests',
   'audit_log',
+  'tenant_categories',
 ] as const;
 
 export const NULLABLE_TENANT_TABLES = ['users', 'audit_log'] as const;

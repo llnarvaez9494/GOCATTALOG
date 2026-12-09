@@ -3,6 +3,7 @@ import { parseBranding, type Branding } from '@gocattalog/domain';
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 
+import { finderCategoriesFor, type CategoryOption } from '../tenant-categories';
 import { publicProcedure, router } from '../trpc';
 
 const { tenants } = schema;
@@ -34,5 +35,21 @@ export const tenantRouter = router({
         name: tenant.name,
         branding: parseBranding(tenant.brandingJson),
       };
+    }),
+
+  /**
+   * Categorías que el diseñador verá en los filtros del Finder para este fabricante: las que
+   * eligió en el onboarding (paso 4). Pública como el branding: no es información sensible.
+   */
+  categories: publicProcedure
+    .input(z.object({ tenantId: z.uuid() }))
+    .query(async ({ ctx, input }): Promise<CategoryOption[]> => {
+      const [tenant] = await ctx.services.db
+        .select({ id: tenants.id })
+        .from(tenants)
+        .where(eq(tenants.id, input.tenantId))
+        .limit(1);
+      if (!tenant) throw new TRPCError({ code: 'NOT_FOUND', message: 'Tenant no encontrado' });
+      return finderCategoriesFor(ctx.services.db, tenant.id);
     }),
 });

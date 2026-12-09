@@ -123,7 +123,12 @@ export const authRouter = router({
     const tenant = user.tenantId
       ? await ctx.services.db.query.tenants.findFirst({
           where: (t, { eq }) => eq(t.id, user.tenantId ?? ''),
-          columns: { id: true, name: true },
+          columns: {
+            id: true,
+            name: true,
+            onboardingStep: true,
+            onboardingCompletedAt: true,
+          },
         })
       : undefined;
     return {
@@ -134,7 +139,20 @@ export const authRouter = router({
         role: user.role,
         emailVerified: user.emailVerified,
       },
-      tenant: tenant ?? null,
+      tenant: tenant
+        ? {
+            id: tenant.id,
+            name: tenant.name,
+            /** Solo fabricantes pasan por el wizard: el cliente redirige a /onboarding. */
+            onboarding:
+              user.role === 'manufacturer'
+                ? {
+                    step: tenant.onboardingStep,
+                    completed: tenant.onboardingCompletedAt !== null,
+                  }
+                : null,
+          }
+        : null,
     };
   }),
 

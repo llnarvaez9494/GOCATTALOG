@@ -17,6 +17,7 @@ import {
   quotes,
   sessionsUsage,
   tenants,
+  tenantCategories,
   users,
 } from '../schema';
 import * as data from './data';
@@ -61,10 +62,14 @@ async function upsert<T extends PgTable>(
 /**
  * Seed reproducible e idempotente (ids fijos + upsert, en una sola transacción).
  * Requiere las migraciones aplicadas (categorías y estándares vienen de la 0002).
- * Se niega a correr con NODE_ENV=production.
+ * Se niega a correr con NODE_ENV=production, salvo `inMemoryDemo: true`: el modo demo local
+ * de la web (`next start` + GOCATTALOG_DEMO=1) siembra una base PGlite EN MEMORIA, nunca una real.
  */
-export async function seed(db: SeedDatabase): Promise<void> {
-  if (process.env.NODE_ENV === 'production') {
+export async function seed(
+  db: SeedDatabase,
+  options: { inMemoryDemo?: boolean } = {},
+): Promise<void> {
+  if (process.env.NODE_ENV === 'production' && options.inMemoryDemo !== true) {
     throw new Error('El seed de demostración no corre con NODE_ENV=production');
   }
   await db.transaction(async (tx) => {
@@ -76,6 +81,8 @@ export async function seed(db: SeedDatabase): Promise<void> {
     await upsert(t, sessionsUsage, data.seedSessionsUsage);
     await upsert(t, catalogVersions, data.seedCatalogVersions);
     await upsert(t, products, data.seedProducts);
+    // PK compuesta (tenant, categoría): idempotente sin upsert por id.
+    await t.insert(tenantCategories).values(data.seedTenantCategories).onConflictDoNothing();
     await upsert(t, productVariants, data.seedVariants);
     await upsert(t, productSpecs, data.seedSpecs);
     await upsert(t, productCertifications, data.seedCertifications);

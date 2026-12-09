@@ -1,10 +1,13 @@
 import { sql } from 'drizzle-orm';
 import {
+  char,
   check,
   foreignKey,
   index,
   integer,
   jsonb,
+  primaryKey,
+  smallint,
   pgTable,
   text,
   unique,
@@ -12,7 +15,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 
-import { createdAt, id, tenantId, timestamptz } from './_shared';
+import { createdAt, id, isCurrency, tenantId, timestamptz } from './_shared';
 import {
   approvalPolicy,
   designerLinkStatus,
@@ -22,19 +25,74 @@ import {
   subscriptionStatus,
   userRole,
 } from './enums';
+import { officeCategories } from './reference';
 
-export const tenants = pgTable('tenants', {
-  id: id(),
-  name: text('name').notNull(),
-  brandingJson: jsonb('branding_json').notNull().default({}),
-  contactEmail: text('contact_email').notNull(),
-  localeDefault: text('locale_default').notNull().default('en-US'),
-  approvalPolicy: approvalPolicy('approval_policy').notNull().default('manual'),
-  stripeCustomerId: text('stripe_customer_id').unique('tenants_stripe_customer_id_uq'),
-  subscriptionStatus: subscriptionStatus('subscription_status').notNull().default('none'),
-  subscriptionPlan: subscriptionPlan('subscription_plan'),
-  createdAt: createdAt(),
-}).enableRLS();
+/**
+ * Tenants (fabricantes y dealers). Los datos comerciales y el estado del onboarding del
+ * fabricante (Prompt 06) viven aquí; el branding visual en branding_json.
+ */
+export const tenants = pgTable(
+  'tenants',
+  {
+    id: id(),
+    /** Nombre comercial (el que ve el diseñador). */
+    name: text('name').notNull(),
+    legalName: text('legal_name'),
+    brandingJson: jsonb('branding_json').notNull().default({}),
+    contactEmail: text('contact_email').notNull(),
+    /** Correo al que llegan las solicitudes de cotización. */
+    quoteEmail: text('quote_email'),
+    phone: text('phone'),
+    website: text('website'),
+    localeDefault: text('locale_default').notNull().default('en-US'),
+    /** Moneda por defecto de los productos nuevos. */
+    currency: char('currency', { length: 3 }).notNull().default('USD'),
+    /** Umbral enterprise por defecto de los productos nuevos (unidades). */
+    enterpriseThreshold: integer('enterprise_threshold').notNull().default(10),
+    approvalPolicy: approvalPolicy('approval_policy').notNull().default('manual'),
+    stripeCustomerId: text('stripe_customer_id').unique('tenants_stripe_customer_id_uq'),
+    subscriptionStatus: subscriptionStatus('subscription_status').notNull().default('none'),
+    subscriptionPlan: subscriptionPlan('subscription_plan'),
+    /** Paso del wizard en el que se retoma (1..6). Guardado parcial. */
+    onboardingStep: smallint('onboarding_step').notNull().default(1),
+    /** Null = onboarding sin terminar. */
+    onboardingCompletedAt: timestamptz('onboarding_completed_at'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check('tenants_currency_ck', isCurrency(t.currency)),
+    check('tenants_enterprise_threshold_ck', sql`${t.enterpriseThreshold} > 0`),
+    check('tenants_onboarding_step_ck', sql`${t.onboardingStep} BETWEEN 1 AND 6`),
+  ],
+).enableRLS();
+
+/**
+ * Categorías de oficina que maneja el fabricante (paso 4 del onboarding). Determinan qué
+ * categorías ve el diseñador en los filtros del Finder para este tenant.
+ */
+export const tenantCategories = pgTable(
+  'tenant_categories',
+  {
+    tenantId: tenantId(),
+    categoryCode: text('category_code').notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ name: 'tenant_categories_pk', columns: [t.tenantId, t.categoryCode] }),
+    foreignKey({
+      columns: [t.tenantId],
+      foreignColumns: [tenants.id],
+      name: 'tenant_categories_tenant_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.categoryCode],
+      foreignColumns: [officeCategories.code],
+      name: 'tenant_categories_category_fk',
+    })
+      .onDelete('restrict')
+      .onUpdate('cascade'),
+  ],
+).enableRLS();
 
 /**
  * Usuarios. tenant_id es obligatorio para fabricantes y dealers; los diseñadores

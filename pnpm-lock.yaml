@@ -84,6 +84,9 @@ importers:
       '@supabase/supabase-js':
         specifier: 2.120.0
         version: 2.120.0
+      '@trpc/client':
+        specifier: 11.36.7
+        version: 11.36.7(@trpc/server@11.36.7(@types/ws@7.4.7)(next@16.5.1(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(typescript@6.0.3))(typescript@6.0.3)
       '@trpc/server':
         specifier: ^11.36.7
         version: 11.36.7(@types/ws@7.4.7)(next@16.5.1(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(typescript@6.0.3)
@@ -103,6 +106,12 @@ importers:
         specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
+      '@electric-sql/pglite':
+        specifier: 0.6.3
+        version: 0.6.3
+      '@electric-sql/pglite-pgvector':
+        specifier: 0.1.3
+        version: 0.1.3(@electric-sql/pglite@0.6.3)
       '@gocattalog/config':
         specifier: workspace:*
         version: link:../../packages/config
@@ -2824,6 +2833,12 @@ packages:
     engines: {node: '>=12', npm: '>=6'}
     peerDependencies:
       '@testing-library/dom': '>=7.21.4'
+
+  '@trpc/client@11.36.7':
+    resolution: {integrity: sha512-G/IJfUthFbbVvWd3oCBnP1iIi52eMDn6HIJqg2kT29YjsNRZnDMbaZtAXG4Ox5ZT5No7PNPgLmgTsZWyBXN3+g==}
+    peerDependencies:
+      '@trpc/server': 11.36.7
+      typescript: '>=5.7.2'
 
   '@trpc/server@11.36.7':
     resolution: {integrity: sha512-9DTctn7OzuW7JG42JSLs/9GJmUZsKcDLS6UIlY9wu8086KzlWo+qfWw4MmauNPFn+uIFnTa9Y6V8+T/VXARJvg==}
@@ -7759,6 +7774,11 @@ snapshots:
   '@testing-library/user-event@14.6.14(@testing-library/dom@10.4.2)':
     dependencies:
       '@testing-library/dom': 10.4.2
+
+  '@trpc/client@11.36.7(@trpc/server@11.36.7(@types/ws@7.4.7)(next@16.5.1(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(typescript@6.0.3))(typescript@6.0.3)':
+    dependencies:
+      '@trpc/server': 11.36.7(@types/ws@7.4.7)(next@16.5.1(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(typescript@6.0.3)
+      typescript: 6.0.3
 
   '@trpc/server@11.36.7(@types/ws@7.4.7)(next@16.5.1(@types/node@24.19.4)(babel-plugin-react-compiler@1.0.0)(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(typescript@6.0.3)':
     dependencies:

@@ -15,7 +15,10 @@ export default function HomePage() {
         <LocaleSwitcher />
       </div>
       <p className="text-muted-foreground">{t('description')}</p>
-      <div>
+      <div className="flex flex-wrap gap-2">
+        <Button asChild>
+          <Link href="/login">{t('signIn')}</Link>
+        </Button>
         <Button asChild variant="outline">
           <Link href="/design-system">{t('designSystemLink')}</Link>
         </Button>

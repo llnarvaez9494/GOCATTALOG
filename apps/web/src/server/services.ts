@@ -1,5 +1,7 @@
 import { createDb } from '@gocattalog/db';
 
+import { createSupabaseAssetStorage } from './assets';
+import { getDemoServices, isDemoMode } from './demo';
 import { createSupabaseAuthProvider } from './auth/supabase-provider';
 import { getServerEnv } from './env';
 import type { Services } from './trpc';
@@ -24,7 +26,20 @@ export function getServices(): Services {
     }),
     now: () => new Date(),
     hashSecret: env.AUTH_HASH_SECRET,
+    assets: createSupabaseAssetStorage({
+      url: env.SUPABASE_URL,
+      serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
+    }),
   };
   globalForServices.gocattalogServices = services;
   return services;
+}
+
+/**
+ * Servicios para un route handler: los de producción o, con GOCATTALOG_DEMO=1 en local,
+ * los del modo demo (PGlite + auth falso). Ver server/demo.ts.
+ */
+export async function loadServices(): Promise<Services> {
+  if (isDemoMode()) return getDemoServices();
+  return getServices();
 }

@@ -129,6 +129,38 @@ Supabase Auth (email + contraseña, verificación de correo obligatoria) detrás
   auth (la anon key es pública y alguien podría llamar a Supabase directamente).
 - Tests: `pnpm --filter @gocattalog/web test` (PGlite + seed + proveedor de identidad falso).
 
+## Onboarding del fabricante (`apps/web`)
+
+Wizard auto-servicio en `/onboarding` (fabricante con email verificado). Cada paso se valida con
+el **mismo esquema Zod** en cliente y servidor (`packages/domain/src/onboarding.ts`) y se guarda
+al pulsar _Siguiente_ o _Guardar y salir_ (`onboarding.saveStep`): el paso alcanzado queda en
+`tenants.onboarding_step`, así que al volver a iniciar sesión se retoma donde se quedó.
+
+| Paso              | Captura                                                                                  | Dónde se guarda                                                       |
+| ----------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| 1 Identidad       | logo (URL o archivo PNG/JPEG/WEBP ≤2 MB), colores primario/secundario/acento, tipografía | `tenants.branding_json` (se aplica en vivo con `TenantThemeProvider`) |
+| 2 Contacto        | nombre comercial, nombre legal, email de cotizaciones, teléfono, sitio web               | `tenants.name`, `legal_name`, `quote_email`, `phone`, `website`       |
+| 3 Idioma          | en / fr / es                                                                             | `tenants.locale_default`                                              |
+| 4 Categorías      | checkboxes de `office_categories`                                                        | `tenant_categories` → filtros del Finder (`tenant.categories`)        |
+| 5 Precios         | umbral enterprise (default 10), moneda                                                   | `tenants.enterprise_threshold`, `currency`                            |
+| 6 Primer producto | SKU, nombre, categoría, precio base — opcional                                           | `products` (`status = draft`)                                         |
+
+Al terminar (`onboarding.complete`) se marca `onboarding_completed_at`; `subscription_status`
+sigue en `none`. "Necesito ayuda" (`onboarding.requestHelp`, 5/h por usuario) registra
+`onboarding.help_requested` en `audit_log` con el paso. Logos: `POST /api/uploads/logo`
+(Supabase Storage, bucket público `tenant-assets`; en modo demo, memoria + `/api/assets/…`).
+
+### Modo demo local (sin Supabase ni Postgres)
+
+`GOCATTALOG_DEMO=1` usa una base PGlite **en memoria** (migrada + seed) y un proveedor de identidad
+falso; se pierde al reiniciar y se niega a arrancar en Vercel. Cuentas con contraseña
+`demo-gocattalog-2026`: `new-maker@demo.gocattalog.test` (fabricante sin onboarding) y las del seed.
+
+```bash
+pnpm --filter @gocattalog/web build
+GOCATTALOG_DEMO=1 pnpm --filter @gocattalog/web start
+```
+
 ## Design system (`packages/ui`)
 
 Regla: **el branding es configuración, no código.** Ningún componente conoce colores, logos ni

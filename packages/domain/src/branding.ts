@@ -42,6 +42,9 @@ const FIELDS = {
   logoUrl,
 } as const;
 
+/** Validadores de cada campo de branding (los reutiliza el wizard de onboarding). */
+export const brandingFieldSchemas = FIELDS;
+
 export type BrandingField = keyof typeof FIELDS;
 export type Branding = Partial<Record<BrandingField, string>>;
 

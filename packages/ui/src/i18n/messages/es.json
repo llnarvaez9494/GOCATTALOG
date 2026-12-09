@@ -23,7 +23,8 @@
   "home": {
     "title": "Bienvenido",
     "description": "Catálogos de especificación para diseñadores de oficinas y arquitectos.",
-    "designSystemLink": "Abrir el design system"
+    "designSystemLink": "Abrir el design system",
+    "signIn": "Iniciar sesión"
   },
   "brand": {
     "logoAlt": "Logo de {tenant}",
@@ -184,5 +185,131 @@
     "upload": "Subida de imagen (Finder)",
     "addons": "Add-ons",
     "rowActivated": "Abierto: {name}"
+  },
+  "auth": {
+    "signInTitle": "Iniciar sesión",
+    "signInDescription": "Accede a tu cuenta de Gocattalog.",
+    "email": "Correo",
+    "password": "Contraseña",
+    "submit": "Entrar",
+    "signingIn": "Entrando…",
+    "signOut": "Cerrar sesión",
+    "invalidCredentials": "Correo o contraseña incorrectos.",
+    "emailNotVerified": "Verifica tu correo antes de iniciar sesión.",
+    "rateLimited": "Demasiados intentos. Vuelve a intentarlo en unos minutos.",
+    "genericError": "No pudimos iniciar tu sesión. Inténtalo de nuevo."
+  },
+  "app": {
+    "dashboardTitle": "Tu catálogo está listo",
+    "dashboardDescription": "Terminaste el onboarding. La administración del catálogo llega en la próxima versión.",
+    "subscriptionNone": "Suscripción: aún no activa",
+    "editOnboarding": "Revisar onboarding",
+    "goToSignIn": "Iniciar sesión",
+    "loadError": "No pudimos cargar tu cuenta.",
+    "notManufacturer": "Esta sección es para fabricantes."
+  },
+  "onboarding": {
+    "title": "Configura tu catálogo",
+    "stepOf": "Paso {current} de {total}",
+    "steps": {
+      "identity": "Identidad",
+      "contact": "Contacto",
+      "locale": "Idioma",
+      "categories": "Categorías",
+      "pricing": "Precios",
+      "firstProduct": "Primer producto"
+    },
+    "descriptions": {
+      "identity": "Tu logo, colores y tipografía. La app se actualiza mientras editas.",
+      "contact": "Cómo te contactan diseñadores y dealers.",
+      "locale": "Idioma por defecto de tu catálogo.",
+      "categories": "Las categorías que fabricas. Los diseñadores solo verán estas como filtros del Finder.",
+      "pricing": "Valores por defecto de los productos nuevos.",
+      "firstProduct": "Agrega un producto ahora, o salta y agrégalos después."
+    },
+    "actions": {
+      "back": "Atrás",
+      "next": "Siguiente",
+      "saveAndExit": "Guardar y salir",
+      "finish": "Terminar",
+      "skipAndFinish": "Saltar y terminar",
+      "saving": "Guardando…",
+      "needHelp": "Necesito ayuda"
+    },
+    "fields": {
+      "logo": "Logo",
+      "logoUrl": "URL del logo",
+      "logoUrlHint": "Una dirección https://, o sube un archivo abajo.",
+      "logoUpload": "Subir logo",
+      "logoUploading": "Subiendo logo…",
+      "removeLogo": "Quitar logo",
+      "primaryColor": "Color primario",
+      "secondaryColor": "Color secundario",
+      "accentColor": "Color de acento",
+      "fontFamily": "Tipografía",
+      "tradeName": "Nombre comercial",
+      "legalName": "Nombre legal",
+      "quoteEmail": "Correo de cotizaciones",
+      "phone": "Teléfono",
+      "website": "Sitio web",
+      "locale": "Idioma por defecto",
+      "categories": "Categorías",
+      "enterpriseThreshold": "Umbral enterprise (unidades)",
+      "enterpriseThresholdHint": "Los pedidos de esta cantidad de unidades o más se tratan como enterprise. Por defecto: 10.",
+      "currency": "Moneda",
+      "sku": "SKU",
+      "productName": "Nombre del producto",
+      "officeCategory": "Categoría",
+      "basePrice": "Precio base ({currency})"
+    },
+    "fonts": {
+      "default": "Por defecto",
+      "system": "Sans-serif del sistema",
+      "humanist": "Sans-serif humanista",
+      "geometric": "Sans-serif geométrica",
+      "serif": "Serif",
+      "mono": "Monoespaciada"
+    },
+    "preview": {
+      "title": "Vista previa en vivo",
+      "button": "Acción principal",
+      "badge": "Acento",
+      "text": "Así verán tu catálogo los diseñadores."
+    },
+    "errors": {
+      "logoUrl": "Escribe una dirección https://.",
+      "primaryColor": "Elige un color válido.",
+      "secondaryColor": "Elige un color válido.",
+      "accentColor": "Elige un color válido.",
+      "fontFamily": "Elige una tipografía.",
+      "tradeName": "Escribe tu nombre comercial (2 a 120 caracteres).",
+      "legalName": "Escribe tu nombre legal (2 a 160 caracteres).",
+      "quoteEmail": "Escribe un correo válido.",
+      "phone": "Escribe un teléfono válido.",
+      "website": "Escribe un sitio web válido.",
+      "locale": "Elige un idioma.",
+      "categories": "Elige al menos una categoría.",
+      "enterpriseThreshold": "Escribe un número entero de 1 o más.",
+      "currency": "Elige una moneda.",
+      "sku": "Escribe un SKU (letras, números, . _ / -).",
+      "name": "Escribe el nombre del producto.",
+      "officeCategory": "Elige una de tus categorías.",
+      "basePrice": "Escribe un precio de 0 o más.",
+      "save": "No pudimos guardar este paso. Inténtalo de nuevo.",
+      "skuExists": "Ese SKU ya existe en tu catálogo.",
+      "logoUpload": "No pudimos subir esa imagen (PNG, JPEG o WEBP, hasta 2 MB).",
+      "incomplete": "Completa primero los pasos anteriores."
+    },
+    "help": {
+      "title": "¿Necesitas ayuda?",
+      "description": "Nuestro equipo te contactará sobre el paso {step}: {name}.",
+      "message": "¿Qué necesitas? (opcional)",
+      "send": "Pedir ayuda",
+      "sent": "Solicitud enviada. Te contactaremos pronto.",
+      "error": "No pudimos enviar tu solicitud. Inténtalo de nuevo."
+    },
+    "saved": "Progreso guardado. Podrás continuar desde este paso.",
+    "resumed": "¡Bienvenido de nuevo! Estás en el paso {step}.",
+    "completed": "Onboarding terminado. Tu catálogo está listo."
   }
 }

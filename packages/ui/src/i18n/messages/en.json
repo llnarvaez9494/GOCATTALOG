@@ -23,7 +23,8 @@
   "home": {
     "title": "Welcome",
     "description": "Specification catalogs for office designers and architects.",
-    "designSystemLink": "Open the design system"
+    "designSystemLink": "Open the design system",
+    "signIn": "Sign in"
   },
   "brand": {
     "logoAlt": "{tenant} logo",
@@ -184,5 +185,131 @@
     "upload": "Image upload (Finder)",
     "addons": "Add-ons",
     "rowActivated": "Opened: {name}"
+  },
+  "auth": {
+    "signInTitle": "Sign in",
+    "signInDescription": "Access your Gocattalog account.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "signingIn": "Signing in…",
+    "signOut": "Sign out",
+    "invalidCredentials": "Email or password is incorrect.",
+    "emailNotVerified": "Verify your email before signing in.",
+    "rateLimited": "Too many attempts. Try again in a few minutes.",
+    "genericError": "We could not sign you in. Try again."
+  },
+  "app": {
+    "dashboardTitle": "Your catalog is ready",
+    "dashboardDescription": "Onboarding is complete. Catalog management arrives in the next release.",
+    "subscriptionNone": "Subscription: not active yet",
+    "editOnboarding": "Review onboarding",
+    "goToSignIn": "Sign in",
+    "loadError": "We could not load your account.",
+    "notManufacturer": "This area is for manufacturers."
+  },
+  "onboarding": {
+    "title": "Set up your catalog",
+    "stepOf": "Step {current} of {total}",
+    "steps": {
+      "identity": "Identity",
+      "contact": "Contact",
+      "locale": "Language",
+      "categories": "Categories",
+      "pricing": "Pricing",
+      "firstProduct": "First product"
+    },
+    "descriptions": {
+      "identity": "Your logo, colors and typography. The app updates as you edit.",
+      "contact": "How designers and dealers reach you.",
+      "locale": "Default language for your catalog.",
+      "categories": "The categories you make. Designers will see only these as Finder filters.",
+      "pricing": "Defaults for new products.",
+      "firstProduct": "Add one product now, or skip and add products later."
+    },
+    "actions": {
+      "back": "Back",
+      "next": "Next",
+      "saveAndExit": "Save and exit",
+      "finish": "Finish",
+      "skipAndFinish": "Skip and finish",
+      "saving": "Saving…",
+      "needHelp": "I need help"
+    },
+    "fields": {
+      "logo": "Logo",
+      "logoUrl": "Logo URL",
+      "logoUrlHint": "An https:// address, or upload a file below.",
+      "logoUpload": "Upload logo",
+      "logoUploading": "Uploading logo…",
+      "removeLogo": "Remove logo",
+      "primaryColor": "Primary color",
+      "secondaryColor": "Secondary color",
+      "accentColor": "Accent color",
+      "fontFamily": "Typography",
+      "tradeName": "Trade name",
+      "legalName": "Legal name",
+      "quoteEmail": "Quote request email",
+      "phone": "Phone",
+      "website": "Website",
+      "locale": "Default language",
+      "categories": "Categories",
+      "enterpriseThreshold": "Enterprise threshold (units)",
+      "enterpriseThresholdHint": "Orders of this many units or more are treated as enterprise. Default: 10.",
+      "currency": "Currency",
+      "sku": "SKU",
+      "productName": "Product name",
+      "officeCategory": "Category",
+      "basePrice": "Base price ({currency})"
+    },
+    "fonts": {
+      "default": "Default",
+      "system": "System sans-serif",
+      "humanist": "Humanist sans-serif",
+      "geometric": "Geometric sans-serif",
+      "serif": "Serif",
+      "mono": "Monospace"
+    },
+    "preview": {
+      "title": "Live preview",
+      "button": "Primary action",
+      "badge": "Accent",
+      "text": "This is how your catalog will look to designers."
+    },
+    "errors": {
+      "logoUrl": "Enter an https:// address.",
+      "primaryColor": "Choose a valid color.",
+      "secondaryColor": "Choose a valid color.",
+      "accentColor": "Choose a valid color.",
+      "fontFamily": "Choose a typography.",
+      "tradeName": "Enter your trade name (2–120 characters).",
+      "legalName": "Enter your legal name (2–160 characters).",
+      "quoteEmail": "Enter a valid email.",
+      "phone": "Enter a valid phone number.",
+      "website": "Enter a valid website.",
+      "locale": "Choose a language.",
+      "categories": "Choose at least one category.",
+      "enterpriseThreshold": "Enter a whole number of 1 or more.",
+      "currency": "Choose a currency.",
+      "sku": "Enter a SKU (letters, numbers, . _ / -).",
+      "name": "Enter the product name.",
+      "officeCategory": "Choose one of your categories.",
+      "basePrice": "Enter a price of 0 or more.",
+      "save": "We could not save this step. Try again.",
+      "skuExists": "That SKU already exists in your catalog.",
+      "logoUpload": "We could not upload that image (PNG, JPEG or WEBP, up to 2 MB).",
+      "incomplete": "Complete the previous steps first."
+    },
+    "help": {
+      "title": "Need help?",
+      "description": "Our team will contact you about step {step}: {name}.",
+      "message": "What do you need? (optional)",
+      "send": "Request help",
+      "sent": "Help requested. We will contact you soon.",
+      "error": "We could not send your request. Try again."
+    },
+    "saved": "Progress saved. You can continue later from this step.",
+    "resumed": "Welcome back! You are on step {step}.",
+    "completed": "Onboarding complete. Your catalog is ready."
   }
 }

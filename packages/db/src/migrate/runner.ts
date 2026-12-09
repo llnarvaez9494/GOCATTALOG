@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import type { Executor } from './executor';
@@ -17,7 +17,13 @@ import type { Executor } from './executor';
  *   concurrentes no aplican la misma migración dos veces).
  */
 
-export const MIGRATIONS_DIR = fileURLToPath(new URL('../../migrations', import.meta.url));
+/**
+ * Carpeta de migraciones del paquete (packages/db/migrations), calculada al usarla. Con
+ * `path.join` y no `new URL('../../migrations', …)`: un bundler (Next, modo demo) intenta
+ * empaquetar las URL relativas. Dentro de un bundle quien llama pasa su lista con `loadMigrations(dir)`.
+ */
+export const migrationsDir = (): string =>
+  join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'migrations');
 export const TRACKING_TABLE = 'schema_migrations';
 
 const ADVISORY_LOCK_KEY = 4_202_402;
@@ -53,7 +59,7 @@ export function splitStatements(sql: string): string[] {
     .filter((s) => s.replace(/^\s*--.*$/gm, '').trim().length > 0);
 }
 
-export function loadMigrations(dir: string = MIGRATIONS_DIR): Migration[] {
+export function loadMigrations(dir: string = migrationsDir()): Migration[] {
   const journal = JSON.parse(readFileSync(join(dir, 'meta', '_journal.json'), 'utf8')) as Journal;
   const entries = [...journal.entries].sort((a, b) => a.idx - b.idx);
 
