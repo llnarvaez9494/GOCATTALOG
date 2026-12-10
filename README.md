@@ -224,6 +224,13 @@ demo (`GOCATTALOG_DEMO=1`) y los tests usan almacenamiento y correo en memoria.
       reintenta hasta 5 veces y marca `failed` después. Hoy no hay nada programado.
 - [ ] **Bucket `catalog-imports` (privado) y `CATALOG_IMPORT_REQUIRE_QUEUE`** para la importación
       de catálogos (Prompt 08).
+- [ ] **Bucket `space-photos` (Supabase Storage, privado)** para las fotos del Finder (Prompt 11),
+      con `file_size_limit` = 10 MB y `allowed_mime_types` = `image/jpeg, image/png, image/webp`.
+      Las fotos se suben directo con URL firmada y se ven con URL firmada de 10 min.
+- [ ] **Limpieza de subidas abandonadas:** cron que borre las filas `space_photos` en `pending`
+      de más de 24 h y sus objetos del bucket.
+- [ ] **Sesión persistente en la app móvil** (`expo-secure-store`): hoy el token vive en memoria y
+      se pierde al cerrar la app.
 
 ## Variables de entorno
 

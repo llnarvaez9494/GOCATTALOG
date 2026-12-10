@@ -83,3 +83,5 @@ export {
   type ImageUploadProps,
   type ImageUploadError,
 } from './components/image-upload';
+export { SpacePhotoUpload, type SpacePhotoUploadProps } from './components/space-photo-upload';
+export { canvasCodec, xhrTransport } from './components/canvas-codec';

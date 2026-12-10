@@ -998,5 +998,53 @@
       "rejected": "{tenant} rechazó tu solicitud. Revisa el motivo.",
       "definitively_rejected": "{tenant} rechazó tu solicitud de forma definitiva."
     }
+  },
+  "finder": {
+    "nav": "Finder",
+    "title": "Nuevo proyecto en el Finder",
+    "subtitle": "Empieza con una foto del espacio. Después detectaremos el mobiliario (siguiente paso).",
+    "tip": "Sube una foto de tu espacio de oficina: open plan, sala de reuniones u oficina privada",
+    "hint": "JPG, PNG o HEIC. La comprimimos automáticamente antes de subirla (máximo {maxMb} MB).",
+    "dropzoneLabel": "Zona para subir la foto del espacio",
+    "dropHere": "Suelta la foto aquí",
+    "uploadPhoto": "Subir foto",
+    "takePhoto": "Tomar foto",
+    "progressLabel": "Progreso de la subida",
+    "projectName": "Nombre del proyecto",
+    "projectNameHint": "Opcional: puedes ponerlo ahora o después de subir la foto.",
+    "projectNamePlaceholder": "Ej.: Oficinas Monterrey — piso 3",
+    "untitled": "Proyecto sin nombre",
+    "saveName": "Guardar nombre",
+    "nameSaved": "Nombre guardado",
+    "nameError": "No se pudo guardar el nombre. Inténtalo de nuevo.",
+    "state": {
+      "compressing": "Optimizando la foto…",
+      "requesting": "Preparando la subida…",
+      "uploading": "Subiendo… {percent}%",
+      "confirming": "Verificando la foto…",
+      "success": "Foto lista",
+      "successSize": "Foto lista · {width} × {height} px · {sizeMb} MB"
+    },
+    "previewAlt": "Vista previa de la foto del espacio de oficina",
+    "retry": "Reintentar",
+    "chooseAnother": "Elegir otra foto",
+    "replace": "Cambiar foto",
+    "continue": "Continuar a detección",
+    "continueSoon": "La detección del mobiliario llega en el siguiente paso.",
+    "loadError": "No pudimos cargar esta foto. Sube una nueva.",
+    "errors": {
+      "unsupported": "Ese archivo no es una imagen. Sube una foto JPG, PNG o HEIC.",
+      "tooLarge": "La foto es demasiado grande. Prueba con otra de menor tamaño (después de comprimir debe pesar como máximo {maxMb} MB).",
+      "empty": "El archivo está vacío. Elige otra foto.",
+      "heicUnsupported": "Este navegador no puede abrir fotos HEIC. Expórtala como JPG o súbela desde el iPhone o Safari.",
+      "compressFailed": "No pudimos optimizar esta foto. Prueba con otra.",
+      "network": "Se perdió la conexión durante la subida. Revisa tu red y reintenta.",
+      "server": "El servidor no pudo guardar la foto. Reintenta en un momento.",
+      "rateLimited": "Subiste muchas fotos seguidas. Espera unos minutos y reintenta.",
+      "expired": "El enlace de subida venció. Reintenta para pedir uno nuevo.",
+      "rejected": "El archivo no es una imagen válida. Elige otra foto.",
+      "notAuthenticated": "Tu sesión terminó. Vuelve a iniciar sesión.",
+      "permissionDenied": "Gocattalog necesita permiso para usar la cámara o tus fotos. Actívalo en Ajustes."
+    }
   }
 }

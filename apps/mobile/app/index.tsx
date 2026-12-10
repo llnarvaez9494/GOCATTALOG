@@ -1,13 +1,9 @@
-import { Stack } from 'expo-router';
-import { Text, View } from 'react-native';
+import { Redirect } from 'expo-router';
 
-import { APP_NAME } from '@gocattalog/domain';
+import { useSession } from '../lib/session';
 
+/** Con sesión → Finder; sin sesión → iniciar sesión. */
 export default function HomeScreen() {
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Stack.Screen options={{ title: APP_NAME }} />
-      <Text>Monorepo inicializado.</Text>
-    </View>
-  );
+  const { token } = useSession();
+  return <Redirect href={token ? '/finder' : '/login'} />;
 }

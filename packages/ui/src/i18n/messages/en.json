@@ -998,5 +998,53 @@
       "rejected": "{tenant} rejected your request. Check the reason.",
       "definitively_rejected": "{tenant} permanently rejected your request."
     }
+  },
+  "finder": {
+    "nav": "Finder",
+    "title": "New Finder project",
+    "subtitle": "Start with a photo of the space. Next, we'll detect the furniture (next step).",
+    "tip": "Upload a photo of your office space: open plan, meeting room or private office",
+    "hint": "JPG, PNG or HEIC. We compress it automatically before uploading (maximum {maxMb} MB).",
+    "dropzoneLabel": "Area to upload the space photo",
+    "dropHere": "Drop the photo here",
+    "uploadPhoto": "Upload photo",
+    "takePhoto": "Take photo",
+    "progressLabel": "Upload progress",
+    "projectName": "Project name",
+    "projectNameHint": "Optional: name it now or after uploading the photo.",
+    "projectNamePlaceholder": "E.g. Monterrey offices — floor 3",
+    "untitled": "Untitled project",
+    "saveName": "Save name",
+    "nameSaved": "Name saved",
+    "nameError": "We couldn't save the name. Please try again.",
+    "state": {
+      "compressing": "Optimizing the photo…",
+      "requesting": "Preparing the upload…",
+      "uploading": "Uploading… {percent}%",
+      "confirming": "Checking the photo…",
+      "success": "Photo ready",
+      "successSize": "Photo ready · {width} × {height} px · {sizeMb} MB"
+    },
+    "previewAlt": "Preview of the office space photo",
+    "retry": "Retry",
+    "chooseAnother": "Choose another photo",
+    "replace": "Change photo",
+    "continue": "Continue to detection",
+    "continueSoon": "Furniture detection comes in the next step.",
+    "loadError": "We couldn't load this photo. Upload a new one.",
+    "errors": {
+      "unsupported": "That file isn't an image. Upload a JPG, PNG or HEIC photo.",
+      "tooLarge": "The photo is too large. Try a smaller one (after compression it must be at most {maxMb} MB).",
+      "empty": "The file is empty. Choose another photo.",
+      "heicUnsupported": "This browser can't open HEIC photos. Export it as JPG or upload it from an iPhone or Safari.",
+      "compressFailed": "We couldn't optimize this photo. Try another one.",
+      "network": "The connection dropped during the upload. Check your network and retry.",
+      "server": "The server couldn't save the photo. Retry in a moment.",
+      "rateLimited": "You uploaded many photos in a row. Wait a few minutes and retry.",
+      "expired": "The upload link expired. Retry to get a new one.",
+      "rejected": "The file isn't a valid image. Choose another photo.",
+      "notAuthenticated": "Your session ended. Sign in again.",
+      "permissionDenied": "Gocattalog needs permission to use the camera or your photos. Enable it in Settings."
+    }
   }
 }

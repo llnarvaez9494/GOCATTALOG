@@ -8,6 +8,7 @@ import type { AuthProvider } from './auth/provider';
 import { resolveAppUser } from './auth/users';
 import { getClientIpPolicy, readClientIp, type ClientIpPolicy } from './client-ip';
 import type { Mailer } from './notify';
+import type { SpacePhotoStorage } from './space-photos-storage';
 import { hitRateLimit, resetRateLimit, type RateLimitRule } from './rate-limit';
 
 /** Dependencias del servidor: inyectables para que los tests usen PGlite y un auth falso. */
@@ -25,6 +26,8 @@ export interface Services {
   imports: ImportDispatcher;
   /** Documentos de evidencia de diseñadores (privados; bucket `designer-evidence`). */
   evidenceFiles: AssetStorage;
+  /** Fotos del espacio del Finder (privadas; bucket `space-photos`, subida con URL firmada). */
+  spacePhotos: SpacePhotoStorage;
   /** Envío de correo de la bandeja de salida. null = se encolan y no se envían. */
   mailer?: Mailer | null;
   /** URL pública de la app (enlaces en correos e invitaciones). */

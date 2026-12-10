@@ -5,6 +5,7 @@ import { schema, type AppDatabase } from '@gocattalog/db';
 import { SEED_IDS } from '@gocattalog/db/testing';
 
 import { createMemoryAssetStorage, MEMORY_EVIDENCE_PREFIX } from './assets';
+import { createMemorySpacePhotoStorage } from './space-photos-storage';
 import { createMemoryMailer } from './notify';
 import { createImportDispatcherFor, MEMORY_IMPORT_PREFIX } from './catalog-import/setup';
 import { FakeAuthProvider } from './auth/fake-provider';
@@ -120,11 +121,12 @@ async function createDemoServices(): Promise<Services> {
   for (const email of DEMO_ACCOUNTS) auth.addAccount(email, DEMO_PASSWORD, true);
   const importFiles = createMemoryAssetStorage(MEMORY_IMPORT_PREFIX);
   const now = () => new Date();
+  const hashSecret = 'demo-hash-secret-solo-para-modo-local-000';
   return {
     db: t.db,
     auth,
     now,
-    hashSecret: 'demo-hash-secret-solo-para-modo-local-000',
+    hashSecret,
     assets: createMemoryAssetStorage(),
     importFiles,
     // La demo procesa siempre en el proceso (sin Redis); con la clave de Claude y
@@ -136,6 +138,7 @@ async function createDemoServices(): Promise<Services> {
       env: { ...process.env, REDIS_URL: undefined, CATALOG_IMPORT_REQUIRE_QUEUE: undefined },
     }),
     evidenceFiles: createMemoryAssetStorage(MEMORY_EVIDENCE_PREFIX),
+    spacePhotos: createMemorySpacePhotoStorage({ secret: hashSecret, now }),
     // La demo no envía correos: quedan registrados en memoria y en email_outbox.
     mailer: createMemoryMailer(),
   };

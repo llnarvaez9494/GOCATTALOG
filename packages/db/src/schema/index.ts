@@ -8,6 +8,7 @@ export * from './quotes';
 export * from './ai';
 export * from './billing';
 export * from './audit';
+export * from './finder';
 export * from './security';
 
 /**
@@ -50,6 +51,8 @@ export const GLOBAL_TABLES = {
   tenants: 'es la propia tabla de tenants',
   designers: 'identidad del diseñador, se vincula a varios tenants vía designer_links',
   sessions_usage: 'cupo del diseñador con la plataforma, no con un tenant',
+  finder_projects: 'proyecto del Finder: es del diseñador (global), no de un tenant',
+  space_photos: 'fotos del espacio del diseñador (global), no de un tenant',
   session_purchases: 'pagos del diseñador a la plataforma, no a un tenant',
   stripe_events: 'bandeja de webhooks: el tenant se conoce al procesar el evento',
   office_categories: 'vocabulario compartido (extensible por INSERT)',
