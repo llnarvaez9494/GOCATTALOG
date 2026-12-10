@@ -42,7 +42,7 @@ export const TENANT_TABLES = [
   'tenant_categories',
 ] as const;
 
-export const NULLABLE_TENANT_TABLES = ['users', 'audit_log'] as const;
+export const NULLABLE_TENANT_TABLES = ['users', 'audit_log', 'image_generations'] as const;
 
 /**
  * GLOBAL: sin tenant_id, con el motivo de cada una.

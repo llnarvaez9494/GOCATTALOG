@@ -5,6 +5,7 @@ import { initTRPC, TRPCError } from '@trpc/server';
 
 import type { AssetStorage } from './assets';
 import type { AuthProvider } from './auth/provider';
+import type { FinderDetector } from './finder-detection';
 import { resolveAppUser } from './auth/users';
 import { getClientIpPolicy, readClientIp, type ClientIpPolicy } from './client-ip';
 import type { Mailer } from './notify';
@@ -28,6 +29,8 @@ export interface Services {
   evidenceFiles: AssetStorage;
   /** Fotos del espacio del Finder (privadas; bucket `space-photos`, subida con URL firmada). */
   spacePhotos: SpacePhotoStorage;
+  /** Detección del mobiliario del Finder (vía @gocattalog/ai-provider). */
+  finderDetector: FinderDetector;
   /** Envío de correo de la bandeja de salida. null = se encolan y no se envían. */
   mailer?: Mailer | null;
   /** URL pública de la app (enlaces en correos e invitaciones). */

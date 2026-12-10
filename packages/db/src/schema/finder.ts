@@ -4,6 +4,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   unique,
@@ -12,6 +13,19 @@ import {
 
 import { createdAt, id, timestamptz } from './_shared';
 import { designers } from './tenancy';
+
+/** Espejo de los tipos de @gocattalog/domain (finder-detection): db no depende de domain. */
+type DetectionStatus = 'none' | 'running' | 'succeeded' | 'failed';
+type DetectionVocabulary = 'office' | 'generic';
+type DetectionErrorCode = 'timeout' | 'unavailable' | 'provider';
+export interface StoredDetectedObject {
+  id: string;
+  label: string;
+  category: string | null;
+  confidence: number | null;
+  box: { x: number; y: number; width: number; height: number };
+  source: 'ai' | 'manual';
+}
 
 /**
  * Finder del diseñador (Prompt 11): un proyecto y las fotos del espacio de oficina que sube.
@@ -63,6 +77,15 @@ export const spacePhotos = pgTable(
     originalName: text('original_name'),
     createdAt: createdAt(),
     uploadedAt: timestamptz('uploaded_at'),
+    /** Detección del mobiliario (Prompt 12): se guarda para no reprocesar al recargar. */
+    detectionStatus: text('detection_status').$type<DetectionStatus>().notNull().default('none'),
+    detectionVocabulary: text('detection_vocabulary').$type<DetectionVocabulary>(),
+    detectionError: text('detection_error').$type<DetectionErrorCode>(),
+    detectionProvider: text('detection_provider'),
+    /** Puntos (IA + manuales) con caja normalizada 0–1: ver detectedObjectSchema. */
+    detections: jsonb('detections').$type<StoredDetectedObject[]>().notNull().default([]),
+    detectionStartedAt: timestamptz('detection_started_at'),
+    detectionFinishedAt: timestamptz('detection_finished_at'),
   },
   (t) => [
     foreignKey({
@@ -79,6 +102,19 @@ export const spacePhotos = pgTable(
     index('space_photos_project_created_idx').on(t.projectId, t.createdAt),
     index('space_photos_designer_created_idx').on(t.designerId, t.createdAt),
     check('space_photos_status_ck', sql`${t.status} IN ('pending', 'ready', 'rejected')`),
+    check(
+      'space_photos_detection_status_ck',
+      sql`${t.detectionStatus} IN ('none', 'running', 'succeeded', 'failed')`,
+    ),
+    check(
+      'space_photos_detection_vocabulary_ck',
+      sql`${t.detectionVocabulary} IS NULL OR ${t.detectionVocabulary} IN ('office', 'generic')`,
+    ),
+    check(
+      'space_photos_detection_error_ck',
+      sql`${t.detectionError} IS NULL OR ${t.detectionError} IN ('timeout', 'unavailable', 'provider')`,
+    ),
+    check('space_photos_detections_array_ck', sql`jsonb_typeof(${t.detections}) = 'array'`),
     check(
       'space_photos_content_type_ck',
       sql`${t.contentType} IN ('image/jpeg', 'image/png', 'image/webp')`,

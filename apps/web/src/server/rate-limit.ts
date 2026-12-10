@@ -126,4 +126,6 @@ export const LINK_RATE_LIMITS = {
 export const FINDER_RATE_LIMITS = {
   photoUploadPerUser: { name: 'finder:photo:user', limit: 60, windowMs: 60 * MINUTE },
   projectCreatePerUser: { name: 'finder:project:user', limit: 30, windowMs: 60 * MINUTE },
+  /** Cada detección cuesta (proveedor real): 30 por hora y diseñador. */
+  detectionPerUser: { name: 'finder:detect:user', limit: 30, windowMs: 60 * MINUTE },
 } as const satisfies Record<string, RateLimitRule>;

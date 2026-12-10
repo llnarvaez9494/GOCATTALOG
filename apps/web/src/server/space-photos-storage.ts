@@ -200,7 +200,9 @@ export function createMemorySpacePhotoStorage(options: {
         exp: options.now().getTime() + ttlSeconds * 1000,
         op: 'get',
       });
-      return Promise.resolve(`${MEMORY_FILE_PATH}?token=${token}`);
+      // `name` es informativo (como la ruta en la URL firmada de Supabase); manda el token.
+      const name = encodeURIComponent(key.split('/').pop() ?? '');
+      return Promise.resolve(`${MEMORY_FILE_PATH}?token=${token}&name=${name}`);
     },
     remove(key) {
       objects.delete(key);

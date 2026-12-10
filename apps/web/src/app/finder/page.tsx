@@ -10,14 +10,17 @@ import { useEffect, useState } from 'react';
 import { AppHeader } from '@/components/app-header';
 import { RoleGate } from '@/components/role-gate';
 import { webUploadDeps } from '@/lib/finder';
+
+import { DetectionPanel } from './detection-panel';
 import { api } from '@/lib/trpc';
 
-type RestoredPhoto = Awaited<ReturnType<typeof api.finder.getPhoto.query>>['photo'];
+type Restored = Awaited<ReturnType<typeof api.finder.getPhoto.query>>;
+type RestoredPhoto = Restored['photo'];
 
 /**
- * Finder, paso 1 (Prompt 11): el diseñador sube o toma una foto de su espacio de oficina. El
- * proyecto se nombra antes o después de subir. La detección (Prompt 12) aún no existe: el
- * botón "Continuar a detección" queda deshabilitado.
+ * Finder: 1) el diseñador sube o toma una foto de su espacio (Prompt 11; el proyecto se nombra
+ * antes o después) y 2) "Continuar a detección" muestra el mobiliario detectado como puntos
+ * sobre la foto (Prompt 12). Al recargar con ?photo= se recupera la foto y su detección.
  */
 function FinderStart() {
   const t = useTranslations('finder');
@@ -27,6 +30,8 @@ function FinderStart() {
   const [nameStatus, setNameStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [restored, setRestored] = useState<RestoredPhoto | null>(null);
   const [restoreFailed, setRestoreFailed] = useState(false);
+  const [restoredDetection, setRestoredDetection] = useState<Restored['detection'] | null>(null);
+  const [detecting, setDetecting] = useState(false);
   const upload = useSpacePhotoUpload(
     webUploadDeps(() => (name.trim() ? { projectName: name.trim() } : {})),
   );
@@ -39,6 +44,9 @@ function FinderStart() {
       .query({ photoId })
       .then((r) => {
         setRestored(r.photo);
+        setRestoredDetection(r.detection);
+        // Ya detectada (o en curso): se muestra sin volver a procesar.
+        setDetecting(r.detection.status !== 'none');
         setName(r.project.name ?? '');
         setSavedName(r.project.name);
       })
@@ -79,6 +87,8 @@ function FinderStart() {
   const reset = () => {
     upload.reset();
     setRestored(null);
+    setRestoredDetection(null);
+    setDetecting(false);
     router.replace('/finder');
   };
 
@@ -141,22 +151,37 @@ function FinderStart() {
         </p>
       ) : null}
 
-      <SpacePhotoUpload
-        state={state}
-        onSelect={(file) => {
-          setRestored(null);
-          void upload.select(file);
-        }}
-        onRetry={() => {
-          void upload.retry();
-        }}
-        onReset={reset}
-      />
+      {photo && detecting ? (
+        <DetectionPanel
+          key={photo.id}
+          photo={photo}
+          initial={restored?.id === photo.id ? restoredDetection : null}
+          onChooseAnother={reset}
+        />
+      ) : (
+        <SpacePhotoUpload
+          state={state}
+          onSelect={(file) => {
+            setRestored(null);
+            setRestoredDetection(null);
+            void upload.select(file);
+          }}
+          onRetry={() => {
+            void upload.retry();
+          }}
+          onReset={reset}
+        />
+      )}
 
-      {photo ? (
+      {photo && !detecting ? (
         <div className="flex flex-wrap items-center justify-end gap-3">
-          <p className="text-sm text-muted-foreground">{t('continueSoon')}</p>
-          <Button size="lg" disabled data-testid="finder-continue">
+          <Button
+            size="lg"
+            data-testid="finder-continue"
+            onClick={() => {
+              setDetecting(true);
+            }}
+          >
             {t('continue')}
             <ArrowRight aria-hidden="true" />
           </Button>

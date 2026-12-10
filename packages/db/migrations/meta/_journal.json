@@ -78,6 +78,13 @@
       "when": 1796914589885,
       "tag": "0010_finder_space_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796917606921,
+      "tag": "0011_finder_detection",
+      "breakpoints": true
     }
   ]
 }
