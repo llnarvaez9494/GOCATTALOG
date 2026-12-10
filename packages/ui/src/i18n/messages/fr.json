@@ -207,7 +207,10 @@
     "goToSignIn": "Se connecter",
     "loadError": "Impossible de charger votre compte.",
     "notManufacturer": "Cet espace est réservé aux fabricants.",
-    "manageCatalog": "Gérer le catalogue"
+    "manageCatalog": "Gérer le catalogue",
+    "notDesigner": "Cette section est réservée aux designers.",
+    "notTenantMember": "Cette section est réservée aux fabricants et revendeurs.",
+    "manageDesigners": "Demandes des designers"
   },
   "onboarding": {
     "title": "Configurez votre catalogue",
@@ -769,6 +772,221 @@
       "review": "{count, plural, one {# changement à vérifier} other {# changements à vérifier}} : voir le motif sur chaque ligne.",
       "rolledBack": "{count, plural, one {# changement annulé} other {# changements annulés}}",
       "rollbackSkipped": "{count, plural, one {# n’a pas pu être annulé} other {# n’ont pas pu être annulés}} : {reasons}"
+    }
+  },
+  "links": {
+    "nav": {
+      "myLinks": "Mes liaisons",
+      "designers": "Designers",
+      "notifications": "Notifications ({count})"
+    },
+    "status": {
+      "pending": "En examen",
+      "approved": "Approuvé",
+      "rejected": "Refusé",
+      "definitively_rejected": "Refus définitif",
+      "revoked": "Révoqué",
+      "all": "Tous"
+    },
+    "kind": {
+      "manufacturer": "Fabricant",
+      "dealer": "Revendeur"
+    },
+    "practice": {
+      "interior_design": "Design d’intérieur",
+      "architecture": "Architecture",
+      "workplace_strategy": "Stratégie des espaces de travail",
+      "kitchen_bath": "Cuisine et salle de bain",
+      "facility_management": "Gestion des installations",
+      "other": "Autre"
+    },
+    "evidenceType": {
+      "membership": "Adhésion (ASID, IIDA, AIA, NKBA)",
+      "business_license": "Licence commerciale",
+      "resale_certificate": "Certificat de revente",
+      "studio_website": "Site web du studio",
+      "portfolio": "Portfolio"
+    },
+    "requirements": {
+      "basic": "Données de base uniquement",
+      "basic_optional_evidence": "Données de base + justificatifs facultatifs",
+      "evidence_required": "Justificatifs obligatoires"
+    },
+    "requirementsHint": {
+      "basic": "Nom, entreprise et type de pratique.",
+      "basic_optional_evidence": "Nom, entreprise et type de pratique. Les justificatifs accélèrent l’approbation.",
+      "evidence_required": "Plus au moins un justificatif : adhésion, licence commerciale ou certificat de revente."
+    },
+    "approvalMode": {
+      "auto_verified_domain": "Automatique avec un domaine d’entreprise et des justificatifs complets",
+      "manual": "Toujours manuelle",
+      "auto": "Automatique pour tous"
+    },
+    "approvalModeHint": {
+      "auto_verified_domain": "Recommandé. Un e-mail hors gmail/hotmail/outlook/yahoo et des justificatifs complets (justificatif + site ou portfolio) → approbation immédiate. Le reste arrive dans votre boîte.",
+      "manual": "Vous examinez chaque demande (objectif : moins de 24 h).",
+      "auto": "Toute demande conforme est approuvée automatiquement. Protège moins votre marge."
+    },
+    "reason": {
+      "incomplete_evidence": "Justificatifs incomplets",
+      "unverifiable_credentials": "Justificatifs invérifiables",
+      "generic_email": "E-mail générique sans justificatif",
+      "not_trade_professional": "Pas un professionnel du secteur",
+      "outside_territory": "Hors de notre territoire",
+      "duplicate_account": "Compte en double",
+      "other": "Autre",
+      "fraud": "Fraude"
+    },
+    "review": {
+      "manual_policy": "Politique d’examen manuel",
+      "generic_email_domain": "E-mail générique",
+      "evidence_incomplete": "Justificatifs incomplets",
+      "invitation": "Arrivé par invitation"
+    },
+    "error": {
+      "LINK_TENANT_NOT_AVAILABLE": "Ce fabricant ou revendeur n’est pas disponible.",
+      "DESIGNER_NOT_ACTIVE": "Votre compte n’est pas actif.",
+      "LINK_REQUIREMENTS_NOT_MET": "Cette entreprise exige au moins un justificatif (adhésion, licence ou certificat de revente).",
+      "LINK_EVIDENCE_FILE_NOT_FOUND": "Un document n’est plus disponible. Téléversez-le à nouveau.",
+      "LINK_NOT_CORRECTED": "Corrigez ce que le refus demandait avant de redemander.",
+      "LINK_DEFINITIVELY_REJECTED": "Cette entreprise a refusé votre demande définitivement.",
+      "LINK_MAX_ATTEMPTS": "Vous avez utilisé les 2 tentatives disponibles.",
+      "LINK_TOO_SOON": "15 jours doivent séparer deux tentatives.",
+      "LINK_ALREADY_PENDING": "Vous avez déjà une demande en examen.",
+      "LINK_ALREADY_APPROVED": "Vous avez déjà accès.",
+      "LINK_REVOKED": "Votre accès a été révoqué.",
+      "LINK_INVALID_TRANSITION": "Cette demande a déjà changé d’état. Rechargez.",
+      "LINK_INVITATION_INVALID": "L’invitation est invalide, expirée ou destinée à un autre e-mail.",
+      "UPLOAD": "Le fichier n’a pas pu être téléversé (PDF, PNG, JPG ou WEBP, 10 Mo max).",
+      "generic": "Une erreur est survenue. Réessayez."
+    },
+    "mine": {
+      "title": "Mes liaisons",
+      "description": "Sans liaison approuvée, vous pouvez explorer, voir les prix « à partir de » et configurer. Pour voir les prix professionnels exacts et envoyer des devis formels, le fabricant ou le revendeur doit vous approuver.",
+      "empty": "Vous n’avez encore aucune liaison.",
+      "find": "Trouver un fabricant ou un revendeur",
+      "searchPlaceholder": "Nom de l’entreprise",
+      "noResults": "Aucun fabricant ou revendeur actif ne correspond.",
+      "request": "Demander l’accès",
+      "reRequest": "Redemander",
+      "view": "Voir",
+      "attempts": "{used} tentative(s) sur {max}",
+      "availableAt": "Vous pourrez redemander le {date}.",
+      "pendingNote": "En examen. Réponse sous 24 h.",
+      "approvedNote": "Vous voyez les prix exacts et pouvez envoyer des devis formels.",
+      "reasonLabel": "Motif du refus"
+    },
+    "form": {
+      "title": "Demander l’accès professionnel à {name}",
+      "requirementsTitle": "Ce que {name} demande",
+      "approvalTitle": "Comment l’approbation fonctionne",
+      "corporate": "Votre domaine {domain} est un domaine d’entreprise.",
+      "generic": "Votre e-mail est sur {domain} (générique) : votre demande sera examinée manuellement.",
+      "profileTitle": "Vos informations",
+      "fullName": "Nom complet",
+      "company": "Studio ou entreprise",
+      "website": "Site web (facultatif)",
+      "practiceType": "Type de pratique",
+      "evidenceTitle": "Justificatifs",
+      "evidenceHint": "Un justificatif (adhésion, licence ou certificat de revente) plus un site ou un portfolio = justificatifs complets.",
+      "addEvidence": "Ajouter un justificatif",
+      "organization": "Organisation",
+      "reference": "Numéro",
+      "url": "Lien",
+      "file": "Document (facultatif)",
+      "uploading": "Téléversement…",
+      "uploaded": "Joint : {name}",
+      "remove": "Retirer",
+      "submit": "Envoyer la demande",
+      "submitting": "Envoi…",
+      "correctionNeeded": "Pour redemander, corrigez : {fields}.",
+      "fixEvidence": "ajoutez un nouveau justificatif",
+      "fixProfile": "mettez à jour vos informations",
+      "resultApproved": "C’est fait ! {name} vous a approuvé immédiatement : vous voyez les prix exacts.",
+      "resultPending": "Demande envoyée. {name} l’examinera sous 24 h.",
+      "back": "Retour à mes liaisons",
+      "invitationTitle": "{name} vous invite à vous connecter",
+      "invitationHint": "Complétez vos informations : la liaison sera examinée par {name}.",
+      "acceptInvitation": "Accepter l’invitation"
+    },
+    "panel": {
+      "title": "Demandes des designers",
+      "description": "Approuver une liaison donne accès à vos prix exacts et aux devis formels. Examinez les cas douteux sous 24 h.",
+      "empty": "Aucune demande dans cet état.",
+      "overdue": "En retard (+24 h)",
+      "dueBy": "Répondre avant le {date}",
+      "designer": "Designer",
+      "email": "E-mail",
+      "emailDomain": "Domaine",
+      "company": "Entreprise",
+      "website": "Site web",
+      "practice": "Pratique",
+      "evidence": "Justificatifs",
+      "noEvidence": "Aucun justificatif",
+      "attempts": "Tentative {n} sur 2",
+      "invited": "Invité",
+      "corporate": "Entreprise",
+      "generic": "Générique",
+      "whyManual": "Pourquoi un examen",
+      "approve": "Approuver",
+      "reject": "Refuser",
+      "rejectTitle": "Refuser la demande de {name}",
+      "rejectHint": "Le designer verra le motif et pourra redemander une fois (15 jours plus tard) après correction.",
+      "reasonsLabel": "Motifs",
+      "note": "Précisions pour le designer",
+      "noteRequired": "Obligatoire avec « Autre ».",
+      "confirmReject": "Refuser",
+      "definitive": "Refus définitif (fraude)",
+      "definitiveTitle": "Refus définitif pour fraude",
+      "definitiveWarning": "À n’utiliser qu’en cas de fraude. Le designer ne pourra plus jamais redemander, même sur invitation. La description reste dans l’audit et ne lui est pas montrée.",
+      "fraudDescription": "Décrivez la fraude (10 caractères min.)",
+      "definitiveCheck": "Je confirme qu’il s’agit d’une fraude et que le refus est définitif.",
+      "confirmDefinitive": "Refuser définitivement",
+      "cancel": "Annuler",
+      "details": "Détails",
+      "timeline": "Historique",
+      "attemptN": "Tentative {n}",
+      "invitationAttempt": "Invitation",
+      "openFile": "Voir le document",
+      "settingsTitle": "Politique de liaison",
+      "requirementsLabel": "Ce que vous demandez avant une demande",
+      "approvalLabel": "Comment vous approuvez",
+      "save": "Enregistrer",
+      "saved": "Politique enregistrée.",
+      "inviteTitle": "Inviter des designers",
+      "inviteHint": "L’invitation crée la liaison en examen ; elle ne compte pas comme tentative. Expire dans 14 jours.",
+      "inviteEmail": "E-mail du designer",
+      "sendInvite": "Envoyer par e-mail",
+      "createLink": "Créer un lien",
+      "linkReady": "Lien prêt (affiché une seule fois) :",
+      "inviteSent": "Invitation en file pour {email}.",
+      "approvedToast": "Liaison approuvée.",
+      "rejectedToast": "Demande refusée.",
+      "actor": {
+        "designer": "Designer",
+        "tenant": "Votre équipe",
+        "admin": "Admin de la plateforme",
+        "system": "Système (automatique)"
+      },
+      "action": {
+        "request": "A demandé l’accès",
+        "accept_invitation": "A accepté l’invitation",
+        "auto_approve": "Approbation automatique",
+        "approve": "A approuvé",
+        "reject": "A refusé",
+        "reject_definitively": "Refus définitif",
+        "re_request": "A redemandé"
+      }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "empty": "Aucune notification.",
+      "markAll": "Tout marquer comme lu",
+      "requested": "{designer} ({company}) demande un accès professionnel.",
+      "auto_approved": "{designer} ({company}) a été approuvé automatiquement.",
+      "approved": "{tenant} a approuvé votre accès professionnel.",
+      "rejected": "{tenant} a refusé votre demande. Consultez le motif.",
+      "definitively_rejected": "{tenant} a refusé votre demande définitivement."
     }
   }
 }

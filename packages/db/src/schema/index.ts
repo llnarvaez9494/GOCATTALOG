@@ -2,6 +2,7 @@ export * from './enums';
 export * from './reference';
 export * from './pending';
 export * from './tenancy';
+export * from './links';
 export * from './catalog';
 export * from './quotes';
 export * from './ai';
@@ -19,6 +20,9 @@ export * from './security';
 export const TENANT_TABLES = [
   'users',
   'designer_links',
+  'designer_link_requests',
+  'designer_link_events',
+  'designer_invitations',
   'products',
   'product_variants',
   'product_specs',
@@ -52,4 +56,8 @@ export const GLOBAL_TABLES = {
   certification_standards: 'vocabulario compartido (extensible por INSERT)',
   asset_types: 'vocabulario compartido (extensible por INSERT)',
   auth_rate_limits: 'contadores de rate limiting de auth (clave hasheada de IP/email)',
+  designer_evidence_files:
+    'documentos del diseñador (global); un tenant los ve vía sus solicitudes',
+  notifications: 'bandeja por usuario: los diseñadores no pertenecen a un tenant',
+  email_outbox: 'cola de correo de la plataforma (destinatarios de cualquier tenant)',
 } as const;

@@ -1,21 +1,53 @@
 'use client';
 
 import { BrandLogo, Button, LocaleSwitcher } from '@gocattalog/ui';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { useEffect, useState } from 'react';
 
 import { useSession } from '@/lib/session';
+import { api } from '@/lib/trpc';
+
+const navLink = 'text-sm font-medium text-muted-foreground hover:text-foreground';
 
 /** Cabecera de las pantallas con sesión: logo del tenant (su marca), idioma y salir. */
 export function AppHeader() {
   const t = useTranslations('auth');
   const router = useRouter();
+  const links = useTranslations('links');
   const { signOut, me } = useSession();
+  const role = me?.user.role;
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    if (!role) return;
+    api.notifications.list
+      .query({ limit: 1 })
+      .then((r) => {
+        setUnread(r.unread);
+      })
+      .catch(() => undefined);
+  }, [role]);
   return (
     <header className="border-b bg-background">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <BrandLogo />
         <div className="flex items-center gap-3">
+          {role === 'designer' ? (
+            <Link href="/links" className={navLink}>
+              {links('nav.myLinks')}
+            </Link>
+          ) : null}
+          {role === 'manufacturer' || role === 'dealer' ? (
+            <Link href="/designers" className={navLink}>
+              {links('nav.designers')}
+            </Link>
+          ) : null}
+          {role ? (
+            <Link href="/notifications" className={navLink} data-testid="notifications-link">
+              {links('nav.notifications', { count: unread })}
+            </Link>
+          ) : null}
           <LocaleSwitcher />
           {me ? (
             <Button

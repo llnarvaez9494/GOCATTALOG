@@ -45,6 +45,9 @@ function DashboardBody() {
         >
           {t('editOnboarding')}
         </Link>
+        <Link href="/designers" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+          {t('manageDesigners')}
+        </Link>
       </CardContent>
     </Card>
   );

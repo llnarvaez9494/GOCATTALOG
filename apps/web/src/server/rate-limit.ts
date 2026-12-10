@@ -114,3 +114,10 @@ export const CATALOG_RATE_LIMITS = {
   /** Importaciones de catálogo (Prompt 08): cada una puede costar extracción con IA. */
   importPerUser: { name: 'catalog:import:user', limit: 20, windowMs: 60 * MINUTE },
 } as const satisfies Record<string, RateLimitRule>;
+
+/** Vínculos de diseñador (Prompt 09.5): además del límite de 2 intentos por tenant. */
+export const LINK_RATE_LIMITS = {
+  requestPerUser: { name: 'link:request:user', limit: 10, windowMs: 60 * MINUTE },
+  evidenceUploadPerUser: { name: 'link:evidence:user', limit: 30, windowMs: 60 * MINUTE },
+  invitePerUser: { name: 'link:invite:user', limit: 50, windowMs: 60 * MINUTE },
+} as const satisfies Record<string, RateLimitRule>;

@@ -207,7 +207,10 @@
     "goToSignIn": "Sign in",
     "loadError": "We could not load your account.",
     "notManufacturer": "This area is for manufacturers.",
-    "manageCatalog": "Manage catalog"
+    "manageCatalog": "Manage catalog",
+    "notDesigner": "This section is for designers.",
+    "notTenantMember": "This section is for manufacturers and dealers.",
+    "manageDesigners": "Designer requests"
   },
   "onboarding": {
     "title": "Set up your catalog",
@@ -769,6 +772,221 @@
       "review": "{count, plural, one {# change needs review} other {# changes need review}}: see the reason on each row.",
       "rolledBack": "{count, plural, one {# change undone} other {# changes undone}}",
       "rollbackSkipped": "{count, plural, one {# could not be undone} other {# could not be undone}}: {reasons}"
+    }
+  },
+  "links": {
+    "nav": {
+      "myLinks": "My connections",
+      "designers": "Designers",
+      "notifications": "Notifications ({count})"
+    },
+    "status": {
+      "pending": "Under review",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "definitively_rejected": "Permanently rejected",
+      "revoked": "Revoked",
+      "all": "All"
+    },
+    "kind": {
+      "manufacturer": "Manufacturer",
+      "dealer": "Dealer"
+    },
+    "practice": {
+      "interior_design": "Interior design",
+      "architecture": "Architecture",
+      "workplace_strategy": "Workplace strategy",
+      "kitchen_bath": "Kitchen & bath",
+      "facility_management": "Facility management",
+      "other": "Other"
+    },
+    "evidenceType": {
+      "membership": "Membership (ASID, IIDA, AIA, NKBA)",
+      "business_license": "Business license",
+      "resale_certificate": "Resale certificate",
+      "studio_website": "Studio website",
+      "portfolio": "Portfolio"
+    },
+    "requirements": {
+      "basic": "Basic details only",
+      "basic_optional_evidence": "Basic details + optional evidence",
+      "evidence_required": "Evidence required"
+    },
+    "requirementsHint": {
+      "basic": "Name, company and practice type.",
+      "basic_optional_evidence": "Name, company and practice type. Evidence speeds up approval.",
+      "evidence_required": "Plus at least one credential: membership, business license or resale certificate."
+    },
+    "approvalMode": {
+      "auto_verified_domain": "Automatic with a corporate domain and complete evidence",
+      "manual": "Always manual",
+      "auto": "Automatic for everyone"
+    },
+    "approvalModeHint": {
+      "auto_verified_domain": "Recommended. A non-gmail/hotmail/outlook/yahoo email and complete evidence (credential + website or portfolio) → instant approval. Everything else goes to your inbox.",
+      "manual": "You review every request (target: under 24 h).",
+      "auto": "Every request that meets the requirements is approved on its own. Less protection for your margin."
+    },
+    "reason": {
+      "incomplete_evidence": "Incomplete evidence",
+      "unverifiable_credentials": "We could not verify the credentials",
+      "generic_email": "Generic email with no supporting credential",
+      "not_trade_professional": "Not a trade professional",
+      "outside_territory": "Outside our territory",
+      "duplicate_account": "Duplicate account",
+      "other": "Other",
+      "fraud": "Fraud"
+    },
+    "review": {
+      "manual_policy": "Manual review policy",
+      "generic_email_domain": "Generic email",
+      "evidence_incomplete": "Incomplete evidence",
+      "invitation": "Came from an invitation"
+    },
+    "error": {
+      "LINK_TENANT_NOT_AVAILABLE": "This manufacturer or dealer is not available.",
+      "DESIGNER_NOT_ACTIVE": "Your account is not active.",
+      "LINK_REQUIREMENTS_NOT_MET": "This company requires at least one credential (membership, license or resale certificate).",
+      "LINK_EVIDENCE_FILE_NOT_FOUND": "One of the documents is no longer available. Upload it again.",
+      "LINK_NOT_CORRECTED": "Fix what the rejection asked for before requesting again.",
+      "LINK_DEFINITIVELY_REJECTED": "This company permanently rejected your request.",
+      "LINK_MAX_ATTEMPTS": "You used both available attempts.",
+      "LINK_TOO_SOON": "15 days must pass between attempts.",
+      "LINK_ALREADY_PENDING": "You already have a request under review.",
+      "LINK_ALREADY_APPROVED": "You already have access.",
+      "LINK_REVOKED": "Your access was revoked.",
+      "LINK_INVALID_TRANSITION": "This request already changed status. Reload.",
+      "LINK_INVITATION_INVALID": "The invitation is invalid, expired or for another email.",
+      "UPLOAD": "The file could not be uploaded (PDF, PNG, JPG or WEBP, up to 10 MB).",
+      "generic": "Something went wrong. Try again."
+    },
+    "mine": {
+      "title": "My connections",
+      "description": "Without an approved connection you can explore, see \"from\" prices and configure. To see exact trade prices and send formal quotes, the manufacturer or dealer must approve you.",
+      "empty": "You have no connections yet.",
+      "find": "Find a manufacturer or dealer",
+      "searchPlaceholder": "Company name",
+      "noResults": "No active manufacturer or dealer matches.",
+      "request": "Request access",
+      "reRequest": "Request again",
+      "view": "View",
+      "attempts": "{used} of {max} attempts used",
+      "availableAt": "You can request again on {date}.",
+      "pendingNote": "Under review. You will hear back within 24 h.",
+      "approvedNote": "You see exact trade prices and can send formal quotes.",
+      "reasonLabel": "Rejection reason"
+    },
+    "form": {
+      "title": "Request trade access to {name}",
+      "requirementsTitle": "What {name} asks for",
+      "approvalTitle": "How approval works",
+      "corporate": "Your domain {domain} is a corporate domain.",
+      "generic": "Your email is on {domain} (generic): your request will be reviewed manually.",
+      "profileTitle": "Your details",
+      "fullName": "Full name",
+      "company": "Studio or company",
+      "website": "Website (optional)",
+      "practiceType": "Practice type",
+      "evidenceTitle": "Evidence",
+      "evidenceHint": "A credential (membership, license or resale certificate) plus a website or portfolio = complete evidence.",
+      "addEvidence": "Add evidence",
+      "organization": "Organization",
+      "reference": "Number",
+      "url": "Link",
+      "file": "Document (optional)",
+      "uploading": "Uploading…",
+      "uploaded": "Attached: {name}",
+      "remove": "Remove",
+      "submit": "Send request",
+      "submitting": "Sending…",
+      "correctionNeeded": "To request again you must fix: {fields}.",
+      "fixEvidence": "add new evidence",
+      "fixProfile": "update your details",
+      "resultApproved": "Done! {name} approved you instantly: you now see exact trade prices.",
+      "resultPending": "Request sent. {name} will review it within 24 h.",
+      "back": "Back to my connections",
+      "invitationTitle": "{name} invited you to connect",
+      "invitationHint": "Complete your details: the connection goes to {name} for review.",
+      "acceptInvitation": "Accept invitation"
+    },
+    "panel": {
+      "title": "Designer requests",
+      "description": "Approving a connection grants your exact trade prices and formal quotes. Review doubtful cases within 24 h.",
+      "empty": "No requests in this status.",
+      "overdue": "Overdue (24 h+)",
+      "dueBy": "Respond by {date}",
+      "designer": "Designer",
+      "email": "Email",
+      "emailDomain": "Domain",
+      "company": "Company",
+      "website": "Website",
+      "practice": "Practice",
+      "evidence": "Evidence",
+      "noEvidence": "No evidence",
+      "attempts": "Attempt {n} of 2",
+      "invited": "Invited",
+      "corporate": "Corporate",
+      "generic": "Generic",
+      "whyManual": "Why it needs review",
+      "approve": "Approve",
+      "reject": "Reject",
+      "rejectTitle": "Reject {name}’s request",
+      "rejectHint": "The designer will see the reason and may request once more (15 days later) after fixing what was missing.",
+      "reasonsLabel": "Reasons",
+      "note": "Details for the designer",
+      "noteRequired": "Required with \"Other\".",
+      "confirmReject": "Reject",
+      "definitive": "Permanent rejection (fraud)",
+      "definitiveTitle": "Permanent rejection for fraud",
+      "definitiveWarning": "Use only for fraud. The designer will never be able to request again, not even by invitation. The description is kept in the audit log and is not shown to them.",
+      "fraudDescription": "Describe the fraud (min. 10 characters)",
+      "definitiveCheck": "I confirm this is fraud and the rejection is permanent.",
+      "confirmDefinitive": "Reject permanently",
+      "cancel": "Cancel",
+      "details": "Details",
+      "timeline": "History",
+      "attemptN": "Attempt {n}",
+      "invitationAttempt": "Invitation",
+      "openFile": "View document",
+      "settingsTitle": "Connection policy",
+      "requirementsLabel": "What you ask before a request",
+      "approvalLabel": "How you approve",
+      "save": "Save policy",
+      "saved": "Policy saved.",
+      "inviteTitle": "Invite designers",
+      "inviteHint": "The invitation creates the connection under review; it does not count as an attempt. Expires in 14 days.",
+      "inviteEmail": "Designer email",
+      "sendInvite": "Send by email",
+      "createLink": "Create link",
+      "linkReady": "Link ready (shown only once):",
+      "inviteSent": "Invitation queued for {email}.",
+      "approvedToast": "Connection approved.",
+      "rejectedToast": "Request rejected.",
+      "actor": {
+        "designer": "Designer",
+        "tenant": "Your team",
+        "admin": "Platform admin",
+        "system": "System (automatic)"
+      },
+      "action": {
+        "request": "Requested access",
+        "accept_invitation": "Accepted the invitation",
+        "auto_approve": "Automatic approval",
+        "approve": "Approved",
+        "reject": "Rejected",
+        "reject_definitively": "Permanent rejection",
+        "re_request": "Requested again"
+      }
+    },
+    "notifications": {
+      "title": "Notifications",
+      "empty": "You have no notifications.",
+      "markAll": "Mark all as read",
+      "requested": "{designer} ({company}) requested trade access.",
+      "auto_approved": "{designer} ({company}) was approved automatically.",
+      "approved": "{tenant} approved your trade access.",
+      "rejected": "{tenant} rejected your request. Check the reason.",
+      "definitively_rejected": "{tenant} permanently rejected your request."
     }
   }
 }

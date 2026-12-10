@@ -1,10 +1,11 @@
 import { createDb } from '@gocattalog/db';
 
-import { createSupabaseAssetStorage } from './assets';
+import { createSupabaseAssetStorage, EVIDENCE_BUCKET } from './assets';
 import { createImportDispatcherFor, IMPORT_BUCKET } from './catalog-import/setup';
 import { getDemoServices, isDemoMode } from './demo';
 import { createSupabaseAuthProvider } from './auth/supabase-provider';
 import { getServerEnv } from './env';
+import { createResendMailer } from './notify';
 import type { Services } from './trpc';
 
 const globalForServices = globalThis as unknown as { gocattalogServices?: Services };
@@ -40,6 +41,17 @@ export function getServices(): Services {
     }),
     importFiles,
     imports: createImportDispatcherFor({ db, files: importFiles, now }),
+    evidenceFiles: createSupabaseAssetStorage({
+      url: env.SUPABASE_URL,
+      serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
+      bucket: EVIDENCE_BUCKET,
+    }),
+    // Sin RESEND_API_KEY los correos quedan en email_outbox (pendientes), no se pierden.
+    mailer:
+      env.RESEND_API_KEY && env.EMAIL_FROM
+        ? createResendMailer({ apiKey: env.RESEND_API_KEY, from: env.EMAIL_FROM })
+        : null,
+    ...(appUrl ? { appUrl } : {}),
   };
   globalForServices.gocattalogServices = services;
   return services;

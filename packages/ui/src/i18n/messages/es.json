@@ -207,7 +207,10 @@
     "goToSignIn": "Iniciar sesión",
     "loadError": "No pudimos cargar tu cuenta.",
     "notManufacturer": "Esta sección es para fabricantes.",
-    "manageCatalog": "Administrar catálogo"
+    "manageCatalog": "Administrar catálogo",
+    "notDesigner": "Esta sección es para diseñadores.",
+    "notTenantMember": "Esta sección es para fabricantes y dealers.",
+    "manageDesigners": "Solicitudes de diseñadores"
   },
   "onboarding": {
     "title": "Configura tu catálogo",
@@ -769,6 +772,221 @@
       "review": "{count, plural, one {# cambio requiere revisión} other {# cambios requieren revisión}}: mira el motivo en cada fila.",
       "rolledBack": "{count, plural, one {# cambio deshecho} other {# cambios deshechos}}",
       "rollbackSkipped": "{count, plural, one {# no se pudo deshacer} other {# no se pudieron deshacer}}: {reasons}"
+    }
+  },
+  "links": {
+    "nav": {
+      "myLinks": "Mis vínculos",
+      "designers": "Diseñadores",
+      "notifications": "Notificaciones ({count})"
+    },
+    "status": {
+      "pending": "En revisión",
+      "approved": "Aprobado",
+      "rejected": "Rechazado",
+      "definitively_rejected": "Rechazo definitivo",
+      "revoked": "Revocado",
+      "all": "Todos"
+    },
+    "kind": {
+      "manufacturer": "Fabricante",
+      "dealer": "Dealer"
+    },
+    "practice": {
+      "interior_design": "Diseño interior",
+      "architecture": "Arquitectura",
+      "workplace_strategy": "Estrategia de espacios de trabajo",
+      "kitchen_bath": "Cocina y baño",
+      "facility_management": "Facility management",
+      "other": "Otra"
+    },
+    "evidenceType": {
+      "membership": "Membresía (ASID, IIDA, AIA, NKBA)",
+      "business_license": "Licencia de negocio",
+      "resale_certificate": "Certificado de reventa",
+      "studio_website": "Sitio web del estudio",
+      "portfolio": "Portafolio"
+    },
+    "requirements": {
+      "basic": "Solo datos básicos",
+      "basic_optional_evidence": "Datos básicos + evidencia opcional",
+      "evidence_required": "Evidencia obligatoria"
+    },
+    "requirementsHint": {
+      "basic": "Nombre, empresa y tipo de práctica.",
+      "basic_optional_evidence": "Nombre, empresa y tipo de práctica. La evidencia acelera la aprobación.",
+      "evidence_required": "Además, al menos una credencial: membresía, licencia de negocio o certificado de reventa."
+    },
+    "approvalMode": {
+      "auto_verified_domain": "Automática con dominio corporativo y evidencia completa",
+      "manual": "Siempre manual",
+      "auto": "Automática para todos"
+    },
+    "approvalModeHint": {
+      "auto_verified_domain": "Recomendada. Correo que no es gmail/hotmail/outlook/yahoo y evidencia completa (credencial + sitio web o portafolio) → aprobación instantánea. Lo demás llega a tu bandeja.",
+      "manual": "Revisas cada solicitud (objetivo: menos de 24 h).",
+      "auto": "Toda solicitud que cumpla los requisitos se aprueba sola. Protege menos tu margen."
+    },
+    "reason": {
+      "incomplete_evidence": "Evidencia incompleta",
+      "unverifiable_credentials": "No pudimos verificar las credenciales",
+      "generic_email": "Correo genérico sin credencial que lo respalde",
+      "not_trade_professional": "No es un profesional del trade",
+      "outside_territory": "Fuera de nuestro territorio",
+      "duplicate_account": "Cuenta duplicada",
+      "other": "Otro",
+      "fraud": "Fraude"
+    },
+    "review": {
+      "manual_policy": "Política de revisión manual",
+      "generic_email_domain": "Correo genérico",
+      "evidence_incomplete": "Evidencia incompleta",
+      "invitation": "Llegó por invitación"
+    },
+    "error": {
+      "LINK_TENANT_NOT_AVAILABLE": "Este fabricante o dealer no está disponible.",
+      "DESIGNER_NOT_ACTIVE": "Tu cuenta no está activa.",
+      "LINK_REQUIREMENTS_NOT_MET": "Este tenant exige al menos una credencial (membresía, licencia o certificado de reventa).",
+      "LINK_EVIDENCE_FILE_NOT_FOUND": "Uno de los documentos ya no está disponible. Vuelve a subirlo.",
+      "LINK_NOT_CORRECTED": "Corrige lo que pidió el rechazo antes de volver a solicitar.",
+      "LINK_DEFINITIVELY_REJECTED": "Este tenant rechazó tu solicitud de forma definitiva.",
+      "LINK_MAX_ATTEMPTS": "Usaste los 2 intentos disponibles.",
+      "LINK_TOO_SOON": "Deben pasar 15 días entre intentos.",
+      "LINK_ALREADY_PENDING": "Ya tienes una solicitud en revisión.",
+      "LINK_ALREADY_APPROVED": "Ya tienes acceso.",
+      "LINK_REVOKED": "Tu acceso fue revocado.",
+      "LINK_INVALID_TRANSITION": "Esta solicitud ya cambió de estado. Recarga.",
+      "LINK_INVITATION_INVALID": "La invitación no es válida, expiró o es para otro correo.",
+      "UPLOAD": "No se pudo subir el archivo (PDF, PNG, JPG o WEBP, hasta 10 MB).",
+      "generic": "Algo salió mal. Inténtalo de nuevo."
+    },
+    "mine": {
+      "title": "Mis vínculos",
+      "description": "Sin vínculo aprobado puedes explorar, ver precios \"desde\" y configurar. Para ver precios trade exactos y enviar cotizaciones formales necesitas que el fabricante o dealer te apruebe.",
+      "empty": "Aún no tienes vínculos.",
+      "find": "Buscar fabricante o dealer",
+      "searchPlaceholder": "Nombre de la empresa",
+      "noResults": "Ningún fabricante o dealer activo coincide.",
+      "request": "Solicitar acceso",
+      "reRequest": "Volver a solicitar",
+      "view": "Ver",
+      "attempts": "{used} de {max} intentos usados",
+      "availableAt": "Podrás volver a solicitar el {date}.",
+      "pendingNote": "En revisión. La respuesta llega en menos de 24 h.",
+      "approvedNote": "Ves precios trade exactos y puedes enviar cotizaciones formales.",
+      "reasonLabel": "Motivo del rechazo"
+    },
+    "form": {
+      "title": "Solicitar acceso trade a {name}",
+      "requirementsTitle": "Lo que pide {name}",
+      "approvalTitle": "Cómo se aprueba",
+      "corporate": "Tu dominio {domain} es corporativo.",
+      "generic": "Tu correo es de {domain} (genérico): tu solicitud irá a revisión manual.",
+      "profileTitle": "Tus datos",
+      "fullName": "Nombre completo",
+      "company": "Estudio o empresa",
+      "website": "Sitio web (opcional)",
+      "practiceType": "Tipo de práctica",
+      "evidenceTitle": "Evidencia",
+      "evidenceHint": "Credencial (membresía, licencia o certificado de reventa) más sitio web o portafolio = evidencia completa.",
+      "addEvidence": "Agregar evidencia",
+      "organization": "Organización",
+      "reference": "Número",
+      "url": "Enlace",
+      "file": "Documento (opcional)",
+      "uploading": "Subiendo…",
+      "uploaded": "Adjunto: {name}",
+      "remove": "Quitar",
+      "submit": "Enviar solicitud",
+      "submitting": "Enviando…",
+      "correctionNeeded": "Para volver a solicitar debes corregir: {fields}.",
+      "fixEvidence": "agrega evidencia nueva",
+      "fixProfile": "actualiza tus datos",
+      "resultApproved": "¡Listo! {name} te aprobó al instante: ya ves precios trade exactos.",
+      "resultPending": "Solicitud enviada. {name} la revisará en menos de 24 h.",
+      "back": "Volver a mis vínculos",
+      "invitationTitle": "{name} te invitó a conectar",
+      "invitationHint": "Completa tus datos: el vínculo queda en revisión de {name}.",
+      "acceptInvitation": "Aceptar invitación"
+    },
+    "panel": {
+      "title": "Solicitudes de diseñadores",
+      "description": "Aprobar un vínculo da acceso a tus precios trade exactos y a cotizaciones formales. Revisa los casos dudosos en menos de 24 h.",
+      "empty": "No hay solicitudes en este estado.",
+      "overdue": "Vencida (+24 h)",
+      "dueBy": "Responder antes de {date}",
+      "designer": "Diseñador",
+      "email": "Correo",
+      "emailDomain": "Dominio",
+      "company": "Empresa",
+      "website": "Sitio web",
+      "practice": "Práctica",
+      "evidence": "Evidencia",
+      "noEvidence": "Sin evidencia",
+      "attempts": "Intento {n} de 2",
+      "invited": "Invitado",
+      "corporate": "Corporativo",
+      "generic": "Genérico",
+      "whyManual": "Por qué está en revisión",
+      "approve": "Aprobar",
+      "reject": "Rechazar",
+      "rejectTitle": "Rechazar solicitud de {name}",
+      "rejectHint": "El diseñador verá el motivo y podrá volver a solicitar una vez (15 días después) si corrige lo que faltó.",
+      "reasonsLabel": "Motivos",
+      "note": "Detalle para el diseñador",
+      "noteRequired": "Obligatorio con \"Otro\".",
+      "confirmReject": "Rechazar",
+      "definitive": "Rechazo definitivo (fraude)",
+      "definitiveTitle": "Rechazo definitivo por fraude",
+      "definitiveWarning": "Úsalo solo ante fraude. El diseñador no podrá volver a solicitar nunca, ni por invitación. La descripción queda en la auditoría y no se le muestra.",
+      "fraudDescription": "Describe el fraude (mín. 10 caracteres)",
+      "definitiveCheck": "Confirmo que es fraude y que el rechazo es definitivo.",
+      "confirmDefinitive": "Rechazar definitivamente",
+      "cancel": "Cancelar",
+      "details": "Detalle",
+      "timeline": "Historial",
+      "attemptN": "Intento {n}",
+      "invitationAttempt": "Invitación",
+      "openFile": "Ver documento",
+      "settingsTitle": "Política de vínculos",
+      "requirementsLabel": "Qué pides antes de la solicitud",
+      "approvalLabel": "Cómo apruebas",
+      "save": "Guardar política",
+      "saved": "Política guardada.",
+      "inviteTitle": "Invitar diseñadores",
+      "inviteHint": "La invitación crea el vínculo en revisión; no cuenta como intento. Vence en 14 días.",
+      "inviteEmail": "Correo del diseñador",
+      "sendInvite": "Enviar por correo",
+      "createLink": "Crear enlace",
+      "linkReady": "Enlace listo (se muestra una sola vez):",
+      "inviteSent": "Invitación encolada para {email}.",
+      "approvedToast": "Vínculo aprobado.",
+      "rejectedToast": "Solicitud rechazada.",
+      "actor": {
+        "designer": "Diseñador",
+        "tenant": "Tu equipo",
+        "admin": "Admin de plataforma",
+        "system": "Sistema (automático)"
+      },
+      "action": {
+        "request": "Solicitó acceso",
+        "accept_invitation": "Aceptó la invitación",
+        "auto_approve": "Aprobación automática",
+        "approve": "Aprobó",
+        "reject": "Rechazó",
+        "reject_definitively": "Rechazo definitivo",
+        "re_request": "Volvió a solicitar"
+      }
+    },
+    "notifications": {
+      "title": "Notificaciones",
+      "empty": "No tienes notificaciones.",
+      "markAll": "Marcar todas como leídas",
+      "requested": "{designer} ({company}) pidió acceso trade.",
+      "auto_approved": "{designer} ({company}) se aprobó automáticamente.",
+      "approved": "{tenant} aprobó tu acceso trade.",
+      "rejected": "{tenant} rechazó tu solicitud. Revisa el motivo.",
+      "definitively_rejected": "{tenant} rechazó tu solicitud de forma definitiva."
     }
   }
 }

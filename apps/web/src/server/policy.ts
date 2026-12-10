@@ -43,6 +43,27 @@ export const PERMISSIONS = {
     dealer: 'own_tenant',
     designer: 'none',
   },
+  'designer_link.request': {
+    label: 'Solicitar vínculo / aceptar invitación (designerLinks.request…)',
+    admin: 'none',
+    manufacturer: 'none',
+    dealer: 'none',
+    designer: 'own_account',
+  },
+  'designer_link.manage': {
+    label: 'Política de vínculos, invitaciones y rechazos (designerLinks.reject…)',
+    admin: 'all',
+    manufacturer: 'own_tenant',
+    dealer: 'own_tenant',
+    designer: 'none',
+  },
+  'quote.formal.submit': {
+    label: 'Enviar cotización formal (quotes.submitFormal)',
+    admin: 'none',
+    manufacturer: 'none',
+    dealer: 'none',
+    designer: 'linked_tenants',
+  },
   'catalog.manage': {
     label: 'Administración del catálogo propio (catalogAdmin.*)',
     admin: 'none',
@@ -124,3 +145,6 @@ export const isActiveDesignerStatus = (status: string) =>
 
 /** Precio trade exacto: solo con acceso total o vínculo aprobado. */
 export const canViewTradePrices = (access: TenantAccess) => access !== 'none';
+
+/** Cotización formal: solo un diseñador con vínculo APROBADO a ese tenant (Prompt 09.5). */
+export const canSubmitFormalQuote = (access: TenantAccess) => access === 'linked';

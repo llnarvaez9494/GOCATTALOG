@@ -1,9 +1,11 @@
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { schema } from '@gocattalog/db';
+import { schema, type AppDatabase } from '@gocattalog/db';
+import { SEED_IDS } from '@gocattalog/db/testing';
 
-import { createMemoryAssetStorage } from './assets';
+import { createMemoryAssetStorage, MEMORY_EVIDENCE_PREFIX } from './assets';
+import { createMemoryMailer } from './notify';
 import { createImportDispatcherFor, MEMORY_IMPORT_PREFIX } from './catalog-import/setup';
 import { FakeAuthProvider } from './auth/fake-provider';
 import type { Services } from './trpc';
@@ -22,7 +24,48 @@ export const DEMO_NEW_MANUFACTURER = {
   email: 'new-maker@demo.gocattalog.test',
 } as const;
 
+/**
+ * Diseñadores para probar los 4 escenarios de vínculo (Prompt 09.5) contra Northbeam:
+ *  - alex   (dominio corporativo) → aprobación automática con evidencia completa
+ *  - jordan (gmail)               → revisión manual
+ *  - sam    (gmail)               → ya rechazado hace 16 días: puede re-solicitar corrigiendo
+ *  - casey  (gmail)               → para el rechazo definitivo (fraude)
+ */
+export const DEMO_DESIGNERS = [
+  {
+    n: 1,
+    email: 'alex@arcstudio.example.com',
+    domain: 'arcstudio.example.com',
+    name: 'Alex Rivera',
+    company: 'Arc Studio',
+  },
+  {
+    n: 2,
+    email: 'jordan.designs@gmail.com',
+    domain: 'gmail.com',
+    name: 'Jordan Lee',
+    company: 'Jordan Lee Design',
+  },
+  {
+    n: 3,
+    email: 'sam.interiors@gmail.com',
+    domain: 'gmail.com',
+    name: 'Sam Patel',
+    company: 'Sam Patel Interiors',
+  },
+  {
+    n: 4,
+    email: 'casey.studio@gmail.com',
+    domain: 'gmail.com',
+    name: 'Casey Moore',
+    company: 'Moore Studio',
+  },
+] as const;
+const demoUuid = (prefix: string, n: number) =>
+  `${prefix}000000-0000-4000-8000-0000000000e${String(n)}`;
+
 const DEMO_ACCOUNTS = [
+  ...DEMO_DESIGNERS.map((d) => d.email),
   DEMO_NEW_MANUFACTURER.email,
   'ops@northbeam.example.com',
   'sales@atlasdealers.example.com',
@@ -72,6 +115,7 @@ async function createDemoServices(): Promise<Services> {
     email: DEMO_NEW_MANUFACTURER.email,
     emailDomain: 'demo.gocattalog.test',
   });
+  await seedDemoDesigners(t.db);
   const auth = new FakeAuthProvider();
   for (const email of DEMO_ACCOUNTS) auth.addAccount(email, DEMO_PASSWORD, true);
   const importFiles = createMemoryAssetStorage(MEMORY_IMPORT_PREFIX);
@@ -91,7 +135,92 @@ async function createDemoServices(): Promise<Services> {
       now,
       env: { ...process.env, REDIS_URL: undefined, CATALOG_IMPORT_REQUIRE_QUEUE: undefined },
     }),
+    evidenceFiles: createMemoryAssetStorage(MEMORY_EVIDENCE_PREFIX),
+    // La demo no envía correos: quedan registrados en memoria y en email_outbox.
+    mailer: createMemoryMailer(),
   };
+}
+
+async function seedDemoDesigners(db: AppDatabase) {
+  for (const d of DEMO_DESIGNERS) {
+    await db.insert(schema.users).values({
+      id: demoUuid('0b', d.n),
+      tenantId: null,
+      role: 'designer',
+      email: d.email,
+      emailDomain: d.domain,
+      verifiedAt: new Date('2026-11-01T15:00:00Z'),
+    });
+    await db.insert(schema.designers).values({
+      id: demoUuid('0c', d.n),
+      userId: demoUuid('0b', d.n),
+      fullName: d.name,
+      company: d.company,
+      practiceType: 'interior_design',
+      status: 'pending',
+    });
+  }
+  // Sam: primer intento rechazado hace 16 días por evidencia incompleta → puede re-solicitar.
+  const sam = DEMO_DESIGNERS[2];
+  const rejectedAt = new Date(Date.now() - 16 * 24 * 60 * 60 * 1000);
+  const linkId = demoUuid('0d', sam.n);
+  await db.insert(schema.designerLinks).values({
+    id: linkId,
+    tenantId: SEED_IDS.manufacturer,
+    designerId: demoUuid('0c', sam.n),
+    status: 'rejected',
+    attempts: 1,
+    lastAttemptAt: rejectedAt,
+    rejectionCodes: ['incomplete_evidence'],
+    rejectionReason: 'Add your business license or a professional membership.',
+    source: 'request',
+    statusChangedAt: rejectedAt,
+    statusChangedBy: SEED_IDS.manufacturerUser,
+  });
+  const profile = { fullName: sam.name, company: sam.company, practiceType: 'interior_design' };
+  const [request] = await db
+    .insert(schema.designerLinkRequests)
+    .values({
+      tenantId: SEED_IDS.manufacturer,
+      linkId,
+      attemptNo: 1,
+      source: 'request',
+      profileJson: { ...profile, email: sam.email, emailDomain: sam.domain },
+      evidenceJson: [{ type: 'portfolio', url: 'https://example.com/sam-portfolio' }],
+      evaluationJson: {
+        decision: 'manual_review',
+        corporateDomain: false,
+        evidenceComplete: false,
+        reasons: ['generic_email_domain', 'evidence_incomplete'],
+      },
+      submittedAt: rejectedAt,
+    })
+    .returning({ id: schema.designerLinkRequests.id });
+  await db.insert(schema.designerLinkEvents).values([
+    {
+      tenantId: SEED_IDS.manufacturer,
+      linkId,
+      fromStatus: 'none',
+      toStatus: 'pending',
+      action: 'request',
+      actorId: demoUuid('0b', sam.n),
+      actorKind: 'designer',
+      requestId: request?.id,
+      createdAt: rejectedAt,
+    },
+    {
+      tenantId: SEED_IDS.manufacturer,
+      linkId,
+      fromStatus: 'pending',
+      toStatus: 'rejected',
+      action: 'reject',
+      actorId: SEED_IDS.manufacturerUser,
+      actorKind: 'tenant',
+      reasonCodes: ['incomplete_evidence'],
+      note: 'Add your business license or a professional membership.',
+      createdAt: rejectedAt,
+    },
+  ]);
 }
 
 const globalForDemo = globalThis as unknown as { gocattalogDemo?: Promise<Services> };

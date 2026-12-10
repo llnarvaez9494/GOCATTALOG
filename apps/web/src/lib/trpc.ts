@@ -113,3 +113,38 @@ export async function uploadCatalogImport(
   }
   return { versionId: json.versionId };
 }
+
+/** Sube un documento de evidencia del diseñador (PDF o imagen, ≤10 MB). Devuelve su id. */
+export async function uploadEvidence(
+  file: File,
+): Promise<{ fileId: string; fileName: string | null }> {
+  const body = new FormData();
+  body.append('file', file);
+  const token = readToken();
+  const res = await fetch('/api/uploads/designer-evidence', {
+    method: 'POST',
+    body,
+    headers: token ? { authorization: `Bearer ${token}` } : {},
+  });
+  const json = (await res.json().catch(() => ({}))) as {
+    fileId?: string;
+    fileName?: string | null;
+    error?: string;
+  };
+  if (!res.ok || !json.fileId) throw new UploadError(json.error ?? `HTTP_${String(res.status)}`);
+  return { fileId: json.fileId, fileName: json.fileName ?? null };
+}
+
+/** Abre un documento de evidencia (con el token de sesión) en una pestaña nueva. */
+export async function openEvidence(fileId: string): Promise<void> {
+  const token = readToken();
+  const res = await fetch(`/api/designer-evidence/${fileId}`, {
+    headers: token ? { authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) throw new Error(`HTTP_${String(res.status)}`);
+  const url = URL.createObjectURL(await res.blob());
+  window.open(url, '_blank', 'noopener');
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 60_000);
+}

@@ -38,7 +38,16 @@ export const designerLinkStatus = pgEnum('designer_link_status', [
   'pending',
   'approved',
   'rejected',
+  /** Prompt 09.5: rechazo por fraude, sin posibilidad de volver a solicitar. */
+  'definitively_rejected',
   'revoked',
+]);
+
+/** Qué pide el tenant al diseñador antes de solicitar el vínculo (Prompt 09.5). */
+export const linkRequirements = pgEnum('link_requirements', [
+  'basic',
+  'basic_optional_evidence',
+  'evidence_required',
 ]);
 
 export const productStatus = pgEnum('product_status', ['draft', 'active', 'discontinued']);

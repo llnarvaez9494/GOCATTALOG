@@ -13,6 +13,9 @@ const serverEnvSchema = z.object({
   AUTH_HASH_SECRET: z.string().min(32),
   /** URL pública de la app; destino del enlace de verificación de correo. */
   NEXT_PUBLIC_APP_URL: z.url().optional(),
+  /** Correo saliente (Prompt 09.5). Sin ellos, los correos quedan encolados en email_outbox. */
+  RESEND_API_KEY: z.string().min(1).optional(),
+  EMAIL_FROM: z.string().min(3).optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
