@@ -28,6 +28,7 @@ describe('archivos de migración', () => {
       '0009_designer_links',
       '0010_finder_space_photos',
       '0011_finder_detection',
+      '0012_product_sheet',
     ]);
     for (const m of migrations) {
       expect(splitStatements(m.up).length).toBeGreaterThan(0);

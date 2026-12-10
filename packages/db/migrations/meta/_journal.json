@@ -85,6 +85,13 @@
       "when": 1796917606921,
       "tag": "0011_finder_detection",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796935265314,
+      "tag": "0012_product_sheet",
+      "breakpoints": true
     }
   ]
 }

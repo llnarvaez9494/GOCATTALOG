@@ -1126,5 +1126,153 @@
         "accessory": "Accessory"
       }
     }
+  },
+  "productSheet": {
+    "title": "Product sheet",
+    "loadError": "We could not load this product.",
+    "notFound": "This product does not exist or you do not have access to it.",
+    "sku": "SKU",
+    "designer": "Design",
+    "certifications": "Certifications",
+    "noCertifications": "No certifications on file",
+    "tearSheet": "Download Tear Sheet (PDF)",
+    "badge": {
+      "bifma": "BIFMA",
+      "level": "LEVEL",
+      "greenguard": "GREENGUARD",
+      "cal_117": "CAL 117",
+      "baa": "BAA",
+      "taa": "TAA",
+      "baa_taa": "BAA/TAA",
+      "inProcess": "{name} in progress"
+    },
+    "price": {
+      "from": "From",
+      "fromBand": "From (approx.)",
+      "validUntil": "Price valid until: {date}",
+      "validUntilLabel": "Price valid until",
+      "linkHint": "Approximate price. With an approved link to the manufacturer you will see the exact trade price."
+    },
+    "leadTime": {
+      "label": "Lead time",
+      "value": "{range} {weeks, plural, one {week (Updated: {date})} other {weeks (Updated: {date})}}"
+    },
+    "availability": {
+      "label": "Availability",
+      "in_stock": "In Stock",
+      "made_to_order": "Made to Order",
+      "backorder": "Backorder",
+      "discontinued": "Discontinued",
+      "quickship": "Quick-ship",
+      "quickshipDays": "Quick-ship · {days, plural, one {# day} other {# days}}"
+    },
+    "buy": {
+      "quantity": "Quantity",
+      "invalidQty": "Enter a whole number between 1 and {max}.",
+      "enterprise": "From {n} units enterprise pricing applies: the manufacturer confirms it in the quote.",
+      "addToQuote": "Add to quote",
+      "buyNow": "Buy now",
+      "added": "Added. You have {count, plural, one {# unit} other {# units}} of this product in your draft quote.",
+      "buySoon": "Direct purchase with online payment is coming soon. For now, add the product to your quote.",
+      "rateLimited": "Too many attempts. Wait a few minutes.",
+      "error": "We could not add it. Try again."
+    },
+    "pending": {
+      "label": "Pending / request from manufacturer",
+      "request": "Request",
+      "requested": "Requested from manufacturer",
+      "error": "We could not record the request. Try again."
+    },
+    "gallery": {
+      "front": "Front view",
+      "side": "Side view",
+      "width": "Width",
+      "depth": "Depth",
+      "height": "Height",
+      "seat": "Seat",
+      "kind": {
+        "photo": "Photo",
+        "ambient": "In situ",
+        "video": "Video",
+        "drawing": "Technical drawing",
+        "model3d": "3D view"
+      },
+      "pending": {
+        "photo": "Photo pending",
+        "ambient": "In-situ photo pending",
+        "video": "Video pending",
+        "drawing": "Dimensions pending"
+      },
+      "unavailable": "Image unavailable",
+      "view3d": "View in 3D",
+      "allPhotos": "All photos",
+      "thumbnails": "Product views",
+      "view3dTitle": "{name} in 3D",
+      "model3dHint": "Manufacturer model. Drag to rotate, scroll to zoom.",
+      "schematicHint": "Schematic volume with the real dimensions (the manufacturer has not uploaded a 3D model yet). Drag to rotate.",
+      "allPhotosTitle": "All photos of {name}",
+      "allPhotosHint": "Photos, video and technical drawing of the product."
+    },
+    "specs": {
+      "width": "Width",
+      "depth": "Depth",
+      "height": "Height",
+      "seatHeight": "Seat height",
+      "materials": "Materials",
+      "weightCapacity": "Weight capacity",
+      "warranty": "Warranty",
+      "warrantyYears": "{years, plural, one {# year} other {# years}}",
+      "country": "Country of origin",
+      "moq": "Minimum order (MOQ)",
+      "com": "COM (customer's own material)",
+      "comYes": "Accepts COM · minimum {yards} yd · +{days} days lead time",
+      "comNo": "Does not accept COM",
+      "terms": "Terms"
+    },
+    "downloads": {
+      "group": {
+        "technical": "Technical design (CAD/Revit)",
+        "commercial": "Commercial (price list / tear sheet)",
+        "sustainability": "Sustainability (EPD)",
+        "manuals": "Manuals"
+      },
+      "none": "No files in this group.",
+      "effective": "effective {date}",
+      "download": "Download",
+      "notAvailable": "Not available"
+    },
+    "tabs": {
+      "overview": "Overview",
+      "specs": "Specifications",
+      "measures": "Dimensions",
+      "downloads": "Downloads",
+      "care": "Materials & care"
+    },
+    "overview": {
+      "description": "Description",
+      "features": "Key features"
+    },
+    "measures": {
+      "drawing": "Technical drawing",
+      "note": "Drawing generated from the dimensions recorded by the manufacturer (inches and centimeters)."
+    },
+    "care": {
+      "materials": "Materials",
+      "cleaning": "Care & cleaning",
+      "part": {
+        "frame": "Frame",
+        "back": "Back",
+        "seat": "Seat",
+        "shell": "Shell",
+        "upholstery": "Upholstery",
+        "base": "Base",
+        "top": "Top",
+        "panel": "Panel",
+        "worksurface": "Worksurface",
+        "case": "Case",
+        "pulls": "Pulls",
+        "core": "Core"
+      }
+    }
   }
 }

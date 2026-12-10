@@ -24,6 +24,8 @@ export const AUDIT_ACTIONS = {
   CATALOG_PRODUCT_UPDATED: 'catalog.product_updated',
   CATALOG_PRODUCT_ARCHIVED: 'catalog.product_archived',
   CATALOG_PRODUCT_RESTORED: 'catalog.product_restored',
+  /** Ficha del diseñador (Prompt 13): "solicitar al fabricante" un dato pendiente. */
+  CATALOG_FIELD_REQUESTED: 'catalog.field_requested',
   /** Importación de catálogo (Prompt 08). */
   CATALOG_IMPORT_UPLOADED: 'catalog.import_uploaded',
   CATALOG_IMPORT_APPROVED: 'catalog.import_approved',

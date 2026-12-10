@@ -324,3 +324,19 @@ export {
   type DetectedOfficeObject,
   type PhotoDetection,
 } from './finder-detection';
+export {
+  minConfiguredPrice,
+  SHEET_FIELDS,
+  requestSheetFieldInputSchema,
+  addToQuoteInputSchema,
+  MAX_QUOTE_QUANTITY,
+  CERTIFICATION_BADGES,
+  certificationBadgeOf,
+  parseDimensions,
+  inchesToCm,
+  productIdInputSchema as sheetProductIdInputSchema,
+  type PricedVariant,
+  type SheetField,
+  type CertificationBadge,
+  type ProductDimensions,
+} from './product-sheet';

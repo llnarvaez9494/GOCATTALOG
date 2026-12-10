@@ -1126,5 +1126,153 @@
         "accessory": "Accessoire"
       }
     }
+  },
+  "productSheet": {
+    "title": "Fiche produit",
+    "loadError": "Impossible de charger cette fiche.",
+    "notFound": "Ce produit n'existe pas ou vous n'y avez pas accès.",
+    "sku": "SKU",
+    "designer": "Design",
+    "certifications": "Certifications",
+    "noCertifications": "Aucune certification enregistrée",
+    "tearSheet": "Télécharger la Tear Sheet (PDF)",
+    "badge": {
+      "bifma": "BIFMA",
+      "level": "LEVEL",
+      "greenguard": "GREENGUARD",
+      "cal_117": "CAL 117",
+      "baa": "BAA",
+      "taa": "TAA",
+      "baa_taa": "BAA/TAA",
+      "inProcess": "{name} en cours"
+    },
+    "price": {
+      "from": "À partir de",
+      "fromBand": "À partir de (approx.)",
+      "validUntil": "Prix valable jusqu'au : {date}",
+      "validUntilLabel": "Prix valable jusqu'au",
+      "linkHint": "Prix approximatif. Avec un lien approuvé avec le fabricant, vous verrez le prix trade exact."
+    },
+    "leadTime": {
+      "label": "Délai de livraison",
+      "value": "{range} {weeks, plural, one {semaine (Mis à jour : {date})} other {semaines (Mis à jour : {date})}}"
+    },
+    "availability": {
+      "label": "Disponibilité",
+      "in_stock": "En stock",
+      "made_to_order": "Fabriqué sur commande",
+      "backorder": "En réapprovisionnement",
+      "discontinued": "Abandonné",
+      "quickship": "Quick-ship",
+      "quickshipDays": "Quick-ship · {days, plural, one {# jour} other {# jours}}"
+    },
+    "buy": {
+      "quantity": "Quantité",
+      "invalidQty": "Saisissez un nombre entier entre 1 et {max}.",
+      "enterprise": "À partir de {n} unités, le prix entreprise s'applique : le fabricant le confirme dans le devis.",
+      "addToQuote": "Ajouter au devis",
+      "buyNow": "Acheter maintenant",
+      "added": "Ajouté. Vous avez {count, plural, one {# unité} other {# unités}} de ce produit dans votre devis brouillon.",
+      "buySoon": "L'achat direct avec paiement en ligne arrive bientôt. Pour l'instant, ajoutez le produit à votre devis.",
+      "rateLimited": "Trop de tentatives. Attendez quelques minutes.",
+      "error": "Impossible de l'ajouter. Réessayez."
+    },
+    "pending": {
+      "label": "En attente / demander au fabricant",
+      "request": "Demander",
+      "requested": "Demandé au fabricant",
+      "error": "Impossible d'enregistrer la demande. Réessayez."
+    },
+    "gallery": {
+      "front": "Vue de face",
+      "side": "Vue de côté",
+      "width": "Largeur",
+      "depth": "Profondeur",
+      "height": "Hauteur",
+      "seat": "Assise",
+      "kind": {
+        "photo": "Photo",
+        "ambient": "Ambiance",
+        "video": "Vidéo",
+        "drawing": "Dessin technique",
+        "model3d": "Vue 3D"
+      },
+      "pending": {
+        "photo": "Photo en attente",
+        "ambient": "Photo d'ambiance en attente",
+        "video": "Vidéo en attente",
+        "drawing": "Dimensions en attente"
+      },
+      "unavailable": "Image indisponible",
+      "view3d": "Voir en 3D",
+      "allPhotos": "Toutes les photos",
+      "thumbnails": "Vues du produit",
+      "view3dTitle": "{name} en 3D",
+      "model3dHint": "Modèle du fabricant. Faites glisser pour tourner, molette pour zoomer.",
+      "schematicHint": "Volume schématique aux dimensions réelles (le fabricant n'a pas encore fourni de modèle 3D). Faites glisser pour tourner.",
+      "allPhotosTitle": "Toutes les photos de {name}",
+      "allPhotosHint": "Photos, vidéo et dessin technique du produit."
+    },
+    "specs": {
+      "width": "Largeur",
+      "depth": "Profondeur",
+      "height": "Hauteur",
+      "seatHeight": "Hauteur d'assise",
+      "materials": "Matériaux",
+      "weightCapacity": "Charge maximale",
+      "warranty": "Garantie",
+      "warrantyYears": "{years, plural, one {# an} other {# ans}}",
+      "country": "Pays d'origine",
+      "moq": "Commande minimum (MOQ)",
+      "com": "COM (tissu du client)",
+      "comYes": "Accepte le COM · minimum {yards} yd · +{days} jours de délai",
+      "comNo": "N'accepte pas le COM",
+      "terms": "Conditions"
+    },
+    "downloads": {
+      "group": {
+        "technical": "Conception technique (CAD/Revit)",
+        "commercial": "Commercial (liste de prix / tear sheet)",
+        "sustainability": "Durabilité (EPD)",
+        "manuals": "Manuels"
+      },
+      "none": "Aucun fichier dans ce groupe.",
+      "effective": "en vigueur depuis le {date}",
+      "download": "Télécharger",
+      "notAvailable": "Indisponible"
+    },
+    "tabs": {
+      "overview": "Aperçu",
+      "specs": "Spécifications",
+      "measures": "Dimensions",
+      "downloads": "Téléchargements",
+      "care": "Matériaux et entretien"
+    },
+    "overview": {
+      "description": "Description",
+      "features": "Caractéristiques clés"
+    },
+    "measures": {
+      "drawing": "Dessin technique",
+      "note": "Dessin généré à partir des dimensions enregistrées par le fabricant (pouces et centimètres)."
+    },
+    "care": {
+      "materials": "Matériaux",
+      "cleaning": "Entretien et nettoyage",
+      "part": {
+        "frame": "Structure",
+        "back": "Dossier",
+        "seat": "Assise",
+        "shell": "Coque",
+        "upholstery": "Revêtement",
+        "base": "Piétement",
+        "top": "Plateau",
+        "panel": "Panneau",
+        "worksurface": "Plan de travail",
+        "case": "Caisson",
+        "pulls": "Poignées",
+        "core": "Âme"
+      }
+    }
   }
 }
