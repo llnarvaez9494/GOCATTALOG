@@ -27,6 +27,8 @@ export const AI_OPERATIONS = [
   'segment_object',
   'replace_object',
   'chat_edit',
+  /** Finder Match (Prompt 14): embedding del recorte de un objeto o de una imagen del catálogo. */
+  'embed_image',
 ] as const;
 export type AiOperation = (typeof AI_OPERATIONS)[number];
 
@@ -80,7 +82,7 @@ export const imageGenerations = pgTable(
     check('image_generations_cost_ck', sql`${t.costUsd} >= 0`),
     check(
       'image_generations_operation_ck',
-      sql`${t.operation} IN ('detect_objects', 'segment_object', 'replace_object', 'chat_edit')`,
+      sql`${t.operation} IN ('detect_objects', 'segment_object', 'replace_object', 'chat_edit', 'embed_image')`,
     ),
     check('image_generations_status_ck', sql`${t.status} IN ('succeeded', 'failed')`),
     check(

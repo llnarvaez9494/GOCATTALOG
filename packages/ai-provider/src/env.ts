@@ -6,6 +6,8 @@ export const DETECT_PROVIDERS = ['stub', 'ultralytics', 'grounding-dino'] as con
 export const EDIT_PROVIDERS = ['stub', 'flux'] as const;
 export const STORAGE_DRIVERS = ['local', 'supabase', 'memory'] as const;
 export const EXTRACT_PROVIDERS = ['stub', 'anthropic'] as const;
+export const EMBED_PROVIDERS = ['stub', 'jina'] as const;
+export type EmbedProviderName = (typeof EMBED_PROVIDERS)[number];
 export type ExtractProviderName = (typeof EXTRACT_PROVIDERS)[number];
 
 export type DetectProviderName = (typeof DETECT_PROVIDERS)[number];
@@ -104,6 +106,14 @@ export const aiEnvSchema = z.object({
   /** Páginas de texto por llamada al modelo. */
   AI_EXTRACT_PAGES_PER_CALL: int(6, 1),
   AI_EXTRACT_TIMEOUT_MS: int(180_000, 1),
+
+  // Embeddings de imagen (Finder Match, Prompt 14): CLIP multimodal, 1024 dimensiones.
+  AI_EMBED_PROVIDER: choice(EMBED_PROVIDERS, 'stub'),
+  JINA_API_KEY: optional,
+  JINA_API_URL: z.string().trim().default('https://api.jina.ai/v1/embeddings'),
+  JINA_EMBED_MODEL: z.string().trim().default('jina-clip-v2'),
+  /** USD por millón de tokens de la API de Jina (0 hasta configurar la tarifa del contrato). */
+  JINA_USD_PER_MTOK: z.coerce.number().min(0).default(0),
 
   // Cola de importación de catálogos (BullMQ, la misma Redis).
   CATALOG_IMPORT_QUEUE_NAME: z.string().trim().default('catalog-import'),

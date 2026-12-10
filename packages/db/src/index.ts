@@ -22,6 +22,7 @@ export {
   asc,
   desc,
   eq,
+  gt,
   ilike,
   inArray,
   isNull,

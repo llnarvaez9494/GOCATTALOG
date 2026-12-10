@@ -5,6 +5,7 @@ import { authRouter } from './routers/auth';
 import { catalogRouter } from './routers/catalog';
 import { designerLinksRouter } from './routers/designer-links';
 import { finderRouter } from './routers/finder';
+import { finderMatchRouter } from './routers/finder-match';
 import { catalogAdminRouter } from './routers/catalog-admin';
 import { catalogImportRouter } from './routers/catalog-import';
 import { notificationsRouter } from './routers/notifications';
@@ -32,6 +33,7 @@ export const appRouter = router({
   notifications: notificationsRouter,
   quotes: quotesRouter,
   finder: finderRouter,
+  finderMatch: finderMatchRouter,
 });
 
 /** Tipo del router: lo importarán los clientes tRPC (web y mobile). */

@@ -1067,7 +1067,7 @@
       "retry": "Reintentar",
       "chooseAnother": "Elegir otra foto",
       "saveError": "No se pudo guardar el punto. Intenta de nuevo.",
-      "nextSoon": "La búsqueda en el catálogo llega en el siguiente paso.",
+      "nextSoon": "Elige un punto para ver productos similares del catálogo.",
       "errors": {
         "timeout": "El análisis tardó demasiado. Reintenta en un momento.",
         "unavailable": "El servicio de detección no está disponible ahora. Reintenta más tarde.",
@@ -1124,6 +1124,49 @@
         "lounge": "Lounge",
         "acoustic": "Acústica",
         "accessory": "Accesorio"
+      }
+    },
+    "match": {
+      "title": "Productos similares a: {label}",
+      "searching": "Buscando productos similares…",
+      "summary": "{total, plural, =0 {Ningún producto coincide} one {# producto coincide · mostrando {shown}} other {# productos coinciden · mostrando {shown}}}",
+      "close": "Cerrar resultados",
+      "resultsLabel": "Resultados ordenados por relevancia",
+      "similarity": "{value}% similar",
+      "sku": "SKU {sku}",
+      "priceFrom": "Desde",
+      "priceFromBand": "Desde (aprox.)",
+      "quickshipDays": "Quick-ship en {days, plural, one {# día} other {# días}}",
+      "leadTime": "Plazo: {min}–{max} semanas",
+      "retry": "Reintentar",
+      "empty": {
+        "title": "No encontramos coincidencias",
+        "suggestFilters": "Prueba con los filtros manuales o elige otro objeto de la foto.",
+        "withFilters": "Ningún producto cumple estos filtros. Quita alguno para ampliar la búsqueda."
+      },
+      "errors": {
+        "crop": "No pudimos recortar el objeto de la foto. Vuelve a intentarlo.",
+        "noCategory": "Este objeto no es mobiliario de oficina del catálogo. Agrega un punto manual con su categoría o elige otro objeto.",
+        "embed": "La búsqueda visual no respondió. Inténtalo de nuevo.",
+        "rateLimited": "Hiciste muchas búsquedas seguidas. Espera unos minutos.",
+        "network": "Sin conexión con el servidor. Revisa tu red y reintenta."
+      },
+      "filters": {
+        "label": "Filtros de la búsqueda",
+        "title": "Filtros",
+        "clear": "Quitar filtros",
+        "application": "Aplicación",
+        "features": "Características",
+        "adjustableHeight": "Altura ajustable",
+        "baaTaa": "Cumple BAA/TAA",
+        "quickship": "Quick-ship",
+        "com": "Acepta COM (tela del cliente)",
+        "certifications": "Certificaciones",
+        "price": "Precio desde",
+        "priceMin": "Mínimo",
+        "priceMax": "Máximo",
+        "maxLeadTime": "Plazo máximo",
+        "weeks": "Semanas"
       }
     }
   },

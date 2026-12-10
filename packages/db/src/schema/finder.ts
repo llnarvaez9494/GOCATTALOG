@@ -9,9 +9,12 @@ import {
   text,
   unique,
   uuid,
+  vector,
 } from 'drizzle-orm/pg-core';
 
 import { createdAt, id, timestamptz } from './_shared';
+import { EMBEDDING_DIMENSIONS } from './ai';
+import { officeCategories } from './reference';
 import { designers } from './tenancy';
 
 /** Espejo de los tipos de @gocattalog/domain (finder-detection): db no depende de domain. */
@@ -127,5 +130,46 @@ export const spacePhotos = pgTable(
       'space_photos_ready_ck',
       sql`${t.status} <> 'ready' OR (${t.sizeBytes} IS NOT NULL AND ${t.uploadedAt} IS NOT NULL)`,
     ),
+  ],
+).enableRLS();
+
+/**
+ * Consulta de Finder Match (Prompt 14): embedding del recorte de un objeto detectado. Es
+ * TEMPORAL (expires_at): permite re-filtrar sin volver a llamar al modelo y se borra al vencer.
+ */
+export const finderMatchQueries = pgTable(
+  'finder_match_queries',
+  {
+    id: id(),
+    designerId: uuid('designer_id').notNull(),
+    photoId: uuid('photo_id').notNull(),
+    /** id del objeto dentro de space_photos.detections. */
+    objectId: text('object_id').notNull(),
+    officeCategory: text('office_category').notNull(),
+    label: text('label').notNull(),
+    embedding: vector('embedding', { dimensions: EMBEDDING_DIMENSIONS }).notNull(),
+    provider: text('provider').notNull(),
+    createdAt: createdAt(),
+    expiresAt: timestamptz('expires_at').notNull(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.designerId],
+      foreignColumns: [designers.id],
+      name: 'finder_match_queries_designer_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.photoId],
+      foreignColumns: [spacePhotos.id],
+      name: 'finder_match_queries_photo_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.officeCategory],
+      foreignColumns: [officeCategories.code],
+      name: 'finder_match_queries_category_fk',
+    }),
+    index('finder_match_queries_designer_created_idx').on(t.designerId, t.createdAt),
+    index('finder_match_queries_expires_idx').on(t.expiresAt),
+    check('finder_match_queries_expiry_ck', sql`${t.expiresAt} > ${t.createdAt}`),
   ],
 ).enableRLS();

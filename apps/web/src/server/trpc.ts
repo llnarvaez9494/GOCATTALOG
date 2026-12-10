@@ -5,6 +5,8 @@ import { initTRPC, TRPCError } from '@trpc/server';
 
 import type { AssetStorage } from './assets';
 import type { AuthProvider } from './auth/provider';
+import type { EmbeddingBackend } from '@gocattalog/ai-provider';
+
 import type { FinderDetector } from './finder-detection';
 import { resolveAppUser } from './auth/users';
 import { getClientIpPolicy, readClientIp, type ClientIpPolicy } from './client-ip';
@@ -31,6 +33,8 @@ export interface Services {
   spacePhotos: SpacePhotoStorage;
   /** Detección del mobiliario del Finder (vía @gocattalog/ai-provider). */
   finderDetector: FinderDetector;
+  /** Embeddings de imagen de Finder Match (stub o Jina CLIP v2, vía @gocattalog/ai-provider). */
+  finderEmbedder: EmbeddingBackend;
   /** Envío de correo de la bandeja de salida. null = se encolan y no se envían. */
   mailer?: Mailer | null;
   /** URL pública de la app (enlaces en correos e invitaciones). */

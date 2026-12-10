@@ -2,6 +2,7 @@ import type { AIEnv } from './env';
 import type { Fetch } from './http';
 import type { Logger } from './logger';
 import { createAnthropicExtraction } from './providers/anthropic-extract';
+import { createJinaEmbedding, createStubEmbedding } from './providers/embed';
 import { createHeuristicExtraction } from './providers/extract-stub';
 import { createFluxEdit } from './providers/flux';
 import { createGroundingDinoDetection } from './providers/grounding-dino';
@@ -13,7 +14,7 @@ import {
   createSupabaseStorage,
   type ObjectStorage,
 } from './storage';
-import type { DetectionBackend, EditBackend, ExtractionBackend } from './types';
+import type { DetectionBackend, EditBackend, EmbeddingBackend, ExtractionBackend } from './types';
 
 export interface ResolvedProviders {
   detection: DetectionBackend;
@@ -171,6 +172,50 @@ export function resolveExtraction(
     backend,
     selection: {
       requested: env.AI_EXTRACT_PROVIDER,
+      active: backend.name,
+      fallback: missing !== null,
+    },
+  };
+}
+
+export interface ResolvedEmbedding {
+  backend: EmbeddingBackend;
+  selection: { requested: string; active: string; fallback: boolean };
+}
+
+/**
+ * Embeddings de imagen según el entorno. Sin JINA_API_KEY cae al stub (vectores deterministas
+ * sin significado visual) y lo deja en el log: nunca rompe por falta de credenciales.
+ */
+export function resolveEmbedding(
+  env: AIEnv,
+  deps: { logger: Logger; fetch?: Fetch },
+): ResolvedEmbedding {
+  let backend: EmbeddingBackend = createStubEmbedding();
+  let missing: string | null = null;
+  if (env.AI_EMBED_PROVIDER === 'jina') {
+    if (env.JINA_API_KEY) {
+      backend = createJinaEmbedding({
+        apiKey: env.JINA_API_KEY,
+        apiUrl: env.JINA_API_URL,
+        model: env.JINA_EMBED_MODEL,
+        usdPerMTok: env.JINA_USD_PER_MTOK,
+        ...(deps.fetch ? { fetch: deps.fetch } : {}),
+      });
+    } else missing = 'JINA_API_KEY';
+  }
+  if (missing) {
+    deps.logger.log('warn', 'ai.provider.fallback_to_stub', {
+      kind: 'embed',
+      requested: env.AI_EMBED_PROVIDER,
+      missing,
+    });
+  }
+  deps.logger.log('info', 'ai.embed.selected', { embed: backend.name, model: backend.model });
+  return {
+    backend,
+    selection: {
+      requested: env.AI_EMBED_PROVIDER,
       active: backend.name,
       fallback: missing !== null,
     },

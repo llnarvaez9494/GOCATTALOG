@@ -2,6 +2,7 @@ import {
   createAI,
   createMemoryCostRecorder,
   createMemoryStorage,
+  createStubEmbedding,
   silentLogger,
   type CostEntry,
 } from '@gocattalog/ai-provider';
@@ -115,6 +116,8 @@ export async function createHarness(): Promise<Harness> {
       }),
       'stub',
     ),
+    // Embeddings deterministas sin red (los tests de Match siembran su catálogo).
+    finderEmbedder: createStubEmbedding(),
     mailer,
     appUrl: 'https://app.gocattalog.test',
   };
