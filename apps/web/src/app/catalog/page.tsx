@@ -9,14 +9,13 @@ import {
   CardDescription,
   CardHeader,
   DataTable,
-  EmptyState,
   ErrorState,
   PendingBadge,
   ProductStatusBadge,
   Skeleton,
   type DataTableColumn,
 } from '@gocattalog/ui';
-import { FileUp, Plus } from 'lucide-react';
+import { FileSpreadsheet, FileUp, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useFormatter, useTranslations } from 'next-intl';
@@ -30,6 +29,39 @@ import type { CatalogOptions } from './_components/product-editor';
 
 type ListResult = Awaited<ReturnType<typeof api.catalogAdmin.list.query>>;
 type Row = ListResult['rows'][number];
+
+/**
+ * Catálogo sin productos (Prompt 10): en lugar de una tabla vacía, una invitación clara a
+ * subir el catálogo. Lleva a /catalog/import; nada se crea ni se aprueba solo.
+ */
+function CatalogEmptyState() {
+  const tc = useTranslations('catalog');
+  return (
+    <section
+      data-testid="catalog-empty-state"
+      className="flex flex-col items-center gap-4 rounded-lg border border-dashed px-6 py-14 text-center"
+    >
+      <span className="flex size-14 items-center justify-center rounded-full bg-primary/10 text-primary">
+        <FileSpreadsheet className="size-7" aria-hidden="true" />
+      </span>
+      <h2 className="text-2xl font-semibold">{tc('emptyTitle')}</h2>
+      <p className="max-w-xl text-sm text-muted-foreground">{tc('emptyDescription')}</p>
+      <Link
+        href="/catalog/import"
+        className={buttonVariants({ size: 'lg' })}
+        data-testid="catalog-empty-upload"
+      >
+        <FileUp aria-hidden="true" />
+        {tc('emptyUpload')}
+      </Link>
+      <p className="text-xs text-muted-foreground">{tc('emptySteps')}</p>
+      <Link href="/catalog/new" className={buttonVariants({ size: 'sm', variant: 'link' })}>
+        <Plus aria-hidden="true" />
+        {tc('emptyManual')}
+      </Link>
+    </section>
+  );
+}
 
 function CatalogList() {
   const t = useTranslations();
@@ -143,6 +175,7 @@ function CatalogList() {
 
   if (failed) return <ErrorState title={t('app.loadError')} onRetry={load} />;
   if (!data) return <Skeleton className="h-96 w-full" />;
+  const empty = data.list.rows.length === 0;
 
   return (
     <div className="grid gap-6">
@@ -152,23 +185,29 @@ function CatalogList() {
             <h1 className="text-xl font-semibold">{tc('title')}</h1>
             <CardDescription>{tc('description')}</CardDescription>
           </div>
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href="/catalog/import"
-              className={buttonVariants({ size: 'sm', variant: 'outline' })}
-            >
-              <FileUp aria-hidden="true" />
-              {t('catalogImport.open')}
-            </Link>
-            <Link href="/catalog/new" className={buttonVariants({ size: 'sm' })}>
-              <Plus aria-hidden="true" />
-              {tc('newProduct')}
-            </Link>
-          </div>
+          {empty ? null : (
+            <div className="flex flex-wrap gap-2">
+              <Link
+                href="/catalog/import"
+                className={buttonVariants({ size: 'sm' })}
+                data-testid="catalog-import-top"
+              >
+                <FileUp aria-hidden="true" />
+                {t('catalogImport.open')}
+              </Link>
+              <Link
+                href="/catalog/new"
+                className={buttonVariants({ size: 'sm', variant: 'outline' })}
+              >
+                <Plus aria-hidden="true" />
+                {tc('newProduct')}
+              </Link>
+            </div>
+          )}
         </CardHeader>
         <CardContent>
-          {data.list.rows.length === 0 ? (
-            <EmptyState title={tc('empty')} />
+          {empty ? (
+            <CatalogEmptyState />
           ) : (
             <>
               <DataTable

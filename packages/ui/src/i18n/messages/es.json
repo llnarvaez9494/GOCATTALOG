@@ -210,7 +210,12 @@
     "manageCatalog": "Administrar catálogo",
     "notDesigner": "Esta sección es para diseñadores.",
     "notTenantMember": "Esta sección es para fabricantes y dealers.",
-    "manageDesigners": "Solicitudes de diseñadores"
+    "manageDesigners": "Solicitudes de diseñadores",
+    "quickActionsTitle": "Acción rápida",
+    "quickLoadTitle": "Cargar Catálogo",
+    "quickLoadDescription": "Aún no tienes productos. Sube tu catálogo en Excel o PDF y revisa lo extraído antes de publicar.",
+    "quickUpdateTitle": "Actualizar Catálogo",
+    "quickUpdateDescription": "Tienes {count, plural, one {# producto} other {# productos}}. Sube la nueva versión y revisa los cambios (nuevos, modificados, descontinuados) antes de aplicarlos."
   },
   "onboarding": {
     "title": "Configura tu catálogo",
@@ -544,7 +549,12 @@
       },
       "upload": "No pudimos subir ese archivo. Revisa su formato y tamaño."
     },
-    "reload": "Recargar"
+    "reload": "Recargar",
+    "emptyTitle": "Tu catálogo está listo para empezar",
+    "emptyDescription": "Sube tu lista de precios o catálogo en Excel, CSV o PDF. Extraemos los productos y los revisas antes de publicar: nada se aprueba solo.",
+    "emptyUpload": "Subir catálogo (Excel o PDF)",
+    "emptyManual": "O crea un producto a mano",
+    "emptySteps": "1. Subes el archivo · 2. Revisas lo extraído · 3. Apruebas lo que quieras publicar"
   },
   "catalogImport": {
     "title": "Importar catálogo",

@@ -208,6 +208,23 @@ worker` (necesita `REDIS_URL` y `DATABASE_URL`). Sin `REDIS_URL` las operaciones
 - **Guarda en CI:** el paso _AI layer boundary_ falla si aparece un host, key o cliente de cola
   de IA fuera de `packages/ai-provider`.
 
+## Production TODOs
+
+Pendientes para el **despliegue en producción**. Ninguno bloquea el desarrollo local: el modo
+demo (`GOCATTALOG_DEMO=1`) y los tests usan almacenamiento y correo en memoria.
+
+- [ ] **Bucket `designer-evidence` (Supabase Storage, privado).** Guarda licencias, certificados
+      de reventa y membresías que suben los diseñadores (Prompt 09.5). Debe ser **privado**: se
+      sirve solo por `/api/designer-evidence/[fileId]`, que comprueba quién lo pide. Sin el bucket,
+      la subida de evidencia falla en producción; la solicitud sin documentos sigue funcionando.
+- [ ] **`RESEND_API_KEY` y `EMAIL_FROM`.** Credenciales del correo saliente (Resend). Sin ellas
+      los correos se encolan en `email_outbox` con estado `pending` y no se envían.
+- [ ] **Worker de correo.** Programar un proceso (cron o worker) que llame a
+      `deliverPendingEmails` (`apps/web/src/server/notify.ts`) para enviar la bandeja de salida;
+      reintenta hasta 5 veces y marca `failed` después. Hoy no hay nada programado.
+- [ ] **Bucket `catalog-imports` (privado) y `CATALOG_IMPORT_REQUIRE_QUEUE`** para la importación
+      de catálogos (Prompt 08).
+
 ## Variables de entorno
 
 Todas están documentadas en [`.env.example`](./.env.example). Reglas:

@@ -210,7 +210,12 @@
     "manageCatalog": "Gérer le catalogue",
     "notDesigner": "Cette section est réservée aux designers.",
     "notTenantMember": "Cette section est réservée aux fabricants et revendeurs.",
-    "manageDesigners": "Demandes des designers"
+    "manageDesigners": "Demandes des designers",
+    "quickActionsTitle": "Action rapide",
+    "quickLoadTitle": "Charger le catalogue",
+    "quickLoadDescription": "Vous n’avez encore aucun produit. Téléversez votre catalogue en Excel ou PDF et vérifiez l’extraction avant publication.",
+    "quickUpdateTitle": "Mettre à jour le catalogue",
+    "quickUpdateDescription": "Vous avez {count, plural, one {# produit} other {# produits}}. Téléversez la nouvelle version et vérifiez les changements (nouveaux, modifiés, abandonnés) avant de les appliquer."
   },
   "onboarding": {
     "title": "Configurez votre catalogue",
@@ -544,7 +549,12 @@
       },
       "upload": "Impossible de téléverser ce fichier. Vérifiez son format et sa taille."
     },
-    "reload": "Recharger"
+    "reload": "Recharger",
+    "emptyTitle": "Votre catalogue est prêt à démarrer",
+    "emptyDescription": "Téléversez votre liste de prix ou catalogue en Excel, CSV ou PDF. Nous extrayons les produits et vous les vérifiez avant publication : rien n’est approuvé automatiquement.",
+    "emptyUpload": "Téléverser le catalogue (Excel ou PDF)",
+    "emptyManual": "Ou créez un produit manuellement",
+    "emptySteps": "1. Téléversez le fichier · 2. Vérifiez l’extraction · 3. Approuvez ce que vous voulez publier"
   },
   "catalogImport": {
     "title": "Importer le catalogue",
