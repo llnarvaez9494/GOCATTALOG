@@ -47,6 +47,8 @@ function ImportHome() {
   const [history, setHistory] = useState<History | null>(null);
   const [failed, setFailed] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  /** Prompt 09: un Excel/CSV suele ser el catálogo completo; un PDF, una ficha suelta. */
+  const [scope, setScope] = useState<'full' | 'partial'>('full');
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -66,7 +68,7 @@ function ImportHome() {
     setUploading(true);
     setError(null);
     try {
-      const { versionId } = await uploadCatalogImport(file);
+      const { versionId } = await uploadCatalogImport(file, scope);
       router.push(`/catalog/import/${versionId}`);
     } catch (e) {
       const code = e instanceof UploadError ? e.code : 'generic';
@@ -112,13 +114,38 @@ function ImportHome() {
                 aria-invalid={error ? true : undefined}
                 className="block w-full rounded-md border border-input bg-background text-sm file:mr-3 file:border-0 file:bg-secondary file:px-3 file:py-2 file:text-secondary-foreground"
                 onChange={(e) => {
-                  setFile(e.target.files?.[0] ?? null);
+                  const next = e.target.files?.[0] ?? null;
+                  setFile(next);
+                  setScope(next?.name.toLowerCase().endsWith('.pdf') ? 'partial' : 'full');
                   setError(null);
                 }}
               />
               <p id={`${inputId}-hint`} className="text-xs text-muted-foreground">
                 {t('upload.hint')}
               </p>
+              <fieldset className="mt-2 grid gap-1.5">
+                <legend className="text-sm font-medium">{t('scope.label')}</legend>
+                {(['full', 'partial'] as const).map((value) => (
+                  <label key={value} className="flex items-start gap-2 text-sm">
+                    <input
+                      type="radio"
+                      name="scope"
+                      value={value}
+                      checked={scope === value}
+                      onChange={() => {
+                        setScope(value);
+                      }}
+                      className="mt-1"
+                    />
+                    <span>
+                      <span className="font-medium">{t(`scope.${value}`)}</span>
+                      <span className="block text-xs text-muted-foreground">
+                        {t(`scope.${value}Hint`)}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </fieldset>
               {error ? (
                 <p role="alert" className="text-sm text-danger">
                   {error}
@@ -182,7 +209,7 @@ function ImportHome() {
                     </TableCell>
                     <TableCell className="text-end text-sm">
                       {v.status === 'ready'
-                        ? t('summary', v.counts)
+                        ? `${t('diff.summary', v.counts)} · ${t('summary', v.counts)}`
                         : v.status === 'failed' && v.failureReason
                           ? t(`failure.${v.failureReason}`)
                           : '—'}

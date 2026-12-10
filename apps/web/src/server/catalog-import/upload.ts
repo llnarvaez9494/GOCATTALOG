@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import { markImportFailed, sniffImportFile } from '@gocattalog/catalog-import';
 import { schema } from '@gocattalog/db';
-import { IMPORT_LIMITS } from '@gocattalog/domain';
+import { IMPORT_LIMITS, IMPORT_SCOPES, type ImportScope } from '@gocattalog/domain';
 
 import { AUDIT_ACTIONS, recordAudit } from '../audit';
 import { resolveAppUser } from '../auth/users';
@@ -67,6 +67,13 @@ export async function handleCatalogImportUpload(
   const file = form.get('file');
   if (!(file instanceof Blob)) return json(400, { error: 'FILE_REQUIRED' });
   if (file.size === 0) return json(400, { error: 'EMPTY_FILE' });
+  // Prompt 09: "full" = es el catálogo completo (se detectan descontinuados). Sin el campo se
+  // asume "partial": nunca se propone descontinuar por omisión.
+  const rawScope = form.get('scope');
+  if (rawScope !== null && !(IMPORT_SCOPES as readonly unknown[]).includes(rawScope)) {
+    return json(400, { error: 'INVALID_SCOPE', allowed: IMPORT_SCOPES });
+  }
+  const scope: ImportScope = rawScope === 'full' ? 'full' : 'partial';
   if (file.size > MAX_UPLOAD) return json(413, { error: 'TOO_LARGE' });
   const fileName = displayName(file instanceof File ? file.name : 'archivo');
 
@@ -92,6 +99,7 @@ export async function handleCatalogImportUpload(
         fileName,
         fileKind: kind,
         fileSizeBytes: bytes.length,
+        scope,
         createdBy: user.id,
         createdAt: now,
         updatedAt: now,
@@ -104,7 +112,7 @@ export async function handleCatalogImportUpload(
       tenantId,
       targetType: 'catalog_version',
       targetId: row.id,
-      metadata: { fileKind: kind, fileSizeBytes: bytes.length },
+      metadata: { fileKind: kind, fileSizeBytes: bytes.length, scope },
     });
     return row.id;
   });

@@ -262,3 +262,121 @@ export const SAMPLE_SPEC_SHEET: string[][] = [
     'Lead time: 6-8 weeks',
   ],
 ];
+
+/* ───────── Prompt 09: actualización de catálogo (diferencias) ───────── */
+
+export const CATALOG_HEADER: Cell[] = [
+  'Código',
+  'Nombre del producto',
+  'Categoría',
+  'Precio (USD)',
+  'Lead time',
+  'Certifications',
+];
+
+/**
+ * Copia literal de los 8 productos del seed de Northbeam (packages/db/src/seed/data.ts), tal como
+ * los exportaría el fabricante. Subirla con alcance "completo" debe dar 0 cambios (lo verifica
+ * el test de integración). Las certificaciones not_applicable del seed no se listan.
+ */
+export const NORTHBEAM_SEED_CATALOG: Cell[][] = [
+  [
+    'NB-TS-100',
+    'Aria Task Chair',
+    'Task seating',
+    '$685.00',
+    '2 weeks',
+    'ANSI/BIFMA X5.1; GREENGUARD Gold; LEVEL 2',
+  ],
+  [
+    'NB-EX-200',
+    'Summit Executive Chair',
+    'Executive seating',
+    '$1,450.00',
+    '6 weeks',
+    'ANSI/BIFMA X5.1; CAL 117; GREENGUARD',
+  ],
+  [
+    'NB-GS-300',
+    'Loop Guest Chair',
+    'Guest seating',
+    '$395.00',
+    '1 week',
+    'ANSI/BIFMA X5.1; TB 117-2013',
+  ],
+  [
+    'NB-BN-400',
+    'Crew Benching System',
+    'Benching',
+    '$3,200.00',
+    '8 weeks',
+    'ANSI/BIFMA X5.5; LEVEL 1',
+  ],
+  [
+    'NB-WS-500',
+    'Grid Workstation',
+    'Workstation',
+    '$2,650.00',
+    '7 weeks',
+    'ANSI/BIFMA X5.5; BAA; GREENGUARD',
+  ],
+  ['NB-MT-600', 'Forum Meeting Table', 'Meeting table', '$2,100.00', '5 weeks', 'ANSI/BIFMA X5.5'],
+  ['NB-ST-700', 'Ledger Credenza', 'Storage', '$1,280.00', '2 weeks', 'ANSI/BIFMA X5.9; LEVEL 2'],
+  ['NB-AC-800', 'Hush Acoustic Panel', 'Acoustic', '$240.00', '9 weeks', 'GREENGUARD'],
+];
+
+const catalogSheet = (rows: Cell[][]) => [
+  { name: 'Catalog 2026', rows: [CATALOG_HEADER, ...rows] },
+];
+
+/** Catálogo vigente (seed) como Excel. */
+export const seedCatalogSheets = () => catalogSheet(NORTHBEAM_SEED_CATALOG);
+
+/**
+ * Versión 2 del catálogo. Resumen esperado: 1 nuevo, 3 modificados, 1 descontinuado, 4 sin cambios.
+ * - NB-TS-110 nuevo.
+ * - NB-GS-300: $395.00 → $3,950.00 (salto ×10 → "Revisar con cuidado").
+ * - NB-TS-100: desaparece ANSI/BIFMA X5.1 (→ "Crítico").
+ * - NB-EX-200: cambia nombre y plazo (6 → 8 semanas).
+ * - NB-ST-700: ya no está (→ descontinuado; además figura en una cotización abierta).
+ */
+export function catalogV2Rows(): Cell[][] {
+  const rows = NORTHBEAM_SEED_CATALOG.filter((r) => r[0] !== 'NB-ST-700').map((r) => [...r]);
+  const bySku = (sku: string): Cell[] => rows.find((r) => r[0] === sku) ?? [];
+  bySku('NB-GS-300')[3] = '$3,950.00';
+  bySku('NB-TS-100')[5] = 'GREENGUARD Gold; LEVEL 2';
+  const ex = bySku('NB-EX-200');
+  ex[1] = 'Summit Executive Chair II';
+  ex[4] = '8 weeks';
+  rows.push([
+    'NB-TS-110',
+    'Aria Task Chair Mesh',
+    'Task seating',
+    '$725.00',
+    '3 weeks',
+    'ANSI/BIFMA X5.1',
+  ]);
+  return rows;
+}
+export const catalogV2Sheets = () => catalogSheet(catalogV2Rows());
+
+/** 20 cambios sin críticos: los 8 del seed con +5% de precio y 12 SKU nuevos. */
+export function bulkChangesRows(): Cell[][] {
+  const updated: Cell[][] = NORTHBEAM_SEED_CATALOG.map((r) => {
+    const cell = r[3];
+    const price = Number((typeof cell === 'string' ? cell : '').replace(/[$,]/g, ''));
+    const next = (Math.round(price * 105) / 100).toFixed(2);
+    return [r[0] ?? null, r[1] ?? null, r[2] ?? null, `USD ${next}`, r[4] ?? null, r[5] ?? null];
+  });
+  const categories = ['Task seating', 'Benching', 'Storage'];
+  const added: Cell[][] = Array.from({ length: 12 }, (_, i) => [
+    `NB-BK-${String(i + 1).padStart(3, '0')}`,
+    `Batch Product ${String(i + 1)}`,
+    categories[i % categories.length] ?? 'Storage',
+    `USD ${String(100 + i * 10)}.00`,
+    '4 weeks',
+    '',
+  ]);
+  return [...updated, ...added];
+}
+export const bulkChangesSheets = () => catalogSheet(bulkChangesRows());

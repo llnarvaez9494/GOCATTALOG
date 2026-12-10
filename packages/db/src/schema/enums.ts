@@ -86,6 +86,14 @@ export const catalogImportItemStatus = pgEnum('catalog_import_item_status', [
   'rejected',
 ]);
 
+/** Actualización de catálogo (Prompt 09): tipo de diferencia de cada ítem. */
+export const catalogChangeKind = pgEnum('catalog_change_kind', [
+  'new',
+  'modified',
+  'discontinued',
+  'unchanged',
+]);
+
 export const quoteStatus = pgEnum('quote_status', [
   'draft',
   'submitted',

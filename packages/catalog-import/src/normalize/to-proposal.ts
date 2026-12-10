@@ -5,6 +5,7 @@ import {
   skuSchema,
   type CertificationCode,
   type DetectedCertification,
+  type DiffField,
   type ImportProposal,
   type ImportWarning,
   type RawProduct,
@@ -34,6 +35,11 @@ export interface Proposed {
   data: ImportProposal;
   detected: DetectedCertification[];
   warnings: ImportWarning[];
+  /**
+   * Campos que el archivo SÍ traía (Prompt 09). Un campo ausente no es un cambio: sin columna
+   * de plazo, o sin símbolo de moneda, no se pisa el dato vigente.
+   */
+  present: DiffField[];
 }
 
 const text = (v: string | null | undefined, max: number) => {
@@ -58,6 +64,7 @@ export function rawToProposal(
   extra: { imageUrl?: string | null } = {},
 ): Proposed {
   const warnings = new Set<ImportWarning>();
+  const present = new Set<DiffField>();
   const p = emptyProposal({ currency: ctx.currency });
 
   // Identificación.
@@ -77,6 +84,8 @@ export function rawToProposal(
   }
   if (category && !ctx.allowedCategories.has(category)) warnings.add('category_not_allowed');
   p.identification.officeCategory = category;
+  if (p.identification.name) present.add('name');
+  if (category) present.add('office_category');
 
   // Comercial.
   const price = parsePrice(raw.price);
@@ -85,12 +94,15 @@ export function rawToProposal(
     for (const w of price.warnings) warnings.add(w);
     const declared = text(raw.currency, 10)?.toUpperCase() ?? null;
     const currency = price.currency ?? (isCurrency(declared) ? declared : null);
+    present.add('base_price');
+    if (currency) present.add('currency');
     if (currency && currency !== ctx.currency) {
       p.commercial.currency = currency;
       warnings.add('currency_mismatch');
     }
   } else warnings.add('price_missing');
   p.commercial.leadTimeWeeks = parseLeadTimeWeeks(raw.leadTime);
+  if (p.commercial.leadTimeWeeks !== null) present.add('lead_time_weeks');
 
   // Técnico.
   const dims = parseDimensions(raw.dimensions);
@@ -123,11 +135,17 @@ export function rawToProposal(
     documentUrl: null,
   }));
   if (codes.includes('BAA') || codes.includes('TAA')) p.commercial.baaTaaCompliant = true;
+  // La lista cuenta como completa (y permite detectar certificaciones que desaparecen) solo si
+  // el archivo traía certificaciones y TODAS se reconocieron. Celda vacía = dato ausente.
+  const hadText = raw.certifications.some((c) => c.trim() !== '');
+  if (hadText && certs.detected.length > 0 && certs.detected.every((d) => d.code !== null)) {
+    present.add('certifications');
+  }
 
   // Visual: una URL https de imagen (Excel) se usa; de un PDF no se recorta nada → pendiente.
   const image = text(extra.imageUrl, 2048);
   if (image && HTTPS_IMAGE.test(image)) p.visual.mainImageUrl = image;
   else warnings.add('image_pending');
 
-  return { data: p, detected: certs.detected, warnings: [...warnings] };
+  return { data: p, detected: certs.detected, warnings: [...warnings], present: [...present] };
 }

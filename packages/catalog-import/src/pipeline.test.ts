@@ -12,9 +12,11 @@ import { markImportFailed, runCatalogImport, type ImportDeps } from './pipeline'
 import {
   buildSpecSheetPdf,
   buildXlsx,
+  catalogV2Sheets,
   corruptPdf,
   SAMPLE_PRICE_LIST,
   SAMPLE_SPEC_SHEET,
+  seedCatalogSheets,
 } from './testing/fixtures';
 
 let t: TestDb;
@@ -28,6 +30,8 @@ beforeAll(async () => {
   files.set('mem://price.xlsx', await buildXlsx(SAMPLE_PRICE_LIST));
   files.set('mem://sheet.pdf', await buildSpecSheetPdf(SAMPLE_SPEC_SHEET));
   files.set('mem://corrupt.pdf', corruptPdf());
+  files.set('mem://seed.xlsx', await buildXlsx(seedCatalogSheets()));
+  files.set('mem://v2.xlsx', await buildXlsx(catalogV2Sheets()));
 });
 afterAll(async () => {
   await t.close();
@@ -41,10 +45,14 @@ const deps = (extractor: ExtractionBackend = createHeuristicExtraction()): Impor
   now: () => new Date(),
 });
 
-async function newVersion(url: string, kind: 'xlsx' | 'pdf' | 'csv') {
+async function newVersion(
+  url: string,
+  kind: 'xlsx' | 'pdf' | 'csv',
+  scope: 'full' | 'partial' = 'partial',
+) {
   const [v] = await t.db
     .insert(schema.catalogVersions)
-    .values({ tenantId: T, sourceFileUrl: url, fileKind: kind, fileName: url.slice(6) })
+    .values({ tenantId: T, sourceFileUrl: url, fileKind: kind, fileName: url.slice(6), scope })
     .returning();
   if (!v) throw new Error('no version');
   return { tenantId: T, versionId: v.id };
@@ -87,7 +95,7 @@ describe('runCatalogImport', () => {
     expect(await itemsOf(job.versionId)).toHaveLength(10);
   });
 
-  it('PDF → propuestas con página y costo; SKU existente en el catálogo se avisa', async () => {
+  it('PDF → propuestas con página y costo; un SKU existente se compara (modificado)', async () => {
     const job = await newVersion('mem://sheet.pdf', 'pdf');
     expect(await runCatalogImport(deps(), job)).toBe('ready');
     const items = await itemsOf(job.versionId);
@@ -112,7 +120,13 @@ describe('runCatalogImport', () => {
     );
     const dup = await newVersion('mem://dup.xlsx', 'xlsx');
     await runCatalogImport(deps(), dup);
-    expect((await itemsOf(dup.versionId))[0]?.warnings).toContain('sku_exists');
+    const [dupItem] = await itemsOf(dup.versionId);
+    expect(dupItem?.warnings).not.toContain('sku_exists');
+    expect(dupItem).toMatchObject({ changeKind: 'modified', productId: SEED_IDS.product(1) });
+    expect((dupItem?.changes as { field: string }[]).map((c) => c.field)).toEqual([
+      'name',
+      'base_price',
+    ]);
   });
 
   it('PDF corrupto → failed/corrupt_file sin propuestas ni productos nuevos', async () => {
@@ -188,5 +202,91 @@ describe('dispatcher', () => {
     await d.dispatch({ tenantId: T, versionId: SEED_IDS.catalogVersion });
     expect(d.mode).toBe('queue');
     expect(added).toEqual([{ jobId: `import-${SEED_IDS.catalogVersion}` }]);
+  });
+});
+
+describe('diferencias contra el catálogo vigente (Prompt 09)', () => {
+  const kinds = async (versionId: string) => {
+    const counts: Record<string, number> = {};
+    for (const i of await itemsOf(versionId))
+      counts[i.changeKind] = (counts[i.changeKind] ?? 0) + 1;
+    return counts;
+  };
+  const productState = () =>
+    t.db
+      .select({
+        sku: schema.products.sku,
+        name: schema.products.name,
+        price: schema.products.basePrice,
+        status: schema.products.status,
+        updatedAt: schema.products.updatedAt,
+      })
+      .from(schema.products)
+      .orderBy(schema.products.sku);
+
+  it('el catálogo vigente subido completo → 0 cambios (8 sin cambios)', async () => {
+    const job = await newVersion('mem://seed.xlsx', 'xlsx', 'full');
+    expect(await runCatalogImport(deps(), job)).toBe('ready');
+    expect(await kinds(job.versionId)).toEqual({ unchanged: 8 });
+    expect((await versionOf(job.versionId))?.scope).toBe('full');
+  });
+
+  it('v2 completo → 1 nuevo, 3 modificados, 1 descontinuado, 4 sin cambios; nada se aplica', async () => {
+    const before = await productState();
+    const job = await newVersion('mem://v2.xlsx', 'xlsx', 'full');
+    await runCatalogImport(deps(), job);
+    expect(await kinds(job.versionId)).toEqual({
+      new: 1,
+      modified: 3,
+      discontinued: 1,
+      unchanged: 4,
+    });
+    const items = await itemsOf(job.versionId);
+    const bySku = (sku: string) =>
+      items.find((i) => (i.data as { identification: { sku: string } }).identification.sku === sku);
+    expect(bySku('NB-GS-300')?.anomalies).toEqual([
+      {
+        rule: 'price_jump',
+        severity: 'warning',
+        field: 'base_price',
+        detail: { before: '395.00', after: '3950.00', ratio: 10 },
+      },
+    ]);
+    expect(bySku('NB-TS-100')?.anomalies).toMatchObject([
+      {
+        rule: 'certification_removed',
+        severity: 'critical',
+        detail: { standard: 'ANSI_BIFMA_X5_1' },
+      },
+    ]);
+    expect(bySku('NB-EX-200')?.changes).toEqual([
+      { field: 'name', before: 'Summit Executive Chair', after: 'Summit Executive Chair II' },
+      { field: 'lead_time_weeks', before: 6, after: 8 },
+    ]);
+    const gone = bySku('NB-ST-700');
+    expect(gone).toMatchObject({
+      changeKind: 'discontinued',
+      sourceRef: { kind: 'absent' },
+      productId: SEED_IDS.product(7),
+    });
+    expect(gone?.anomalies).toMatchObject([
+      { rule: 'discontinue_in_open_quotes', detail: { quotes: 1 } },
+    ]);
+    expect(gone?.baseSnapshot).toMatchObject({ sku: 'NB-ST-700', status: 'active' });
+    // La importación solo propone: el catálogo queda idéntico.
+    expect(await productState()).toEqual(before);
+  });
+
+  it('parcial (o PDF) → nunca propone descontinuados', async () => {
+    const job = await newVersion('mem://v2.xlsx', 'xlsx', 'partial');
+    await runCatalogImport(deps(), job);
+    expect((await kinds(job.versionId)).discontinued).toBeUndefined();
+  });
+
+  it('archivo recortado por el límite de ítems → pasa a parcial, sin descontinuados', async () => {
+    const job = await newVersion('mem://v2.xlsx', 'xlsx', 'full');
+    await runCatalogImport({ ...deps(), limits: { maxItems: 3 } }, job);
+    expect((await versionOf(job.versionId))?.scope).toBe('partial');
+    expect((await kinds(job.versionId)).discontinued).toBeUndefined();
   });
 });

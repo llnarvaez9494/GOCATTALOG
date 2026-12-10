@@ -94,9 +94,13 @@ export class UploadError extends Error {
 }
 
 /** Sube un catálogo para importar (xlsx/csv/pdf). Devuelve la versión que se está procesando. */
-export async function uploadCatalogImport(file: File): Promise<{ versionId: string }> {
+export async function uploadCatalogImport(
+  file: File,
+  scope: 'full' | 'partial' = 'partial',
+): Promise<{ versionId: string }> {
   const body = new FormData();
   body.append('file', file);
+  body.append('scope', scope);
   const token = readToken();
   const res = await fetch('/api/uploads/catalog-import', {
     method: 'POST',

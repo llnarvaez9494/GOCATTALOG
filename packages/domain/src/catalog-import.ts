@@ -92,6 +92,13 @@ export const IMPORT_OUTCOMES = [
   'invalid',
   'foreign_url',
   'not_pending',
+  'updated',
+  'discontinued',
+  'unchanged',
+  /** El producto cambió desde la importación: se recalculó la diferencia, hay que revisarla. */
+  'stale',
+  /** Tiene cambios críticos y no se confirmaron (acknowledgeCritical). */
+  'needs_ack',
 ] as const;
 export type ImportOutcome = (typeof IMPORT_OUTCOMES)[number];
 
@@ -112,6 +119,8 @@ export const sourceRefSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('pdf'), page: z.number().int().min(1) }),
   z.object({ kind: z.literal('sheet'), sheet: z.string().max(100), row: z.number().int().min(1) }),
   z.object({ kind: z.literal('csv'), row: z.number().int().min(1) }),
+  /** Descontinuado: el SKU está en el catálogo pero no en el archivo nuevo. */
+  z.object({ kind: z.literal('absent') }),
 ]);
 export type SourceRef = z.infer<typeof sourceRefSchema>;
 

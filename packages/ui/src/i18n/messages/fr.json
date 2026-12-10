@@ -606,7 +606,8 @@
     "source": {
       "pdf": "Page {page}",
       "sheet": "{sheet}, ligne {row}",
-      "csv": "Ligne {row}"
+      "csv": "Ligne {row}",
+      "absent": "Absent du fichier"
     },
     "columns": {
       "source": "Origine",
@@ -643,7 +644,12 @@
       "incomplete": "Non importé : données obligatoires manquantes",
       "invalid": "Non importé : données invalides",
       "foreign_url": "Non importé : fichier d'un autre compte",
-      "not_pending": "Déjà traité"
+      "not_pending": "Déjà traité",
+      "updated": "Mis à jour",
+      "discontinued": "Abandonné",
+      "unchanged": "Aucun changement",
+      "stale": "Le produit a changé depuis l’import : vérifiez la différence mise à jour",
+      "needs_ack": "Changements critiques non confirmés"
     },
     "itemStatus": {
       "pending": "En attente",
@@ -680,6 +686,89 @@
       "failed": "L'importation a échoué",
       "saveError": "La modification n'a pas pu être enregistrée",
       "stale": "La ligne a changé dans un autre onglet ; elle a été rechargée."
+    },
+    "scope": {
+      "label": "Que contient le fichier ?",
+      "full": "Mon catalogue complet",
+      "fullHint": "Les produits actifs absents du fichier sont proposés comme abandonnés.",
+      "partial": "Seulement certains produits",
+      "partialHint": "Les produits abandonnés ne sont pas détectés.",
+      "badgeFull": "Catalogue complet",
+      "badgePartial": "Import partiel : les abandons ne sont pas détectés"
+    },
+    "anomaly": {
+      "price_jump": "Prix ×{ratio}",
+      "currency_changed": "La devise change",
+      "certification_removed": "{standard} disparaît",
+      "category_changed": "La catégorie change",
+      "reactivated": "Réactive un produit abandonné",
+      "discontinue_in_open_quotes": "Dans {quotes, plural, one {# devis ouvert} other {# devis ouverts}}",
+      "mass_discontinue": "{discontinued} produits actifs sur {active} seraient abandonnés : est-ce le bon fichier ?"
+    },
+    "severity": {
+      "warning": "À vérifier avec soin",
+      "critical": "Critique"
+    },
+    "diff": {
+      "summary": "{new, plural, one {# nouveau} other {# nouveaux}}, {modified, plural, one {# modifié} other {# modifiés}}, {discontinued, plural, one {# abandonné} other {# abandonnés}}",
+      "noChanges": "0 changement",
+      "noChangesHint": "Votre catalogue est à jour : les produits du fichier sont identiques aux produits actuels.",
+      "unchangedCount": "{count, plural, one {# inchangé} other {# inchangés}}",
+      "criticalCount": "{count, plural, one {# critique} other {# critiques}}",
+      "warningCount": "{count, plural, one {# à vérifier} other {# à vérifier}}",
+      "comparedNote": "Nom, catégorie, prix, devise, délai et certifications sont comparés. Rien n’est appliqué avant votre approbation.",
+      "tabs": {
+        "new": "Nouveaux",
+        "modified": "Modifiés",
+        "discontinued": "Abandonnés",
+        "unchanged": "Inchangés"
+      },
+      "before": "Avant",
+      "after": "Maintenant",
+      "change": "Changement",
+      "field": {
+        "name": "Nom",
+        "office_category": "Catégorie",
+        "base_price": "Prix",
+        "currency": "Devise",
+        "lead_time_weeks": "Délai",
+        "certifications": "Certifications",
+        "status": "Statut"
+      },
+      "weeks": "{count, plural, one {# semaine} other {# semaines}}",
+      "none": "—",
+      "productStatus": {
+        "active": "Actif",
+        "draft": "Brouillon",
+        "discontinued": "Abandonné"
+      },
+      "empty": "Aucun produit dans ce groupe.",
+      "stale": "Modifié depuis l’import",
+      "applied": "Appliqué",
+      "reverted": "Annulé",
+      "approveBatch": "Approuver tout le lot ({count})",
+      "approveSelected": "Approuver ({count})",
+      "confirmTitle": "{count, plural, one {Approuver # changement} other {Approuver # changements}}",
+      "confirmDescription": "Les changements sont appliqués au catalogue et enregistrés. Vous pourrez annuler la mise à jour.",
+      "criticalCheck": "{count, plural, one {J’ai vérifié le changement critique et je veux l’appliquer.} other {J’ai vérifié les # changements critiques et je veux les appliquer.}}",
+      "confirm": "Approuver et appliquer",
+      "cancel": "Annuler",
+      "rollback": "Annuler cette mise à jour",
+      "rollbackTitle": "Annuler cette mise à jour ?",
+      "rollbackDescription": "Les valeurs précédentes des produits modifiés et abandonnés sont restaurées, et les produits créés sont archivés. Ce qui a changé ensuite n’est pas touché.",
+      "rollbackConfirm": "Annuler la mise à jour",
+      "rolledBack": "Mise à jour annulée"
+    },
+    "rollbackSkip": {
+      "changed_since": "modifié ensuite",
+      "in_use": "déjà dans un devis",
+      "missing": "n’existe plus"
+    },
+    "toastDiff": {
+      "applied": "{created} créés · {updated} mis à jour · {discontinued} abandonnés",
+      "review": "{count, plural, one {# changement à vérifier} other {# changements à vérifier}} : voir le motif sur chaque ligne.",
+      "rolledBack": "{count, plural, one {# changement annulé} other {# changements annulés}}",
+      "rollbackSkipped": "{count, plural, one {# n’a pas pu être annulé} other {# n’ont pas pu être annulés}} : {reasons}"
     }
   }
 }

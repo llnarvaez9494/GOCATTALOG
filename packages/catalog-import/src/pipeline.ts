@@ -1,5 +1,5 @@
 import type { ExtractionBackend, Logger } from '@gocattalog/ai-provider';
-import { and, eq, inArray, isNull, schema, sql, type AppDatabase } from '@gocattalog/db';
+import { and, eq, isNull, schema, sql, type AppDatabase } from '@gocattalog/db';
 import {
   CURRENCY_CODES,
   IMPORT_LIMITS,
@@ -8,6 +8,15 @@ import {
   type ImportStage,
   type ImportWarning,
 } from '@gocattalog/domain';
+
+import {
+  diffProposal,
+  discontinuedCandidates,
+  discontinuedDiff,
+  isMassDiscontinue,
+  snapshotToProposal,
+} from './diff/compare';
+import { loadActiveSnapshots, loadSnapshotsBySku, openQuoteCounts } from './diff/load';
 
 import type { ExtractedItem } from './extracted';
 import { ImportFailure, isImportFailure } from './failure';
@@ -24,7 +33,7 @@ export interface ImportDeps {
   extractor: ExtractionBackend;
   logger: Logger;
   now(): Date;
-  limits?: Partial<Pick<typeof IMPORT_LIMITS, 'maxRows' | 'maxItems' | 'maxPdfPages'>>;
+  limits?: Partial<Record<'maxRows' | 'maxItems' | 'maxPdfPages', number>>;
 }
 
 export interface CatalogImportJob {
@@ -176,6 +185,9 @@ export async function runCatalogImport(
     await setProgress(deps, job, 'saving', 90);
 
     const maxItems = deps.limits?.maxItems ?? IMPORT_LIMITS.maxItems;
+    // Un archivo recortado no es el catálogo completo: no se detectan descontinuados.
+    const truncated = extracted.items.length > maxItems;
+    const scope = version.scope === 'full' && !truncated ? 'full' : 'partial';
     const proposals = extracted.items.slice(0, maxItems).map((item) => {
       const p = rawToProposal(
         item.raw,
@@ -191,34 +203,57 @@ export async function runCatalogImport(
       return { item, ...p, warnings };
     });
 
-    // SKU repetido en el archivo o ya existente en el catálogo del tenant.
+    // SKU repetido en el archivo.
     const seen = new Map<string, number>();
     for (const p of proposals) {
-      const sku = p.data.identification.sku;
-      if (sku) seen.set(sku.toLowerCase(), (seen.get(sku.toLowerCase()) ?? 0) + 1);
-    }
-    const skus = [
-      ...new Set(proposals.map((p) => p.data.identification.sku).filter((s): s is string => !!s)),
-    ];
-    const existing = new Set<string>();
-    for (let i = 0; i < skus.length; i += 500) {
-      const rows = await deps.db
-        .select({ sku: schema.products.sku })
-        .from(schema.products)
-        .where(
-          and(
-            eq(schema.products.tenantId, job.tenantId),
-            inArray(schema.products.sku, skus.slice(i, i + 500)),
-            isNull(schema.products.deletedAt),
-          ),
-        );
-      for (const r of rows) existing.add(r.sku.toLowerCase());
+      const sku = p.data.identification.sku?.toLowerCase();
+      if (sku) seen.set(sku, (seen.get(sku) ?? 0) + 1);
     }
     for (const p of proposals) {
       const sku = p.data.identification.sku?.toLowerCase();
-      if (!sku) continue;
-      if ((seen.get(sku) ?? 0) > 1) p.warnings.add('sku_duplicate_in_file');
-      if (existing.has(sku)) p.warnings.add('sku_exists');
+      if (sku && (seen.get(sku) ?? 0) > 1) p.warnings.add('sku_duplicate_in_file');
+    }
+
+    // Prompt 09: diferencia contra el catálogo vigente (por SKU). Solo lectura: nada se aplica.
+    const bases = await loadSnapshotsBySku(deps.db, job.tenantId, [...seen.keys()]);
+    const rows = proposals.map((p) => {
+      const sku = p.data.identification.sku?.toLowerCase();
+      const base = sku ? (bases.get(sku) ?? null) : null;
+      const diff = diffProposal({ proposal: p.data, present: new Set(p.present), base });
+      return {
+        sourceRef: p.item.sourceRef,
+        excerpt: p.item.excerpt,
+        data: p.data,
+        detected: p.detected,
+        warnings: [...p.warnings],
+        present: p.present,
+        base,
+        ...diff,
+      };
+    });
+    if (scope === 'full') {
+      const active = await loadActiveSnapshots(deps.db, job.tenantId);
+      const gone = discontinuedCandidates(active, new Set(seen.keys()));
+      const quotes = await openQuoteCounts(
+        deps.db,
+        job.tenantId,
+        gone.map((g) => g.id),
+      );
+      const mass = isMassDiscontinue(gone.length, active.length)
+        ? { discontinued: gone.length, active: active.length }
+        : null;
+      for (const base of gone) {
+        rows.push({
+          sourceRef: { kind: 'absent' },
+          excerpt: null,
+          data: snapshotToProposal(base),
+          detected: [],
+          warnings: [],
+          present: [],
+          base: base,
+          ...discontinuedDiff(base, { openQuotes: quotes.get(base.id) ?? 0, mass }),
+        });
+      }
     }
 
     const finished = deps.now();
@@ -226,17 +261,24 @@ export async function runCatalogImport(
       await tx
         .delete(items)
         .where(and(eq(items.tenantId, job.tenantId), eq(items.versionId, job.versionId)));
-      for (let i = 0; i < proposals.length; i += 200) {
+      for (let i = 0; i < rows.length; i += 200) {
         await tx.insert(items).values(
-          proposals.slice(i, i + 200).map((p, j) => ({
+          rows.slice(i, i + 200).map((r, j) => ({
             tenantId: job.tenantId,
             versionId: job.versionId,
             sort: i + j,
-            sourceRef: p.item.sourceRef,
-            sourceExcerpt: p.item.excerpt,
-            data: p.data,
-            detectedCertifications: p.detected,
-            warnings: [...p.warnings],
+            sourceRef: r.sourceRef,
+            sourceExcerpt: r.excerpt,
+            data: r.data,
+            detectedCertifications: r.detected,
+            warnings: r.warnings,
+            changeKind: r.kind,
+            productId: r.base?.id ?? null,
+            changes: r.changes,
+            anomalies: r.anomalies,
+            presentFields: r.present,
+            baseSnapshot: r.base,
+            baseProductUpdatedAt: r.base ? new Date(r.base.updatedAt) : null,
           })),
         );
       }
@@ -246,6 +288,7 @@ export async function runCatalogImport(
           status: 'ready',
           stage: 'done',
           progress: 100,
+          scope,
           itemCount: proposals.length,
           extractor: kind === 'pdf' ? deps.extractor.name : `tabular:${kind}`,
           extractionCostUsd: extracted.costUsd.toFixed(4),
@@ -259,6 +302,7 @@ export async function runCatalogImport(
       versionId: job.versionId,
       items: proposals.length,
       kind,
+      scope,
     });
     return 'ready';
   } catch (error) {

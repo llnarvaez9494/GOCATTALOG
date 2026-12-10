@@ -21,6 +21,7 @@ import { createdAt, currency, id, isCurrency, tenantId, timestamptz } from './_s
 import {
   assetStatus,
   catalogChangeStatus,
+  catalogChangeKind,
   catalogImportItemStatus,
   catalogVersionStatus,
   certificationStatus,
@@ -324,6 +325,10 @@ export const catalogVersions = pgTable(
     attempts: smallint('attempts').notNull().default(0),
     startedAt: timestamptz('started_at'),
     finishedAt: timestamptz('finished_at'),
+    /** Prompt 09: full = catálogo completo (detecta descontinuados), partial = solo algunos. */
+    scope: text('scope').notNull().default('partial'),
+    rolledBackAt: timestamptz('rolled_back_at'),
+    rolledBackBy: uuid('rolled_back_by'),
     createdAt: createdAt(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
     deletedAt: timestamptz('deleted_at'),
@@ -338,6 +343,11 @@ export const catalogVersions = pgTable(
       columns: [t.createdBy],
       foreignColumns: [users.id],
       name: 'catalog_versions_created_by_fk',
+    }).onDelete('set null'),
+    foreignKey({
+      columns: [t.rolledBackBy],
+      foreignColumns: [users.id],
+      name: 'catalog_versions_rolled_back_by_fk',
     }).onDelete('set null'),
     unique('catalog_versions_tenant_id_uq').on(t.tenantId, t.id),
     index('catalog_versions_tenant_created_idx').on(t.tenantId, t.createdAt),
@@ -364,6 +374,11 @@ export const catalogVersions = pgTable(
       sql`${t.status} = 'processing' or ${t.finishedAt} is not null`,
     ),
     check('catalog_versions_cost_ck', sql`${t.extractionCostUsd} >= 0`),
+    check('catalog_versions_scope_ck', sql`${t.scope} in ('full', 'partial')`),
+    check(
+      'catalog_versions_rolled_back_ck',
+      sql`${t.rolledBackAt} is null or ${t.status} = 'ready'`,
+    ),
   ],
 ).enableRLS();
 
@@ -394,6 +409,24 @@ export const catalogImportItems = pgTable(
     error: text('error'),
     decidedAt: timestamptz('decided_at'),
     decidedBy: uuid('decided_by'),
+    /** Prompt 09: diferencia contra el catálogo vigente (product_id = producto comparado). */
+    changeKind: catalogChangeKind('change_kind').notNull().default('new'),
+    /** FieldChange[]: {field, before, after} por campo que cambia. */
+    changes: jsonb('changes').notNull().default([]),
+    /** Anomaly[]: {rule, severity, field, detail}. */
+    anomalies: jsonb('anomalies').notNull().default([]),
+    /** Campos que el archivo sí traía (un campo ausente no es un cambio). */
+    presentFields: text('present_fields')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** ProductSnapshot del producto al comparar. */
+    baseSnapshot: jsonb('base_snapshot'),
+    baseProductUpdatedAt: timestamptz('base_product_updated_at'),
+    /** updated_at que dejó la aprobación (deshacer solo si nadie lo tocó después). */
+    appliedProductUpdatedAt: timestamptz('applied_product_updated_at'),
+    revertedAt: timestamptz('reverted_at'),
+    revertedBy: uuid('reverted_by'),
     createdAt: createdAt(),
     updatedAt: timestamptz('updated_at').notNull().defaultNow(),
   },
@@ -413,11 +446,34 @@ export const catalogImportItems = pgTable(
       foreignColumns: [users.id],
       name: 'catalog_import_items_decided_by_fk',
     }).onDelete('set null'),
+    foreignKey({
+      columns: [t.revertedBy],
+      foreignColumns: [users.id],
+      name: 'catalog_import_items_reverted_by_fk',
+    }).onDelete('set null'),
     unique('catalog_import_items_version_sort_uq').on(t.versionId, t.sort),
+    unique('catalog_import_items_tenant_id_uq').on(t.tenantId, t.id),
     index('catalog_import_items_tenant_version_idx').on(t.tenantId, t.versionId, t.status),
+    index('catalog_import_items_tenant_product_idx').on(t.tenantId, t.productId),
     check(
       'catalog_import_items_approved_ck',
-      sql`(${t.status} = 'approved') = (${t.productId} is not null)`,
+      sql`${t.status} <> 'approved' or (${t.productId} is not null and ${t.appliedProductUpdatedAt} is not null)`,
+    ),
+    check(
+      'catalog_import_items_kind_product_ck',
+      sql`${t.changeKind} = 'new' or ${t.productId} is not null`,
+    ),
+    check(
+      'catalog_import_items_new_product_ck',
+      sql`${t.changeKind} <> 'new' or ${t.status} = 'approved' or ${t.productId} is null`,
+    ),
+    check(
+      'catalog_import_items_base_ck',
+      sql`${t.changeKind} = 'new' or (${t.baseSnapshot} is not null and ${t.baseProductUpdatedAt} is not null)`,
+    ),
+    check(
+      'catalog_import_items_reverted_ck',
+      sql`${t.revertedAt} is null or ${t.status} = 'approved'`,
     ),
     check(
       'catalog_import_items_decided_ck',
@@ -438,6 +494,10 @@ export const catalogChanges = pgTable(
     oldValue: jsonb('old_value'),
     newValue: jsonb('new_value'),
     status: catalogChangeStatus('status').notNull().default('pending'),
+    /** Prompt 09: ítem de la bandeja que aplicó el cambio (historial para deshacer). */
+    itemId: uuid('item_id'),
+    revertedAt: timestamptz('reverted_at'),
+    revertedBy: uuid('reverted_by'),
     createdAt: createdAt(),
   },
   (t) => [
@@ -451,7 +511,19 @@ export const catalogChanges = pgTable(
       foreignColumns: [products.tenantId, products.id],
       name: 'catalog_changes_product_fk',
     }).onDelete('restrict'),
+    foreignKey({
+      columns: [t.tenantId, t.itemId],
+      foreignColumns: [catalogImportItems.tenantId, catalogImportItems.id],
+      name: 'catalog_changes_item_fk',
+    }).onDelete('restrict'),
+    foreignKey({
+      columns: [t.revertedBy],
+      foreignColumns: [users.id],
+      name: 'catalog_changes_reverted_by_fk',
+    }).onDelete('set null'),
     index('catalog_changes_tenant_version_idx').on(t.tenantId, t.versionId),
     index('catalog_changes_tenant_status_idx').on(t.tenantId, t.status),
+    index('catalog_changes_tenant_item_idx').on(t.tenantId, t.itemId),
+    check('catalog_changes_reverted_ck', sql`${t.revertedAt} is null or ${t.status} = 'applied'`),
   ],
 ).enableRLS();

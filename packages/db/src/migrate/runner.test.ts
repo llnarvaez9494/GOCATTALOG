@@ -24,6 +24,7 @@ describe('archivos de migración', () => {
       '0005_manufacturer_onboarding',
       '0006_catalog_admin',
       '0007_catalog_import',
+      '0008_catalog_diff',
     ]);
     for (const m of migrations) {
       expect(splitStatements(m.up).length).toBeGreaterThan(0);

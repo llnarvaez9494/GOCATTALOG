@@ -31,6 +31,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   useToast,
 } from '@gocattalog/ui';
 import { ArrowLeft, Check, FileSearch, X } from 'lucide-react';
@@ -44,6 +48,15 @@ import { ManufacturerGate } from '@/components/manufacturer-gate';
 import { api } from '@/lib/trpc';
 
 import type { CatalogOptions } from '../../_components/product-editor';
+import {
+  ApproveDialog,
+  ChangeSummary,
+  DiscontinuedTable,
+  ModifiedTable,
+  RollbackDialog,
+  UnchangedTable,
+  type DiffTab,
+} from '../_components/diff-views';
 import { ImportStatusBadge, ProgressBar } from '../_components/import-status';
 
 type Inbox = Awaited<ReturnType<typeof api.catalogImport.get.query>>;
@@ -65,6 +78,7 @@ function SourceLabel({ item }: { item: Item }) {
   const ref = item.sourceRef;
   if (ref.kind === 'pdf') return <>{t('pdf', { page: ref.page })}</>;
   if (ref.kind === 'sheet') return <>{t('sheet', { sheet: ref.sheet, row: ref.row })}</>;
+  if (ref.kind === 'absent') return <>{t('absent')}</>;
   return <>{t('csv', { row: ref.row })}</>;
 }
 
@@ -352,8 +366,11 @@ function ImportReview({ versionId }: { versionId: string }) {
   const [items, setItems] = useState<Item[]>([]);
   const [options, setOptions] = useState<CatalogOptions | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
+  const [summary, setSummary] = useState<Inbox['summary'] | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const [tab, setTab] = useState<DiffTab | null>(null);
+  const [confirmIds, setConfirmIds] = useState<string[] | null>(null);
   const previousStatus = useRef<Version['status'] | null>(null);
 
   const load = useCallback(() => {
@@ -362,7 +379,20 @@ function ImportReview({ versionId }: { versionId: string }) {
       .then(([inbox, opts]) => {
         setVersion(inbox.version);
         setItems(inbox.items);
+        setSummary(inbox.summary);
         setOptions(opts);
+        // Primera pestaña con cambios (o "sin cambios" si no hay ninguno).
+        setTab(
+          (current) =>
+            current ??
+            (inbox.summary.new > 0
+              ? 'new'
+              : inbox.summary.modified > 0
+                ? 'modified'
+                : inbox.summary.discontinued > 0
+                  ? 'discontinued'
+                  : 'unchanged'),
+        );
       })
       .catch(() => {
         setLoadFailed(true);
@@ -377,8 +407,9 @@ function ImportReview({ versionId }: { versionId: string }) {
       api.catalogImport.progress
         .query({ versionId })
         .then((v) => {
-          if (v.status === 'processing') setVersion(v);
-          else load();
+          if (v.status === 'processing') {
+            setVersion((prev) => (prev ? { ...prev, ...v } : prev));
+          } else load();
         })
         .catch(() => undefined);
     }, POLL_MS);
@@ -400,11 +431,19 @@ function ImportReview({ versionId }: { versionId: string }) {
     previousStatus.current = version.status;
   }, [version, t, toast]);
 
-  const pending = items.filter((i) => i.status === 'pending');
-  const counts = {
-    pending: pending.length,
-    approved: items.filter((i) => i.status === 'approved').length,
-    rejected: items.filter((i) => i.status === 'rejected').length,
+  /** Pendientes que se pueden aprobar ("sin cambios" no se aprueba: no hay nada que aplicar). */
+  const pending = items.filter((i) => i.status === 'pending' && i.changeKind !== 'unchanged');
+  const byKind = (k: DiffTab) => items.filter((i) => i.changeKind === k);
+  const fileItems = items.filter((i) => i.changeKind !== 'discontinued').length;
+  const selectMany = (ids: string[], on: boolean) => {
+    setSelected((current) => {
+      const next = new Set(current);
+      for (const id of ids) {
+        if (on) next.add(id);
+        else next.delete(id);
+      }
+      return next;
+    });
   };
 
   const save = async (item: Item, data: ImportProposal) => {
@@ -423,43 +462,86 @@ function ImportReview({ versionId }: { versionId: string }) {
     }
   };
 
-  const decide = async (kind: 'approve' | 'reject', ids: string[]) => {
+  const approve = async (ids: string[], acknowledgeCritical: boolean) => {
     if (ids.length === 0) return;
     setBusy(true);
     try {
-      let created = 0;
-      let notImported = 0;
+      const totals = { created: 0, updated: 0, discontinued: 0, review: 0 };
+      for (let i = 0; i < ids.length; i += BATCH) {
+        const res = await api.catalogImport.approve.mutate({
+          versionId,
+          itemIds: ids.slice(i, i + BATCH),
+          acknowledgeCritical,
+        });
+        totals.created += res.created;
+        totals.updated += res.updated;
+        totals.discontinued += res.discontinued;
+        totals.review += res.results.filter(
+          (r) =>
+            !['created', 'updated', 'discontinued', 'not_pending', 'unchanged'].includes(r.outcome),
+        ).length;
+      }
+      if (totals.created + totals.updated + totals.discontinued > 0) {
+        toast.toast({ title: t('toastDiff.applied', totals), variant: 'success' });
+      }
+      if (totals.review > 0) {
+        toast.toast({ title: t('toastDiff.review', { count: totals.review }), variant: 'warning' });
+      }
+      setSelected(new Set());
+      setConfirmIds(null);
+      load();
+    } catch (e) {
+      toast.toast({
+        title: errorCode(e) === 'IMPORT_ROLLED_BACK' ? t('diff.rolledBack') : tApp('loadError'),
+        variant: 'error',
+      });
+      load();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const reject = async (ids: string[]) => {
+    if (ids.length === 0) return;
+    setBusy(true);
+    try {
       let rejected = 0;
       for (let i = 0; i < ids.length; i += BATCH) {
-        const chunk = ids.slice(i, i + BATCH);
-        if (kind === 'approve') {
-          const res = await api.catalogImport.approve.mutate({ versionId, itemIds: chunk });
-          created += res.created;
-          notImported += res.results.filter(
-            (r) => r.outcome !== 'created' && r.outcome !== 'not_pending',
-          ).length;
-        } else {
-          rejected += (await api.catalogImport.reject.mutate({ versionId, itemIds: chunk }))
-            .rejected;
-        }
+        rejected += (
+          await api.catalogImport.reject.mutate({ versionId, itemIds: ids.slice(i, i + BATCH) })
+        ).rejected;
       }
-      if (kind === 'approve') {
-        if (created > 0) {
-          toast.toast({ title: t('toast.approved', { count: created }), variant: 'success' });
-        }
-        if (notImported > 0) {
-          toast.toast({
-            title: t('toast.notImported', { count: notImported }),
-            variant: 'warning',
-          });
-        }
-      } else {
-        toast.toast({ title: t('toast.rejected', { count: rejected }) });
-      }
+      toast.toast({ title: t('toast.rejected', { count: rejected }) });
       setSelected(new Set());
       load();
     } catch {
       toast.toast({ title: tApp('loadError'), variant: 'error' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const rollback = async () => {
+    setBusy(true);
+    try {
+      const res = await api.catalogImport.rollback.mutate({ versionId });
+      toast.toast({
+        title: t('toastDiff.rolledBack', { count: res.reverted }),
+        variant: 'success',
+      });
+      if (res.skipped.length > 0) {
+        const reasons = res.skipped
+          .map((s) => `${s.sku ?? '?'} (${t(`rollbackSkip.${s.reason}`)})`)
+          .join(', ');
+        toast.toast({
+          title: t('toastDiff.rollbackSkipped', { count: res.skipped.length, reasons }),
+          variant: 'warning',
+        });
+      }
+      load();
+    } catch {
+      toast.toast({ title: tApp('loadError'), variant: 'error' });
+      load();
     } finally {
       setBusy(false);
     }
@@ -526,20 +608,19 @@ function ImportReview({ versionId }: { versionId: string }) {
           <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4">
             <div className="grid gap-1">
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-xl font-semibold">{t('found', { count: items.length })}</h1>
+                <h1 className="text-xl font-semibold">{t('found', { count: fileItems })}</h1>
                 <ImportStatusBadge status={version.status} />
               </div>
-              <CardDescription>
-                {fileName} · {t('summary', counts)}
-              </CardDescription>
+              <CardDescription>{fileName}</CardDescription>
               <p className="text-xs text-muted-foreground">{t('reviewNotice')}</p>
             </div>
             <div className="flex flex-wrap gap-2">
+              {version.canRollback ? <RollbackDialog busy={busy} onConfirm={rollback} /> : null}
               <Button
                 variant="outline"
                 size="sm"
                 disabled={busy || selected.size === 0}
-                onClick={() => void decide('reject', [...selected])}
+                onClick={() => void reject([...selected])}
               >
                 <X aria-hidden="true" />
                 {t('actions.rejectSelected', { count: selected.size })}
@@ -547,87 +628,144 @@ function ImportReview({ versionId }: { versionId: string }) {
               <Button
                 variant="secondary"
                 size="sm"
-                disabled={busy || selected.size === 0}
-                onClick={() => void decide('approve', [...selected])}
+                disabled={busy || selected.size === 0 || !!version.rolledBackAt}
+                onClick={() => {
+                  setConfirmIds([...selected]);
+                }}
               >
                 <Check aria-hidden="true" />
-                {t('actions.approveSelected', { count: selected.size })}
+                {t('diff.approveSelected', { count: selected.size })}
               </Button>
               <Button
                 size="sm"
-                disabled={busy || pending.length === 0}
-                onClick={() =>
-                  void decide(
-                    'approve',
-                    pending.map((i) => i.id),
-                  )
-                }
+                disabled={busy || pending.length === 0 || !!version.rolledBackAt}
+                onClick={() => {
+                  setConfirmIds(pending.map((i) => i.id));
+                }}
               >
                 <Check aria-hidden="true" />
-                {t('actions.approveAll')}
+                {t('diff.approveBatch', { count: pending.length })}
               </Button>
             </div>
           </CardHeader>
-          <CardContent>
-            {items.length === 0 ? (
-              <EmptyState title={t('found', { count: 0 })} />
-            ) : (
-              <div className="max-w-full overflow-x-auto">
-                <Table className="min-w-[80rem]">
-                  <TableCaption className="sr-only">
-                    {t('found', { count: items.length })}
-                  </TableCaption>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-10">
-                        <input
-                          type="checkbox"
-                          aria-label={t('actions.selectAll')}
-                          checked={pending.length > 0 && pending.every((i) => selected.has(i.id))}
-                          disabled={pending.length === 0}
-                          onChange={(e) => {
-                            setSelected(
-                              e.target.checked ? new Set(pending.map((i) => i.id)) : new Set(),
-                            );
-                          }}
-                        />
-                      </TableHead>
-                      <TableHead>{t('columns.source')}</TableHead>
-                      <TableHead>{t('columns.sku')}</TableHead>
-                      <TableHead>{t('columns.name')}</TableHead>
-                      <TableHead>{t('columns.category')}</TableHead>
-                      <TableHead>{t('columns.price')}</TableHead>
-                      <TableHead>{t('columns.certifications')}</TableHead>
-                      <TableHead>{t('columns.warnings')}</TableHead>
-                      <TableHead>{t('columns.status')}</TableHead>
-                      <TableHead>
-                        <span className="sr-only">{t('actions.details')}</span>
-                      </TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {items.map((item) => (
-                      <ProposalRow
-                        key={item.id}
-                        item={item}
-                        options={options}
-                        selected={selected.has(item.id)}
-                        onSelect={(on) => {
-                          setSelected((s) => {
-                            const next = new Set(s);
-                            if (on) next.add(item.id);
-                            else next.delete(item.id);
-                            return next;
-                          });
-                        }}
-                        onSave={(data) => save(item, data)}
-                      />
+          <CardContent className="grid gap-6">
+            {summary && tab ? (
+              <>
+                <ChangeSummary
+                  summary={summary}
+                  scope={version.scope}
+                  active={tab}
+                  onSelect={setTab}
+                />
+                <Tabs
+                  value={tab}
+                  onValueChange={(v) => {
+                    setTab(v as DiffTab);
+                  }}
+                >
+                  <TabsList>
+                    {(['new', 'modified', 'discontinued', 'unchanged'] as const).map((k) => (
+                      <TabsTrigger key={k} value={k}>
+                        {t(`diff.tabs.${k}`)} ({byKind(k).length})
+                      </TabsTrigger>
                     ))}
-                  </TableBody>
-                </Table>
-              </div>
-            )}
+                  </TabsList>
+                  <TabsContent value="new">
+                    {byKind('new').length === 0 ? (
+                      <EmptyState title={t('diff.empty')} />
+                    ) : (
+                      <div className="max-w-full overflow-x-auto">
+                        <Table className="min-w-[80rem]">
+                          <TableCaption className="sr-only">{t('diff.tabs.new')}</TableCaption>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead className="w-10">
+                                <input
+                                  type="checkbox"
+                                  aria-label={t('actions.selectAll')}
+                                  checked={
+                                    byKind('new').some((i) => i.status === 'pending') &&
+                                    byKind('new')
+                                      .filter((i) => i.status === 'pending')
+                                      .every((i) => selected.has(i.id))
+                                  }
+                                  onChange={(e) => {
+                                    selectMany(
+                                      byKind('new')
+                                        .filter((i) => i.status === 'pending')
+                                        .map((i) => i.id),
+                                      e.target.checked,
+                                    );
+                                  }}
+                                />
+                              </TableHead>
+                              <TableHead>{t('columns.source')}</TableHead>
+                              <TableHead>{t('columns.sku')}</TableHead>
+                              <TableHead>{t('columns.name')}</TableHead>
+                              <TableHead>{t('columns.category')}</TableHead>
+                              <TableHead>{t('columns.price')}</TableHead>
+                              <TableHead>{t('columns.certifications')}</TableHead>
+                              <TableHead>{t('columns.warnings')}</TableHead>
+                              <TableHead>{t('columns.status')}</TableHead>
+                              <TableHead>
+                                <span className="sr-only">{t('actions.details')}</span>
+                              </TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {byKind('new').map((item) => (
+                              <ProposalRow
+                                key={item.id}
+                                item={item}
+                                options={options}
+                                selected={selected.has(item.id)}
+                                onSelect={(on) => {
+                                  selectMany([item.id], on);
+                                }}
+                                onSave={(data) => save(item, data)}
+                              />
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
+                    )}
+                  </TabsContent>
+                  <TabsContent value="modified">
+                    <ModifiedTable
+                      items={byKind('modified')}
+                      selected={selected}
+                      onSelect={(id, on) => {
+                        selectMany([id], on);
+                      }}
+                      onSelectAll={selectMany}
+                    />
+                  </TabsContent>
+                  <TabsContent value="discontinued">
+                    <DiscontinuedTable
+                      items={byKind('discontinued')}
+                      selected={selected}
+                      onSelect={(id, on) => {
+                        selectMany([id], on);
+                      }}
+                      onSelectAll={selectMany}
+                    />
+                  </TabsContent>
+                  <TabsContent value="unchanged">
+                    <UnchangedTable items={byKind('unchanged')} />
+                  </TabsContent>
+                </Tabs>
+              </>
+            ) : null}
           </CardContent>
+          <ApproveDialog
+            items={items.filter((i) => confirmIds?.includes(i.id))}
+            open={confirmIds !== null}
+            busy={busy}
+            onOpenChange={(o) => {
+              if (!o) setConfirmIds(null);
+            }}
+            onConfirm={(ack) => void approve(confirmIds ?? [], ack)}
+          />
         </Card>
       )}
     </div>
