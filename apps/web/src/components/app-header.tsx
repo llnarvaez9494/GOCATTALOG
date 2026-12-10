@@ -16,6 +16,7 @@ export function AppHeader() {
   const t = useTranslations('auth');
   const router = useRouter();
   const links = useTranslations('links');
+  const finder = useTranslations('finder');
   const { signOut, me } = useSession();
   const role = me?.user.role;
   const [unread, setUnread] = useState(0);
@@ -34,9 +35,14 @@ export function AppHeader() {
         <BrandLogo />
         <div className="flex items-center gap-3">
           {role === 'designer' ? (
-            <Link href="/links" className={navLink}>
-              {links('nav.myLinks')}
-            </Link>
+            <>
+              <Link href="/finder" className={navLink}>
+                {finder('nav')}
+              </Link>
+              <Link href="/links" className={navLink}>
+                {links('nav.myLinks')}
+              </Link>
+            </>
           ) : null}
           {role === 'manufacturer' || role === 'dealer' ? (
             <Link href="/designers" className={navLink}>

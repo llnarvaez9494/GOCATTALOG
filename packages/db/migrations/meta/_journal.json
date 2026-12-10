@@ -71,6 +71,13 @@
       "when": 1796863615403,
       "tag": "0009_designer_links",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796914589885,
+      "tag": "0010_finder_space_photos",
+      "breakpoints": true
     }
   ]
 }

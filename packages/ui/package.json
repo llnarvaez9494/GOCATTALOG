@@ -6,6 +6,8 @@
   "description": "Design system: tokens, TenantThemeProvider (branding por tenant en runtime), componentes base e i18n",
   "exports": {
     ".": "./src/index.ts",
+    "./upload": "./src/upload/index.ts",
+    "./i18n-config": "./src/i18n/config.ts",
     "./tokens.css": "./src/styles/tokens.css"
   },
   "scripts": {

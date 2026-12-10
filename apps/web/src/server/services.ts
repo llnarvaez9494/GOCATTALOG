@@ -6,6 +6,7 @@ import { getDemoServices, isDemoMode } from './demo';
 import { createSupabaseAuthProvider } from './auth/supabase-provider';
 import { getServerEnv } from './env';
 import { createResendMailer } from './notify';
+import { createSupabaseSpacePhotoStorage } from './space-photos-storage';
 import type { Services } from './trpc';
 
 const globalForServices = globalThis as unknown as { gocattalogServices?: Services };
@@ -45,6 +46,10 @@ export function getServices(): Services {
       url: env.SUPABASE_URL,
       serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
       bucket: EVIDENCE_BUCKET,
+    }),
+    spacePhotos: createSupabaseSpacePhotoStorage({
+      url: env.SUPABASE_URL,
+      serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
     }),
     // Sin RESEND_API_KEY los correos quedan en email_outbox (pendientes), no se pierden.
     mailer:

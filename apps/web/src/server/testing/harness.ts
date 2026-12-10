@@ -5,6 +5,7 @@ import { TRPCError } from '@trpc/server';
 import { expect } from 'vitest';
 
 import { createMemoryAssetStorage, MEMORY_EVIDENCE_PREFIX } from '../assets';
+import { createMemorySpacePhotoStorage } from '../space-photos-storage';
 import { createMemoryMailer, type OutgoingEmail } from '../notify';
 import { createImportDispatcherFor, MEMORY_IMPORT_PREFIX } from '../catalog-import/setup';
 import { FakeAuthProvider } from '../auth/fake-provider';
@@ -89,6 +90,10 @@ export async function createHarness(): Promise<Harness> {
       quiet: true,
     }),
     evidenceFiles: createMemoryAssetStorage(MEMORY_EVIDENCE_PREFIX),
+    spacePhotos: createMemorySpacePhotoStorage({
+      secret: TEST_HASH_SECRET,
+      now: () => clock.now,
+    }),
     mailer,
     appUrl: 'https://app.gocattalog.test',
   };

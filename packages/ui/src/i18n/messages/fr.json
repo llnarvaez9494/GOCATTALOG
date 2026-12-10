@@ -998,5 +998,53 @@
       "rejected": "{tenant} a refusé votre demande. Consultez le motif.",
       "definitively_rejected": "{tenant} a refusé votre demande définitivement."
     }
+  },
+  "finder": {
+    "nav": "Finder",
+    "title": "Nouveau projet Finder",
+    "subtitle": "Commencez par une photo de l'espace. Ensuite, nous détecterons le mobilier (étape suivante).",
+    "tip": "Importez une photo de votre espace de bureau : open space, salle de réunion ou bureau privé",
+    "hint": "JPG, PNG ou HEIC. Nous la compressons automatiquement avant l'envoi (maximum {maxMb} Mo).",
+    "dropzoneLabel": "Zone d'import de la photo de l'espace",
+    "dropHere": "Déposez la photo ici",
+    "uploadPhoto": "Importer une photo",
+    "takePhoto": "Prendre une photo",
+    "progressLabel": "Progression de l'envoi",
+    "projectName": "Nom du projet",
+    "projectNameHint": "Facultatif : nommez-le maintenant ou après l'envoi de la photo.",
+    "projectNamePlaceholder": "Ex. : Bureaux Monterrey — 3e étage",
+    "untitled": "Projet sans nom",
+    "saveName": "Enregistrer le nom",
+    "nameSaved": "Nom enregistré",
+    "nameError": "Impossible d'enregistrer le nom. Réessayez.",
+    "state": {
+      "compressing": "Optimisation de la photo…",
+      "requesting": "Préparation de l'envoi…",
+      "uploading": "Envoi… {percent} %",
+      "confirming": "Vérification de la photo…",
+      "success": "Photo prête",
+      "successSize": "Photo prête · {width} × {height} px · {sizeMb} Mo"
+    },
+    "previewAlt": "Aperçu de la photo de l'espace de bureau",
+    "retry": "Réessayer",
+    "chooseAnother": "Choisir une autre photo",
+    "replace": "Changer de photo",
+    "continue": "Continuer vers la détection",
+    "continueSoon": "La détection du mobilier arrive à l'étape suivante.",
+    "loadError": "Impossible de charger cette photo. Importez-en une nouvelle.",
+    "errors": {
+      "unsupported": "Ce fichier n'est pas une image. Importez une photo JPG, PNG ou HEIC.",
+      "tooLarge": "La photo est trop lourde. Essayez-en une plus petite (après compression, {maxMb} Mo maximum).",
+      "empty": "Le fichier est vide. Choisissez une autre photo.",
+      "heicUnsupported": "Ce navigateur ne peut pas ouvrir les photos HEIC. Exportez-la en JPG ou importez-la depuis un iPhone ou Safari.",
+      "compressFailed": "Impossible d'optimiser cette photo. Essayez-en une autre.",
+      "network": "La connexion a été perdue pendant l'envoi. Vérifiez votre réseau et réessayez.",
+      "server": "Le serveur n'a pas pu enregistrer la photo. Réessayez dans un instant.",
+      "rateLimited": "Vous avez importé beaucoup de photos d'affilée. Patientez quelques minutes et réessayez.",
+      "expired": "Le lien d'envoi a expiré. Réessayez pour en obtenir un nouveau.",
+      "rejected": "Le fichier n'est pas une image valide. Choisissez une autre photo.",
+      "notAuthenticated": "Votre session a expiré. Reconnectez-vous.",
+      "permissionDenied": "Gocattalog a besoin de l'autorisation d'utiliser l'appareil photo ou vos photos. Activez-la dans les Réglages."
+    }
   }
 }
