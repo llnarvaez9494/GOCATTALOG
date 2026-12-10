@@ -196,6 +196,9 @@ usan `createAI({ db }).forScope({ tenantId, designerId })`, que expone la interf
 - **Proveedores reales = solo variables de entorno:** detección `ultralytics` (VLM zero-shot,
   `ULTRALYTICS_API_KEY`) o `grounding-dino` (Roboflow Inference, `GROUNDING_DINO_URL` + key);
   edición `flux` (FLUX 3.1 de BFL con máscara: solo cambian los píxeles blancos, `BFL_API_KEY`).
+- **Finder Match (embeddings):** `AI_EMBED_PROVIDER` = `stub` (por defecto, sin significado
+  visual) o `jina` (Jina CLIP v2, 1024 dims, `JINA_API_KEY`). Los vectores del catálogo viven en
+  `product_embeddings` (`indexCatalogEmbeddings`); al cambiar de modelo hay que re-indexar.
   Si falta la key, cae al stub con un aviso `ai.provider.fallback_to_stub` en el log.
 - **Cola:** BullMQ + Redis (`REDIS_URL`), reintentos con backoff exponencial y dead-letter queue
   `ai-operations-dlq` (job original + motivo). Worker: `pnpm --filter @gocattalog/ai-provider

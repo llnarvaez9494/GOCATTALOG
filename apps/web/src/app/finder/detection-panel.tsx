@@ -16,6 +16,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { api, trpcErrorOf } from '@/lib/trpc';
 
+import { MatchPanel } from './match-panel';
+
 type Phase = 'analyzing' | 'ready' | 'error';
 type PanelError = 'timeout' | 'unavailable' | 'provider' | 'rateLimited' | 'network';
 
@@ -156,6 +158,7 @@ export function DetectionPanel({ photo, initial, onChooseAnother }: DetectionPan
       });
   };
 
+  const selected = objects.find((o) => o.id === selectedId) ?? null;
   const analyzing = phase === 'analyzing';
   const empty = phase === 'ready' && objects.length === 0;
 
@@ -351,11 +354,25 @@ export function DetectionPanel({ photo, initial, onChooseAnother }: DetectionPan
               {t('saveError')}
             </p>
           ) : null}
-          {phase === 'ready' ? (
+          {phase === 'ready' && objects.length > 0 && !selected ? (
             <p className="text-xs text-muted-foreground">{t('nextSoon')}</p>
           ) : null}
         </div>
       </div>
+
+      {phase === 'ready' && selected ? (
+        // key: cambiar de objeto reinicia la búsqueda (recorte, vector y filtros nuevos).
+        <MatchPanel
+          key={selected.id}
+          photoId={photo.id}
+          photoUrl={photo.viewUrl}
+          object={selected}
+          objectName={nameOf(selected)}
+          onClose={() => {
+            setSelectedId(null);
+          }}
+        />
+      ) : null}
     </section>
   );
 }

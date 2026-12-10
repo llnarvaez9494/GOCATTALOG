@@ -14,7 +14,9 @@ export type {
   DetectedObject,
   DetectionBackend,
   EditBackend,
+  EmbeddingBackend,
   ExtractionBackend,
+  ImageEmbeddingInput,
   ExtractionInput,
   Metered,
   PdfPageText,
@@ -28,6 +30,8 @@ export {
   DETECT_PROVIDERS,
   EDIT_PROVIDERS,
   EXTRACT_PROVIDERS,
+  EMBED_PROVIDERS,
+  type EmbedProviderName,
   type AIEnv,
   type ExtractProviderName,
   type DetectProviderName,
@@ -61,12 +65,15 @@ export {
 } from './storage';
 export {
   createStorage,
+  resolveEmbedding,
   resolveExtraction,
   resolveProviders,
+  type ResolvedEmbedding,
   type ResolvedExtraction,
   type ResolvedProviders,
 } from './select';
 export { createHeuristicExtraction, extractHeuristically } from './providers/extract-stub';
+export { createJinaEmbedding, createStubEmbedding } from './providers/embed';
 export { createAnthropicExtraction, EXTRACTION_OUTPUT_SCHEMA } from './providers/anthropic-extract';
 export {
   createJobProducer,

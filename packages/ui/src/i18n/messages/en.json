@@ -1067,7 +1067,7 @@
       "retry": "Retry",
       "chooseAnother": "Choose another photo",
       "saveError": "Couldn’t save the point. Try again.",
-      "nextSoon": "Catalog search comes in the next step.",
+      "nextSoon": "Pick a point to see similar products from the catalog.",
       "errors": {
         "timeout": "The analysis took too long. Try again in a moment.",
         "unavailable": "The detection service is unavailable right now. Try again later.",
@@ -1124,6 +1124,49 @@
         "lounge": "Lounge",
         "acoustic": "Acoustics",
         "accessory": "Accessory"
+      }
+    },
+    "match": {
+      "title": "Products similar to: {label}",
+      "searching": "Searching for similar products…",
+      "summary": "{total, plural, =0 {No products match} one {# product matches · showing {shown}} other {# products match · showing {shown}}}",
+      "close": "Close results",
+      "resultsLabel": "Results sorted by relevance",
+      "similarity": "{value}% similar",
+      "sku": "SKU {sku}",
+      "priceFrom": "From",
+      "priceFromBand": "From (approx.)",
+      "quickshipDays": "Quick-ship in {days, plural, one {# day} other {# days}}",
+      "leadTime": "Lead time: {min}–{max} weeks",
+      "retry": "Retry",
+      "empty": {
+        "title": "We couldn't find any matches",
+        "suggestFilters": "Try the manual filters or choose another object in the photo.",
+        "withFilters": "No product meets these filters. Remove one to widen the search."
+      },
+      "errors": {
+        "crop": "We couldn't crop the object from the photo. Please try again.",
+        "noCategory": "This object isn't office furniture from the catalog. Add a manual point with its category or choose another object.",
+        "embed": "Visual search didn't respond. Please try again.",
+        "rateLimited": "Too many searches in a row. Wait a few minutes.",
+        "network": "No connection to the server. Check your network and retry."
+      },
+      "filters": {
+        "label": "Search filters",
+        "title": "Filters",
+        "clear": "Clear filters",
+        "application": "Application",
+        "features": "Features",
+        "adjustableHeight": "Adjustable height",
+        "baaTaa": "BAA/TAA compliant",
+        "quickship": "Quick-ship",
+        "com": "Accepts COM (customer fabric)",
+        "certifications": "Certifications",
+        "price": "Starting price",
+        "priceMin": "Min",
+        "priceMax": "Max",
+        "maxLeadTime": "Max lead time",
+        "weeks": "Weeks"
       }
     }
   },

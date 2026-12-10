@@ -1,4 +1,4 @@
-import { createAI, readAIEnv } from '@gocattalog/ai-provider';
+import { createAI, createJsonLogger, readAIEnv, resolveEmbedding } from '@gocattalog/ai-provider';
 import { createDb } from '@gocattalog/db';
 
 import { createSupabaseAssetStorage, EVIDENCE_BUCKET } from './assets';
@@ -55,6 +55,8 @@ export function getServices(): Services {
     }),
     // Toda llamada a la IA pasa por ai-provider (cola si hay REDIS_URL) y registra su costo.
     finderDetector: createFinderDetector(createAI({ db }), readAIEnv().AI_DETECT_PROVIDER),
+    // Sin JINA_API_KEY: stub (vectores deterministas sin significado visual), con aviso en el log.
+    finderEmbedder: resolveEmbedding(readAIEnv(), { logger: createJsonLogger() }).backend,
     // Sin RESEND_API_KEY los correos quedan en email_outbox (pendientes), no se pierden.
     mailer:
       env.RESEND_API_KEY && env.EMAIL_FROM

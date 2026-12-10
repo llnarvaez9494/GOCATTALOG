@@ -1,12 +1,20 @@
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-import { createAI, createMemoryStorage, readAIEnv } from '@gocattalog/ai-provider';
+import {
+  createAI,
+  createMemoryStorage,
+  readAIEnv,
+  resolveEmbedding,
+  silentLogger,
+} from '@gocattalog/ai-provider';
 import { schema, type AppDatabase } from '@gocattalog/db';
 import { SEED_IDS } from '@gocattalog/db/testing';
 
 import { createMemoryAssetStorage, MEMORY_EVIDENCE_PREFIX } from './assets';
 import { createFinderDetector } from './finder-detection';
+import { indexCatalogEmbeddings } from './finder-match';
+import { seedFinderMatchDemo } from './finder-match-demo';
 import { createMemorySpacePhotoStorage } from './space-photos-storage';
 import { createMemoryMailer } from './notify';
 import { createImportDispatcherFor, MEMORY_IMPORT_PREFIX } from './catalog-import/setup';
@@ -119,6 +127,10 @@ async function createDemoServices(): Promise<Services> {
     emailDomain: 'demo.gocattalog.test',
   });
   await seedDemoDesigners(t.db);
+  // Finder Match: segundo fabricante con sillas operativas + embeddings de todo el catálogo.
+  const embedder = resolveEmbedding(readAIEnv(process.env), { logger: silentLogger }).backend;
+  await seedFinderMatchDemo(t.db);
+  await indexCatalogEmbeddings(t.db, embedder);
   const auth = new FakeAuthProvider();
   for (const email of DEMO_ACCOUNTS) auth.addAccount(email, DEMO_PASSWORD, true);
   const importFiles = createMemoryAssetStorage(MEMORY_IMPORT_PREFIX);
@@ -148,6 +160,7 @@ async function createDemoServices(): Promise<Services> {
       createAI({ db: t.db, env: aiEnv, storage: createMemoryStorage() }),
       readAIEnv(aiEnv).AI_DETECT_PROVIDER,
     ),
+    finderEmbedder: embedder,
     // La demo no envía correos: quedan registrados en memoria y en email_outbox.
     mailer: createMemoryMailer(),
   };

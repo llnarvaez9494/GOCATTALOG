@@ -1067,7 +1067,7 @@
       "retry": "Réessayer",
       "chooseAnother": "Choisir une autre photo",
       "saveError": "Impossible d’enregistrer le point. Réessayez.",
-      "nextSoon": "La recherche dans le catalogue arrive à l’étape suivante.",
+      "nextSoon": "Choisissez un point pour voir des produits similaires du catalogue.",
       "errors": {
         "timeout": "L’analyse a pris trop de temps. Réessayez dans un instant.",
         "unavailable": "Le service de détection est indisponible. Réessayez plus tard.",
@@ -1124,6 +1124,49 @@
         "lounge": "Lounge",
         "acoustic": "Acoustique",
         "accessory": "Accessoire"
+      }
+    },
+    "match": {
+      "title": "Produits similaires à : {label}",
+      "searching": "Recherche de produits similaires…",
+      "summary": "{total, plural, =0 {Aucun produit ne correspond} one {# produit correspond · {shown} affiché(s)} other {# produits correspondent · {shown} affichés}}",
+      "close": "Fermer les résultats",
+      "resultsLabel": "Résultats triés par pertinence",
+      "similarity": "{value} % similaire",
+      "sku": "Réf. {sku}",
+      "priceFrom": "À partir de",
+      "priceFromBand": "À partir de (env.)",
+      "quickshipDays": "Quick-ship en {days, plural, one {# jour} other {# jours}}",
+      "leadTime": "Délai : {min}–{max} semaines",
+      "retry": "Réessayer",
+      "empty": {
+        "title": "Nous n'avons trouvé aucune correspondance",
+        "suggestFilters": "Essayez les filtres manuels ou choisissez un autre objet de la photo.",
+        "withFilters": "Aucun produit ne respecte ces filtres. Retirez-en un pour élargir la recherche."
+      },
+      "errors": {
+        "crop": "Impossible de recadrer l'objet de la photo. Réessayez.",
+        "noCategory": "Cet objet n'est pas du mobilier de bureau du catalogue. Ajoutez un point manuel avec sa catégorie ou choisissez un autre objet.",
+        "embed": "La recherche visuelle n'a pas répondu. Réessayez.",
+        "rateLimited": "Trop de recherches à la suite. Patientez quelques minutes.",
+        "network": "Pas de connexion au serveur. Vérifiez votre réseau et réessayez."
+      },
+      "filters": {
+        "label": "Filtres de recherche",
+        "title": "Filtres",
+        "clear": "Effacer les filtres",
+        "application": "Application",
+        "features": "Caractéristiques",
+        "adjustableHeight": "Hauteur réglable",
+        "baaTaa": "Conforme BAA/TAA",
+        "quickship": "Quick-ship",
+        "com": "Accepte le COM (tissu client)",
+        "certifications": "Certifications",
+        "price": "Prix de départ",
+        "priceMin": "Min.",
+        "priceMax": "Max.",
+        "maxLeadTime": "Délai maximal",
+        "weeks": "Semaines"
       }
     }
   },

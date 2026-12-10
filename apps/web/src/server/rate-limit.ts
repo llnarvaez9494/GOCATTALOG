@@ -134,4 +134,6 @@ export const FINDER_RATE_LIMITS = {
   projectCreatePerUser: { name: 'finder:project:user', limit: 30, windowMs: 60 * MINUTE },
   /** Cada detección cuesta (proveedor real): 30 por hora y diseñador. */
   detectionPerUser: { name: 'finder:detect:user', limit: 30, windowMs: 60 * MINUTE },
+  /** Cada búsqueda nueva genera un embedding (re-filtrar no cuenta): 120 por hora. */
+  matchPerUser: { name: 'finder:match:user', limit: 120, windowMs: 60 * MINUTE },
 } as const satisfies Record<string, RateLimitRule>;

@@ -92,6 +92,17 @@ export interface EditBackend {
   ): Promise<Metered<string>>;
 }
 
+/** Imagen a convertir en embedding: una URL (catálogo) o bytes (recorte de la foto). */
+export type ImageEmbeddingInput =
+  { url: string } | { bytes: Uint8Array; mimeType: 'image/jpeg' | 'image/png' | 'image/webp' };
+
+/** Backend de embeddings de imagen (stub o Jina CLIP v2): vector de 1024 dimensiones. */
+export interface EmbeddingBackend {
+  readonly name: string;
+  readonly model: string;
+  embedImage(input: ImageEmbeddingInput): Promise<Metered<number[]>>;
+}
+
 /** Quién pide la operación: a quién se le imputa el costo en image_generations. */
 export interface AIScope {
   /**
