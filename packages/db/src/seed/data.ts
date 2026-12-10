@@ -205,8 +205,19 @@ const PRODUCTS: ProductSeed[] = [
       basePrice: '685.00',
       availability: 'in_stock',
       leadTimeWeeks: 2,
+      leadTimeMaxWeeks: 3,
       status: 'active',
       directPurchaseEnabled: true,
+      designerName: 'Studio Hale',
+      description:
+        'Silla operativa ergonómica con respaldo de malla elastomérica y soporte lumbar ajustable, pensada para jornadas completas en open plan.',
+      keyFeatures: [
+        'Mecanismo sincronizado con 4 posiciones de bloqueo',
+        'Soporte lumbar regulable en altura',
+        'Brazos 4D',
+        'Asiento con profundidad ajustable',
+      ],
+      priceValidUntil: '2027-03-31',
     },
     variants: [
       { frame: 'black', upholstery: 'mesh' },
@@ -246,7 +257,9 @@ const PRODUCTS: ProductSeed[] = [
       basePrice: '1450.00',
       availability: 'made_to_order',
       leadTimeWeeks: 6,
+      leadTimeMaxWeeks: 8,
       status: 'active',
+      // Sin diseñador, descripción ni vigencia de precio: la ficha los muestra como pendientes.
     },
     variants: [
       { upholstery: 'leather', color: 'espresso' },

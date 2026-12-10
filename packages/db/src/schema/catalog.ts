@@ -60,7 +60,16 @@ export const products = pgTable(
     enterpriseThreshold: integer('enterprise_threshold').notNull().default(10),
     availability: productAvailability('availability').notNull().default('made_to_order'),
     leadTimeWeeks: integer('lead_time_weeks'),
+    /** Extremo superior del rango de entrega ("6-8 semanas"); null = plazo único. */
+    leadTimeMaxWeeks: integer('lead_time_max_weeks'),
     availabilityUpdatedAt: timestamptz('availability_updated_at'),
+    /** Ficha del diseñador (Prompt 13). NULL = "pendiente / solicitar al fabricante". */
+    designerName: text('designer_name'),
+    description: text('description'),
+    /** Características clave: lista de textos cortos. */
+    keyFeatures: jsonb('key_features').$type<string[]>(),
+    /** Hasta cuándo vale el precio publicado. */
+    priceValidUntil: date('price_valid_until', { mode: 'string' }),
     madeToMeasure: boolean('made_to_measure').notNull().default(false),
     status: productStatus('status').notNull().default('draft'),
     directPurchaseEnabled: boolean('direct_purchase_enabled').notNull().default(false),
@@ -97,6 +106,14 @@ export const products = pgTable(
     check('products_currency_ck', isCurrency(t.currency)),
     check('products_enterprise_threshold_ck', sql`${t.enterpriseThreshold} > 0`),
     check('products_lead_time_ck', sql`${t.leadTimeWeeks} is null or ${t.leadTimeWeeks} >= 0`),
+    check(
+      'products_lead_time_max_ck',
+      sql`${t.leadTimeMaxWeeks} is null or (${t.leadTimeWeeks} is not null and ${t.leadTimeMaxWeeks} >= ${t.leadTimeWeeks})`,
+    ),
+    check(
+      'products_key_features_ck',
+      sql`${t.keyFeatures} is null or jsonb_typeof(${t.keyFeatures}) = 'array'`,
+    ),
   ],
 ).enableRLS();
 

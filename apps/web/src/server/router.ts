@@ -9,6 +9,7 @@ import { catalogAdminRouter } from './routers/catalog-admin';
 import { catalogImportRouter } from './routers/catalog-import';
 import { notificationsRouter } from './routers/notifications';
 import { onboardingRouter } from './routers/onboarding';
+import { productSheetRouter } from './routers/product-sheet';
 import { quotesRouter } from './routers/quotes';
 import { tenantRouter } from './routers/tenant';
 import { publicProcedure, router } from './trpc';
@@ -23,6 +24,7 @@ export const appRouter = router({
   designerLinks: designerLinksRouter,
   admin: adminRouter,
   catalog: catalogRouter,
+  productSheet: productSheetRouter,
   tenant: tenantRouter,
   onboarding: onboardingRouter,
   catalogAdmin: catalogAdminRouter,

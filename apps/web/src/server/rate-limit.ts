@@ -123,6 +123,12 @@ export const LINK_RATE_LIMITS = {
 } as const satisfies Record<string, RateLimitRule>;
 
 /** Finder (Prompt 11): fotos del espacio y proyectos del diseñador. */
+export const PRODUCT_SHEET_RATE_LIMITS = {
+  /** "Solicitar al fabricante": cada campo cuenta una vez; esto frena el abuso. */
+  fieldRequestPerUser: { name: 'sheet:request:user', limit: 60, windowMs: 60 * MINUTE },
+  addToQuotePerUser: { name: 'sheet:quote:user', limit: 120, windowMs: 60 * MINUTE },
+} as const satisfies Record<string, RateLimitRule>;
+
 export const FINDER_RATE_LIMITS = {
   photoUploadPerUser: { name: 'finder:photo:user', limit: 60, windowMs: 60 * MINUTE },
   projectCreatePerUser: { name: 'finder:project:user', limit: 30, windowMs: 60 * MINUTE },
