@@ -472,3 +472,64 @@ describe('importación de catálogo: versiones y bandeja de propuestas (0007)', 
     expect(cross).toBe('23503');
   });
 });
+
+describe('actualización de catálogo: diferencias y deshacer (0008)', () => {
+  const T = () => SEED_IDS.manufacturer;
+  const version = async () => {
+    const [row] = await q<{ id: string }>(
+      `INSERT INTO catalog_versions (tenant_id, source_file_url, file_kind)
+       VALUES ($1, 'https://files.example.com/x.xlsx', 'xlsx') RETURNING id`,
+      [T()],
+    );
+    return row?.id ?? '';
+  };
+  const item = (v: string, sort: number, kind: string, productId: string | null, base = false) =>
+    q(
+      `INSERT INTO catalog_import_items
+         (tenant_id, version_id, sort, source_ref, data, change_kind, product_id,
+          base_snapshot, base_product_updated_at)
+       VALUES ($1, $2, $3, '{"kind":"sheet","sheet":"A","row":2}', '{}', $4, $5,
+          ${base ? `'{}'::jsonb, now()` : 'null, null'})`,
+      [T(), v, sort, kind, productId],
+    );
+
+  it('una versión nace "partial" y el alcance solo admite full/partial', async () => {
+    const v = await version();
+    const [row] = await q<{ scope: string }>(`SELECT scope FROM catalog_versions WHERE id = $1`, [
+      v,
+    ]);
+    expect(row?.scope).toBe('partial');
+    expect(
+      await pgErrorCode(q(`UPDATE catalog_versions SET scope = 'all' WHERE id = $1`, [v])),
+    ).toBe('23514');
+  });
+
+  it('un modificado exige producto y foto; un nuevo pendiente no apunta a producto', async () => {
+    const v = await version();
+    const p = SEED_IDS.product(1);
+    expect(await pgErrorCode(item(v, 0, 'modified', null, true))).toBe('23514');
+    expect(await pgErrorCode(item(v, 1, 'modified', p, false))).toBe('23514');
+    expect(await pgErrorCode(item(v, 2, 'new', p, false))).toBe('23514');
+    await item(v, 3, 'modified', p, true);
+    await item(v, 4, 'new', null, false);
+  });
+
+  it('aprobado exige fecha de aplicación; "deshecho" exige aprobado', async () => {
+    const v = await version();
+    const p = SEED_IDS.product(1);
+    await item(v, 0, 'modified', p, true);
+    expect(
+      await pgErrorCode(
+        q(
+          `UPDATE catalog_import_items SET status = 'approved', decided_at = now() WHERE version_id = $1`,
+          [v],
+        ),
+      ),
+    ).toBe('23514');
+    expect(
+      await pgErrorCode(
+        q(`UPDATE catalog_import_items SET reverted_at = now() WHERE version_id = $1`, [v]),
+      ),
+    ).toBe('23514');
+  });
+});

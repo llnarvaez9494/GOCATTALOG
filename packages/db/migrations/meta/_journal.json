@@ -57,6 +57,13 @@
       "when": 1796854930461,
       "tag": "0007_catalog_import",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796860610841,
+      "tag": "0008_catalog_diff",
+      "breakpoints": true
     }
   ]
 }

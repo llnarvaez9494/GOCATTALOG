@@ -231,7 +231,8 @@ describe('bandeja de propuestas', () => {
       buildCsv([
         ['SKU', 'Name', 'Category', 'Price', 'Certifications'],
         ['NB-IMP-1', 'Imported Task Chair', 'Task chair', '$799', 'ANSI/BIFMA X5.1; LEVEL 2'],
-        ['NB-TS-100', 'Duplicate of seed', 'Task chair', '$10', ''],
+        // Repetido en el archivo: al aprobarse el primero, el segundo ya no es "nuevo".
+        ['NB-IMP-1', 'Imported Task Chair', 'Task chair', '$799', ''],
         ['NB-IMP-2', 'No price', 'Storage', '', ''],
         ['NB-IMP-3', 'Sofa', 'Lounge', '$1,000', ''],
       ]),
@@ -241,11 +242,14 @@ describe('bandeja de propuestas', () => {
     const res = await maker().catalogImport.approve({ versionId, itemIds: ids });
     expect(res.results.map((r) => r.outcome)).toEqual([
       'created',
-      'sku_exists',
+      'stale',
       'incomplete',
       'category_not_allowed',
     ]);
     expect(res.created).toBe(1);
+    const after0 = await maker().catalogImport.get({ versionId });
+    // El repetido se recalculó contra el producto recién creado (ahora existe ese SKU).
+    expect(after0.items[1]).toMatchObject({ changeKind: 'unchanged', error: 'stale' });
     const list = await maker().catalogAdmin.list({ query: 'NB-IMP-1' });
     expect(list.rows).toHaveLength(1);
     expect(list.rows[0]).toMatchObject({ sku: 'NB-IMP-1', status: 'draft', basePrice: 799 });
@@ -260,7 +264,7 @@ describe('bandeja de propuestas', () => {
     const after = await maker().catalogImport.get({ versionId });
     expect(after.items.map((i) => [i.status, i.error])).toEqual([
       ['approved', null],
-      ['pending', 'sku_exists'],
+      ['pending', 'stale'],
       ['pending', 'incomplete'],
       ['pending', 'category_not_allowed'],
     ]);

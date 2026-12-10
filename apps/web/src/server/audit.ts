@@ -18,6 +18,7 @@ export const AUDIT_ACTIONS = {
   CATALOG_IMPORT_APPROVED: 'catalog.import_approved',
   CATALOG_IMPORT_REJECTED: 'catalog.import_rejected',
   CATALOG_IMPORT_RETRIED: 'catalog.import_retried',
+  CATALOG_IMPORT_ROLLED_BACK: 'catalog.import_rolled_back',
   /** "Entrar como" de un admin de plataforma. El endpoint llega en el Prompt 25. */
   ADMIN_IMPERSONATE_START: 'admin.impersonate_start',
   ADMIN_IMPERSONATE_END: 'admin.impersonate_end',

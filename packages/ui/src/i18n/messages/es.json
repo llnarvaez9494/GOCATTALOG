@@ -606,7 +606,8 @@
     "source": {
       "pdf": "Página {page}",
       "sheet": "{sheet}, fila {row}",
-      "csv": "Fila {row}"
+      "csv": "Fila {row}",
+      "absent": "No está en el archivo"
     },
     "columns": {
       "source": "Origen",
@@ -643,7 +644,12 @@
       "incomplete": "No importado: faltan datos obligatorios",
       "invalid": "No importado: hay datos inválidos",
       "foreign_url": "No importado: archivo de otra cuenta",
-      "not_pending": "Ya decidido"
+      "not_pending": "Ya decidido",
+      "updated": "Actualizado",
+      "discontinued": "Descontinuado",
+      "unchanged": "Sin cambios",
+      "stale": "El producto cambió desde la importación: revisa la diferencia actualizada",
+      "needs_ack": "Tiene cambios críticos sin confirmar"
     },
     "itemStatus": {
       "pending": "Pendiente",
@@ -680,6 +686,89 @@
       "failed": "La importación falló",
       "saveError": "No se pudo guardar el cambio",
       "stale": "La fila cambió en otra pestaña; se recargó."
+    },
+    "scope": {
+      "label": "¿Qué contiene el archivo?",
+      "full": "Es mi catálogo completo",
+      "fullHint": "Los productos activos que no estén en el archivo se proponen como descontinuados.",
+      "partial": "Solo algunos productos",
+      "partialHint": "No se detectan descontinuados.",
+      "badgeFull": "Catálogo completo",
+      "badgePartial": "Carga parcial: no se detectan descontinuados"
+    },
+    "anomaly": {
+      "price_jump": "Precio ×{ratio}",
+      "currency_changed": "Cambia la moneda",
+      "certification_removed": "Desaparece {standard}",
+      "category_changed": "Cambia la categoría",
+      "reactivated": "Vuelve a un producto descontinuado",
+      "discontinue_in_open_quotes": "En {quotes, plural, one {# cotización abierta} other {# cotizaciones abiertas}}",
+      "mass_discontinue": "Se descontinuarían {discontinued} de {active} activos: ¿es el archivo correcto?"
+    },
+    "severity": {
+      "warning": "Revisar con cuidado",
+      "critical": "Crítico"
+    },
+    "diff": {
+      "summary": "{new, plural, one {# nuevo} other {# nuevos}}, {modified, plural, one {# modificado} other {# modificados}}, {discontinued, plural, one {# descontinuado} other {# descontinuados}}",
+      "noChanges": "0 cambios",
+      "noChangesHint": "Tu catálogo ya está al día: los productos del archivo son idénticos a los vigentes.",
+      "unchangedCount": "{count, plural, one {# sin cambios} other {# sin cambios}}",
+      "criticalCount": "{count, plural, one {# crítico} other {# críticos}}",
+      "warningCount": "{count, plural, one {# para revisar} other {# para revisar}}",
+      "comparedNote": "Se comparan nombre, categoría, precio, moneda, plazo de entrega y certificaciones. Nada se aplica hasta que lo apruebes.",
+      "tabs": {
+        "new": "Nuevos",
+        "modified": "Modificados",
+        "discontinued": "Descontinuados",
+        "unchanged": "Sin cambios"
+      },
+      "before": "Antes",
+      "after": "Ahora",
+      "change": "Cambio",
+      "field": {
+        "name": "Nombre",
+        "office_category": "Categoría",
+        "base_price": "Precio",
+        "currency": "Moneda",
+        "lead_time_weeks": "Plazo",
+        "certifications": "Certificaciones",
+        "status": "Estado"
+      },
+      "weeks": "{count, plural, one {# semana} other {# semanas}}",
+      "none": "—",
+      "productStatus": {
+        "active": "Activo",
+        "draft": "Borrador",
+        "discontinued": "Descontinuado"
+      },
+      "empty": "No hay productos en esta categoría.",
+      "stale": "Cambió desde la importación",
+      "applied": "Aplicado",
+      "reverted": "Deshecho",
+      "approveBatch": "Aprobar todo el lote ({count})",
+      "approveSelected": "Aprobar ({count})",
+      "confirmTitle": "{count, plural, one {Aprobar # cambio} other {Aprobar # cambios}}",
+      "confirmDescription": "Los cambios se aplican al catálogo y quedan registrados. Puedes deshacer la actualización después.",
+      "criticalCheck": "{count, plural, one {Revisé el cambio crítico y quiero aplicarlo.} other {Revisé los # cambios críticos y quiero aplicarlos.}}",
+      "confirm": "Aprobar y aplicar",
+      "cancel": "Cancelar",
+      "rollback": "Deshacer esta actualización",
+      "rollbackTitle": "¿Deshacer esta actualización?",
+      "rollbackDescription": "Se restauran los valores anteriores de los productos modificados y descontinuados, y los productos creados se archivan. Lo que alguien cambió después no se toca.",
+      "rollbackConfirm": "Deshacer",
+      "rolledBack": "Actualización deshecha"
+    },
+    "rollbackSkip": {
+      "changed_since": "cambió después",
+      "in_use": "ya está en una cotización",
+      "missing": "ya no existe"
+    },
+    "toastDiff": {
+      "applied": "{created} creados · {updated} actualizados · {discontinued} descontinuados",
+      "review": "{count, plural, one {# cambio requiere revisión} other {# cambios requieren revisión}}: mira el motivo en cada fila.",
+      "rolledBack": "{count, plural, one {# cambio deshecho} other {# cambios deshechos}}",
+      "rollbackSkipped": "{count, plural, one {# no se pudo deshacer} other {# no se pudieron deshacer}}: {reasons}"
     }
   }
 }

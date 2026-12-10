@@ -22,3 +22,27 @@ export {
   type ImportDeps,
 } from './pipeline';
 export { createImportDispatcher, importJobId, type ImportDispatcher } from './dispatcher';
+export {
+  cents,
+  money2,
+  sameName,
+  heldStandards,
+  isPriceJump,
+  detectAnomalies,
+  diffProposal,
+  discontinuedCandidates,
+  discontinuedDiff,
+  isMassDiscontinue,
+  snapshotToProposal,
+  summarize,
+  type ItemDiff,
+} from './diff/compare';
+export {
+  loadSnapshotsBySku,
+  loadActiveSnapshots,
+  loadSnapshot,
+  openQuoteCounts,
+  isQuoted,
+  recomputeItemDiff,
+  type RecomputedDiff,
+} from './diff/load';

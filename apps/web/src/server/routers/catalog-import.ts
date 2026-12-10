@@ -1,29 +1,32 @@
-import { markImportFailed } from '@gocattalog/catalog-import';
+import { markImportFailed, summarize } from '@gocattalog/catalog-import';
 import { and, asc, desc, eq, inArray, isNull, ne, schema, sql } from '@gocattalog/db';
 import {
+  importApproveInputSchema,
   importDecisionInputSchema,
   importItemUpdateInputSchema,
   importVersionIdInputSchema,
   isRetryableFailure,
   proposalToForm,
+  type Anomaly,
   type DetectedCertification,
+  type DiffField,
+  type FieldChange,
   type ImportOutcome,
   type ImportProposal,
   type ImportWarning,
+  type ProductSnapshot,
   type SourceRef,
 } from '@gocattalog/domain';
 import { TRPCError } from '@trpc/server';
 
 import { AUDIT_ACTIONS, recordAudit } from '../audit';
 import {
-  assertCategoryAllowed,
-  assertOwnedUrls,
-  assertSkuFree,
-  CATALOG_ERRORS,
-  type Db,
-} from '../catalog/guards';
-import { insertAggregate } from '../catalog/product-aggregate';
-import { isUniqueViolation } from '../errors';
+  approveItem,
+  refreshItemDiff,
+  ROLLED_BACK_ERROR,
+  rollbackVersion,
+} from '../catalog-import/apply';
+import { type Db } from '../catalog/guards';
 import { manufacturerProcedure, router } from '../trpc';
 
 const { catalogVersions: versions, catalogImportItems: items, products, tenants } = schema;
@@ -37,6 +40,9 @@ export const IMPORT_ERRORS = {
   STALE_ITEM: 'IMPORT_ITEM_STALE',
   NOT_RETRYABLE: 'IMPORT_NOT_RETRYABLE',
   QUEUE_UNAVAILABLE: 'QUEUE_UNAVAILABLE',
+  ROLLED_BACK: ROLLED_BACK_ERROR,
+  NOT_EDITABLE: 'IMPORT_ITEM_NOT_EDITABLE',
+  NOTHING_TO_ROLLBACK: 'IMPORT_NOTHING_TO_ROLLBACK',
 } as const;
 
 /** Una versión que sigue "processing" pasado este tiempo se da por caída (timeout). */
@@ -89,11 +95,13 @@ const versionView = (v: typeof versions.$inferSelect) => ({
   retryable: v.status === 'failed' && isRetryableFailure(v.failureReason),
   itemCount: v.itemCount,
   extractor: v.extractor,
+  scope: v.scope as 'full' | 'partial',
+  rolledBackAt: v.rolledBackAt?.toISOString() ?? null,
   createdAt: v.createdAt.toISOString(),
   finishedAt: v.finishedAt?.toISOString() ?? null,
 });
 
-const itemView = (i: typeof items.$inferSelect) => {
+const itemView = (i: typeof items.$inferSelect, currentUpdatedAt?: Date | null) => {
   const data = i.data as ImportProposal;
   const check = proposalToForm(data);
   return {
@@ -110,8 +118,49 @@ const itemView = (i: typeof items.$inferSelect) => {
     missing: check.ok ? [] : check.missing,
     invalidFields: check.ok ? [] : check.issues,
     updatedAt: i.updatedAt.toISOString(),
+    changeKind: i.changeKind,
+    changes: i.changes as FieldChange[],
+    anomalies: i.anomalies as Anomaly[],
+    base: i.baseSnapshot as ProductSnapshot | null,
+    presentFields: i.presentFields as DiffField[],
+    /** El producto cambió desde la importación (se recalcula al aprobar). */
+    stale:
+      i.status === 'pending' &&
+      i.changeKind !== 'new' &&
+      !!i.baseProductUpdatedAt &&
+      currentUpdatedAt !== undefined &&
+      currentUpdatedAt?.getTime() !== i.baseProductUpdatedAt.getTime(),
+    appliedAt: i.status === 'approved' ? (i.decidedAt?.toISOString() ?? null) : null,
+    revertedAt: i.revertedAt?.toISOString() ?? null,
   };
 };
+
+/** Campos comparables que la edición en línea dejó con valor (o vació). */
+function presentAfterEdit(
+  previous: DiffField[],
+  before: ImportProposal,
+  data: ImportProposal,
+): DiffField[] {
+  const present = new Set(previous);
+  const fields: [DiffField, unknown, unknown][] = [
+    ['name', before.identification.name, data.identification.name],
+    ['office_category', before.identification.officeCategory, data.identification.officeCategory],
+    ['base_price', before.commercial.basePrice, data.commercial.basePrice],
+    ['currency', before.commercial.currency, data.commercial.currency],
+    ['lead_time_weeks', before.commercial.leadTimeWeeks, data.commercial.leadTimeWeeks],
+    [
+      'certifications',
+      JSON.stringify(before.compliance.certifications.map((c) => c.standard).sort()),
+      JSON.stringify(data.compliance.certifications.map((c) => c.standard).sort()),
+    ],
+  ];
+  for (const [field, a, b] of fields) {
+    if (a === b) continue;
+    if (b === null) present.delete(field);
+    else present.add(field);
+  }
+  return [...present];
+}
 
 /**
  * Recalcula los avisos que dependen de los datos editables (SKU, precio, categoría, moneda).
@@ -158,15 +207,9 @@ async function refreshWarnings(
     .where(eq(tenants.id, ctx.tenantId))
     .limit(1);
   toggle('currency_mismatch', !!tenant && data.commercial.currency !== tenant.currency);
+  // Prompt 09: "el SKU ya existe" ahora es un modificado (change_kind), no un aviso.
+  w.delete('sku_exists');
   if (sku) {
-    const [existing] = await db
-      .select({ id: products.id })
-      .from(products)
-      .where(
-        and(eq(products.tenantId, ctx.tenantId), eq(products.sku, sku), isNull(products.deletedAt)),
-      )
-      .limit(1);
-    toggle('sku_exists', !!existing);
     const [dup] = await db
       .select({ id: items.id })
       .from(items)
@@ -182,21 +225,9 @@ async function refreshWarnings(
       .limit(1);
     toggle('sku_duplicate_in_file', !!dup);
   } else {
-    w.delete('sku_exists');
     w.delete('sku_duplicate_in_file');
   }
   return [...w];
-}
-
-/** Error de escritura → resultado del ítem (lo demás se relanza). */
-function outcomeOf(error: unknown): ImportOutcome | null {
-  if (error instanceof TRPCError) {
-    if (error.message === CATALOG_ERRORS.SKU_EXISTS) return 'sku_exists';
-    if (error.message === CATALOG_ERRORS.CATEGORY_NOT_ALLOWED) return 'category_not_allowed';
-    if (error.message === CATALOG_ERRORS.FOREIGN_ASSET_URL) return 'foreign_url';
-  }
-  if (isUniqueViolation(error)) return 'sku_exists';
-  return null;
 }
 
 export const catalogImportRouter = router({
@@ -204,15 +235,19 @@ export const catalogImportRouter = router({
   list: manufacturerProcedure.query(async ({ ctx }) => {
     const { db } = ctx.services;
     await sweepTimeouts(db, ctx.tenantId, ctx.services.now());
-    const count = (status: 'pending' | 'approved' | 'rejected') =>
+    const count = (where: ReturnType<typeof sql>) =>
       sql<number>`(select count(*)::int from ${items} i where i.version_id = ${versions.id}
-        and i.tenant_id = ${versions.tenantId} and i.status = ${status})`;
+        and i.tenant_id = ${versions.tenantId} and ${where})`;
     const rows = await db
       .select({
         version: versions,
-        pending: count('pending'),
-        approved: count('approved'),
-        rejected: count('rejected'),
+        pending: count(sql`i.status = 'pending' and i.change_kind <> 'unchanged'`),
+        approved: count(sql`i.status = 'approved'`),
+        rejected: count(sql`i.status = 'rejected'`),
+        new: count(sql`i.change_kind = 'new'`),
+        modified: count(sql`i.change_kind = 'modified'`),
+        discontinued: count(sql`i.change_kind = 'discontinued'`),
+        unchanged: count(sql`i.change_kind = 'unchanged'`),
       })
       .from(versions)
       .where(and(eq(versions.tenantId, ctx.tenantId), isNull(versions.deletedAt)))
@@ -220,7 +255,15 @@ export const catalogImportRouter = router({
       .limit(50);
     return rows.map((r) => ({
       ...versionView(r.version),
-      counts: { pending: r.pending, approved: r.approved, rejected: r.rejected },
+      counts: {
+        pending: r.pending,
+        approved: r.approved,
+        rejected: r.rejected,
+        new: r.new,
+        modified: r.modified,
+        discontinued: r.discontinued,
+        unchanged: r.unchanged,
+      },
     }));
   }),
 
@@ -240,12 +283,28 @@ export const catalogImportRouter = router({
     const rows =
       version.status === 'ready'
         ? await db
-            .select()
+            .select({ item: items, current: products.updatedAt })
             .from(items)
+            .leftJoin(products, and(eq(products.id, items.productId), isNull(products.deletedAt)))
             .where(and(eq(items.tenantId, ctx.tenantId), eq(items.versionId, version.id)))
             .orderBy(asc(items.sort))
         : [];
-    return { version: versionView(version), items: rows.map(itemView) };
+    const summary = summarize(
+      rows.map((r) => ({
+        changeKind: r.item.changeKind,
+        status: r.item.status,
+        anomalies: r.item.anomalies as Anomaly[],
+        revertedAt: r.item.revertedAt,
+      })),
+    );
+    return {
+      version: {
+        ...versionView(version),
+        canRollback: summary.applied > 0,
+      },
+      summary,
+      items: rows.map((r) => itemView(r.item, r.current)),
+    };
   }),
 
   /** Edición en línea de una propuesta pendiente (concurrencia optimista por updatedAt). */
@@ -268,6 +327,9 @@ export const catalogImportRouter = router({
           .limit(1);
         if (!item) throw err('NOT_FOUND', IMPORT_ERRORS.ITEM_NOT_FOUND);
         if (item.status !== 'pending') throw err('CONFLICT', IMPORT_ERRORS.NOT_PENDING);
+        if (item.changeKind === 'discontinued') {
+          throw err('BAD_REQUEST', IMPORT_ERRORS.NOT_EDITABLE);
+        }
         if (item.updatedAt.getTime() !== new Date(input.expectedUpdatedAt).getTime()) {
           throw err('CONFLICT', IMPORT_ERRORS.STALE_ITEM);
         }
@@ -278,26 +340,40 @@ export const catalogImportRouter = router({
           input.data,
           item.warnings as ImportWarning[],
         );
+        const presentFields = presentAfterEdit(
+          item.presentFields as DiffField[],
+          item.data as ImportProposal,
+          input.data,
+        );
+        const diff = await refreshItemDiff(
+          tx,
+          ctx.tenantId,
+          { ...item, data: input.data, presentFields, changeKind: 'new', productId: null },
+          now,
+        );
         const [updated] = await tx
           .update(items)
-          .set({ data: input.data, warnings, error: null, updatedAt: now })
+          .set({ ...diff, data: input.data, presentFields, warnings, error: null })
           .where(eq(items.id, item.id))
           .returning();
         if (!updated) throw err('NOT_FOUND', IMPORT_ERRORS.ITEM_NOT_FOUND);
-        return itemView(updated);
+        return itemView(updated, diff.baseProductUpdatedAt);
       });
     }),
 
   /**
-   * "Aprobar e importar": cada ítem en su propia transacción → producto en `draft`. Los que
-   * no se pueden crear quedan pendientes con el motivo (no bloquean al resto).
+   * "Aprobar": cada ítem en su propia transacción. Nuevo → producto en `draft`; modificado →
+   * se escriben solo los campos que cambian (con historial); descontinuado → `discontinued`.
+   * Los cambios críticos exigen `acknowledgeCritical`. Lo que no se puede aplicar queda
+   * pendiente con el motivo (no bloquea al resto).
    */
   approve: manufacturerProcedure
-    .input(importDecisionInputSchema)
+    .input(importApproveInputSchema)
     .mutation(async ({ ctx, input }) => {
       const { db } = ctx.services;
       const version = await loadVersion(db, ctx.tenantId, input.versionId);
       if (version.status !== 'ready') throw err('BAD_REQUEST', IMPORT_ERRORS.NOT_READY);
+      if (version.rolledBackAt) throw err('CONFLICT', IMPORT_ERRORS.ROLLED_BACK);
       const rows = await db
         .select()
         .from(items)
@@ -313,66 +389,93 @@ export const catalogImportRouter = router({
       for (const id of input.itemIds) {
         if (!rows.some((r) => r.id === id)) results.push({ itemId: id, outcome: 'not_pending' });
       }
+      const applied: { itemId: string; productId: string; kind: string }[] = [];
       for (const item of rows) {
-        if (item.status !== 'pending') {
-          results.push({ itemId: item.id, outcome: 'not_pending' });
-          continue;
-        }
-        const check = proposalToForm(item.data as ImportProposal);
-        if (!check.ok) {
-          const outcome: ImportOutcome = check.missing.length > 0 ? 'incomplete' : 'invalid';
-          await db.update(items).set({ error: outcome }).where(eq(items.id, item.id));
-          results.push({ itemId: item.id, outcome });
-          continue;
-        }
-        const form = check.form;
-        const now = ctx.services.now();
+        let r: Awaited<ReturnType<typeof approveItem>>;
         try {
-          const productId = await db.transaction(async (tx) => {
-            assertOwnedUrls(ctx.services, ctx.tenantId, form);
-            await assertCategoryAllowed(tx, ctx.tenantId, form.identification.officeCategory);
-            await assertSkuFree(tx, ctx.tenantId, form.identification.sku);
-            const pid = await insertAggregate(tx, ctx.tenantId, form, now);
-            const [done] = await tx
-              .update(items)
-              .set({
-                status: 'approved',
-                productId: pid,
-                error: null,
-                decidedAt: now,
-                decidedBy: ctx.user.id,
-                updatedAt: now,
-              })
-              .where(and(eq(items.id, item.id), eq(items.status, 'pending')))
-              .returning({ id: items.id });
-            // Otro request lo decidió entre la lectura y ahora: se deshace la creación.
-            if (!done) throw err('CONFLICT', IMPORT_ERRORS.NOT_PENDING);
-            return pid;
-          });
-          results.push({ itemId: item.id, outcome: 'created', productId });
+          r = await approveItem(
+            { services: ctx.services, tenantId: ctx.tenantId, userId: ctx.user.id },
+            item,
+            {
+              acknowledgeCritical: input.acknowledgeCritical,
+            },
+          );
         } catch (error) {
-          if (error instanceof TRPCError && error.message === IMPORT_ERRORS.NOT_PENDING) {
+          if (error instanceof TRPCError && error.message === IMPORT_ERRORS.ROLLED_BACK) {
             results.push({ itemId: item.id, outcome: 'not_pending' });
             continue;
           }
-          const outcome = outcomeOf(error);
-          if (!outcome) throw error;
-          await db.update(items).set({ error: outcome }).where(eq(items.id, item.id));
-          results.push({ itemId: item.id, outcome });
+          throw error;
         }
+        results.push({ itemId: item.id, ...r });
+        if (r.productId)
+          applied.push({ itemId: item.id, productId: r.productId, kind: item.changeKind });
       }
-      const created = results.filter((r) => r.outcome === 'created');
-      if (created.length > 0) {
+      const n = (o: ImportOutcome) => results.filter((r) => r.outcome === o).length;
+      const totals = {
+        created: n('created'),
+        updated: n('updated'),
+        discontinued: n('discontinued'),
+        needsAck: n('needs_ack'),
+        stale: n('stale'),
+      };
+      if (applied.length > 0) {
+        // Quién aprobó y cuándo (actor y fecha del registro de auditoría).
         await recordAudit(db, {
           action: AUDIT_ACTIONS.CATALOG_IMPORT_APPROVED,
           actorId: ctx.user.id,
           tenantId: ctx.tenantId,
           targetType: 'catalog_version',
           targetId: version.id,
-          metadata: { created: created.length, requested: input.itemIds.length },
+          metadata: {
+            created: totals.created,
+            updated: totals.updated,
+            discontinued: totals.discontinued,
+            requested: input.itemIds.length,
+            acknowledgeCritical: input.acknowledgeCritical,
+            items: applied,
+          },
         });
       }
-      return { results, created: created.length };
+      return { results, ...totals };
+    }),
+
+  /** "Deshacer esta actualización": restaura los valores anteriores desde el historial. */
+  rollback: manufacturerProcedure
+    .input(importVersionIdInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      const { db } = ctx.services;
+      const version = await loadVersion(db, ctx.tenantId, input.versionId);
+      const [pending] = await db
+        .select({ id: items.id })
+        .from(items)
+        .where(
+          and(
+            eq(items.tenantId, ctx.tenantId),
+            eq(items.versionId, version.id),
+            eq(items.status, 'approved'),
+            isNull(items.revertedAt),
+          ),
+        )
+        .limit(1);
+      if (version.status !== 'ready' || !pending) {
+        throw err('BAD_REQUEST', IMPORT_ERRORS.NOTHING_TO_ROLLBACK);
+      }
+      const result = await rollbackVersion(
+        { services: ctx.services, tenantId: ctx.tenantId, userId: ctx.user.id },
+        version.id,
+      );
+      const skipped: Record<string, number> = {};
+      for (const s of result.skipped) skipped[s.reason] = (skipped[s.reason] ?? 0) + 1;
+      await recordAudit(db, {
+        action: AUDIT_ACTIONS.CATALOG_IMPORT_ROLLED_BACK,
+        actorId: ctx.user.id,
+        tenantId: ctx.tenantId,
+        targetType: 'catalog_version',
+        targetId: version.id,
+        metadata: { reverted: result.reverted, skipped },
+      });
+      return result;
     }),
 
   /** Descarta propuestas pendientes. */

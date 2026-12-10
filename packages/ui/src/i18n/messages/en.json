@@ -606,7 +606,8 @@
     "source": {
       "pdf": "Page {page}",
       "sheet": "{sheet}, row {row}",
-      "csv": "Row {row}"
+      "csv": "Row {row}",
+      "absent": "Not in the file"
     },
     "columns": {
       "source": "Source",
@@ -643,7 +644,12 @@
       "incomplete": "Not imported: required data missing",
       "invalid": "Not imported: invalid data",
       "foreign_url": "Not imported: another account's file",
-      "not_pending": "Already decided"
+      "not_pending": "Already decided",
+      "updated": "Updated",
+      "discontinued": "Discontinued",
+      "unchanged": "No changes",
+      "stale": "The product changed after the import: review the updated difference",
+      "needs_ack": "Has unconfirmed critical changes"
     },
     "itemStatus": {
       "pending": "Pending",
@@ -680,6 +686,89 @@
       "failed": "The import failed",
       "saveError": "The change could not be saved",
       "stale": "The row changed in another tab; it was reloaded."
+    },
+    "scope": {
+      "label": "What does the file contain?",
+      "full": "My complete catalog",
+      "fullHint": "Active products missing from the file are proposed as discontinued.",
+      "partial": "Only some products",
+      "partialHint": "Discontinued products are not detected.",
+      "badgeFull": "Complete catalog",
+      "badgePartial": "Partial upload: discontinued products are not detected"
+    },
+    "anomaly": {
+      "price_jump": "Price ×{ratio}",
+      "currency_changed": "Currency changes",
+      "certification_removed": "{standard} disappears",
+      "category_changed": "Category changes",
+      "reactivated": "Brings back a discontinued product",
+      "discontinue_in_open_quotes": "In {quotes, plural, one {# open quote} other {# open quotes}}",
+      "mass_discontinue": "{discontinued} of {active} active products would be discontinued: is this the right file?"
+    },
+    "severity": {
+      "warning": "Review carefully",
+      "critical": "Critical"
+    },
+    "diff": {
+      "summary": "{new, plural, one {# new} other {# new}}, {modified, plural, one {# modified} other {# modified}}, {discontinued, plural, one {# discontinued} other {# discontinued}}",
+      "noChanges": "0 changes",
+      "noChangesHint": "Your catalog is up to date: the products in the file match the current ones.",
+      "unchangedCount": "{count, plural, one {# unchanged} other {# unchanged}}",
+      "criticalCount": "{count, plural, one {# critical} other {# critical}}",
+      "warningCount": "{count, plural, one {# to review} other {# to review}}",
+      "comparedNote": "Name, category, price, currency, lead time and certifications are compared. Nothing is applied until you approve it.",
+      "tabs": {
+        "new": "New",
+        "modified": "Modified",
+        "discontinued": "Discontinued",
+        "unchanged": "Unchanged"
+      },
+      "before": "Before",
+      "after": "Now",
+      "change": "Change",
+      "field": {
+        "name": "Name",
+        "office_category": "Category",
+        "base_price": "Price",
+        "currency": "Currency",
+        "lead_time_weeks": "Lead time",
+        "certifications": "Certifications",
+        "status": "Status"
+      },
+      "weeks": "{count, plural, one {# week} other {# weeks}}",
+      "none": "—",
+      "productStatus": {
+        "active": "Active",
+        "draft": "Draft",
+        "discontinued": "Discontinued"
+      },
+      "empty": "No products in this group.",
+      "stale": "Changed since the import",
+      "applied": "Applied",
+      "reverted": "Undone",
+      "approveBatch": "Approve the whole batch ({count})",
+      "approveSelected": "Approve ({count})",
+      "confirmTitle": "{count, plural, one {Approve # change} other {Approve # changes}}",
+      "confirmDescription": "The changes are applied to the catalog and recorded. You can undo the update later.",
+      "criticalCheck": "{count, plural, one {I reviewed the critical change and want to apply it.} other {I reviewed the # critical changes and want to apply them.}}",
+      "confirm": "Approve and apply",
+      "cancel": "Cancel",
+      "rollback": "Undo this update",
+      "rollbackTitle": "Undo this update?",
+      "rollbackDescription": "Previous values of modified and discontinued products are restored, and created products are archived. Anything changed afterwards is left untouched.",
+      "rollbackConfirm": "Undo",
+      "rolledBack": "Update undone"
+    },
+    "rollbackSkip": {
+      "changed_since": "changed afterwards",
+      "in_use": "already in a quote",
+      "missing": "no longer exists"
+    },
+    "toastDiff": {
+      "applied": "{created} created · {updated} updated · {discontinued} discontinued",
+      "review": "{count, plural, one {# change needs review} other {# changes need review}}: see the reason on each row.",
+      "rolledBack": "{count, plural, one {# change undone} other {# changes undone}}",
+      "rollbackSkipped": "{count, plural, one {# could not be undone} other {# could not be undone}}: {reasons}"
     }
   }
 }
