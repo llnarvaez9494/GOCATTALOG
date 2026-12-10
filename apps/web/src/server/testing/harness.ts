@@ -1,3 +1,10 @@
+import {
+  createAI,
+  createMemoryCostRecorder,
+  createMemoryStorage,
+  silentLogger,
+  type CostEntry,
+} from '@gocattalog/ai-provider';
 import { schema } from '@gocattalog/db';
 import { createTestDb, migrateUp, seed, SEED_IDS, type TestDb } from '@gocattalog/db/testing';
 import type { UserRole } from '@gocattalog/domain';
@@ -5,6 +12,7 @@ import { TRPCError } from '@trpc/server';
 import { expect } from 'vitest';
 
 import { createMemoryAssetStorage, MEMORY_EVIDENCE_PREFIX } from '../assets';
+import { createFinderDetector } from '../finder-detection';
 import { createMemorySpacePhotoStorage } from '../space-photos-storage';
 import { createMemoryMailer, type OutgoingEmail } from '../notify';
 import { createImportDispatcherFor, MEMORY_IMPORT_PREFIX } from '../catalog-import/setup';
@@ -37,6 +45,8 @@ export interface Harness {
   clock: { now: Date };
   /** Correos "enviados" (mailer en memoria). */
   sentEmails: OutgoingEmail[];
+  /** Registros de costo de IA (memoria; en producción van a image_generations). */
+  aiCosts: CostEntry[];
   /** Cliente tRPC del lado servidor con el token y la IP indicados. */
   caller: (token?: string | null, ip?: string) => ReturnType<typeof createCaller>;
   tokenFor: (email: string) => string;
@@ -74,6 +84,7 @@ export async function createHarness(): Promise<Harness> {
 
   const clock = { now: new Date('2026-12-09T15:00:00Z') };
   const mailer = createMemoryMailer();
+  const aiRecorder = createMemoryCostRecorder();
   const importFiles = createMemoryAssetStorage(MEMORY_IMPORT_PREFIX);
   const services: Services = {
     db: t.db,
@@ -94,6 +105,16 @@ export async function createHarness(): Promise<Harness> {
       secret: TEST_HASH_SECRET,
       now: () => clock.now,
     }),
+    // Stub de IA sin latencia; el costo de cada llamada queda en `aiCosts`.
+    finderDetector: createFinderDetector(
+      createAI({
+        env: { AI_STUB_LATENCY_MS: '0' },
+        recorder: aiRecorder,
+        storage: createMemoryStorage(),
+        logger: silentLogger,
+      }),
+      'stub',
+    ),
     mailer,
     appUrl: 'https://app.gocattalog.test',
   };
@@ -104,6 +125,7 @@ export async function createHarness(): Promise<Harness> {
     services,
     clock,
     sentEmails: mailer.sent,
+    aiCosts: aiRecorder.entries,
     caller: (token = null, ip = '203.0.113.10') =>
       createCaller({ services, accessToken: token, clientIp: ip }),
     tokenFor: (email) => auth.tokenFor(email),

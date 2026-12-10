@@ -43,7 +43,8 @@ export const imageGenerations = pgTable(
   'image_generations',
   {
     id: id(),
-    tenantId: tenantId(),
+    /** NULL = trabajo del diseñador fuera de un catálogo (Finder: detección sobre su foto). */
+    tenantId: uuid('tenant_id'),
     designerId: uuid('designer_id').notNull(),
     productId: uuid('product_id'),
     variantHash: text('variant_hash'),
@@ -71,6 +72,10 @@ export const imageGenerations = pgTable(
       name: 'image_generations_product_fk',
     }).onDelete('restrict'),
     index('image_generations_tenant_product_idx').on(t.tenantId, t.productId),
+    check(
+      'image_generations_tenant_product_ck',
+      sql`${t.tenantId} IS NOT NULL OR ${t.productId} IS NULL`,
+    ),
     index('image_generations_designer_created_idx').on(t.designerId, t.createdAt),
     check('image_generations_cost_ck', sql`${t.costUsd} >= 0`),
     check(

@@ -1,10 +1,12 @@
 import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
+import { createAI, createMemoryStorage, readAIEnv } from '@gocattalog/ai-provider';
 import { schema, type AppDatabase } from '@gocattalog/db';
 import { SEED_IDS } from '@gocattalog/db/testing';
 
 import { createMemoryAssetStorage, MEMORY_EVIDENCE_PREFIX } from './assets';
+import { createFinderDetector } from './finder-detection';
 import { createMemorySpacePhotoStorage } from './space-photos-storage';
 import { createMemoryMailer } from './notify';
 import { createImportDispatcherFor, MEMORY_IMPORT_PREFIX } from './catalog-import/setup';
@@ -122,6 +124,7 @@ async function createDemoServices(): Promise<Services> {
   const importFiles = createMemoryAssetStorage(MEMORY_IMPORT_PREFIX);
   const now = () => new Date();
   const hashSecret = 'demo-hash-secret-solo-para-modo-local-000';
+  const aiEnv = { ...process.env, REDIS_URL: undefined, AI_REQUIRE_QUEUE: undefined };
   return {
     db: t.db,
     auth,
@@ -139,6 +142,12 @@ async function createDemoServices(): Promise<Services> {
     }),
     evidenceFiles: createMemoryAssetStorage(MEMORY_EVIDENCE_PREFIX),
     spacePhotos: createMemorySpacePhotoStorage({ secret: hashSecret, now }),
+    // Detección en el proceso (sin Redis). Por defecto el stub (~2 s de "Analizando espacio…");
+    // con AI_DETECT_PROVIDER y su clave usa el proveedor real.
+    finderDetector: createFinderDetector(
+      createAI({ db: t.db, env: aiEnv, storage: createMemoryStorage() }),
+      readAIEnv(aiEnv).AI_DETECT_PROVIDER,
+    ),
     // La demo no envía correos: quedan registrados en memoria y en email_outbox.
     mailer: createMemoryMailer(),
   };

@@ -1,5 +1,7 @@
 import { createHash } from 'node:crypto';
 
+import { GENERIC_DETECTION_VOCABULARY } from '@gocattalog/domain';
+
 import { sleep } from '../http';
 import { boxMaskPng, solidPng } from '../image';
 import { categoryForLabel } from '../labels';
@@ -29,6 +31,30 @@ const digest = (...parts: unknown[]) => createHash('sha256').update(JSON.stringi
 /** Número estable 0–1 a partir de un texto (los mocks son deterministas). */
 const unit = (seed: Buffer, i: number) => (seed[i % seed.length] ?? 0) / 255;
 
+/** Con vocabularios largos el stub "ve" entre 5 y 8 objetos, no uno por etiqueta. */
+const STUB_MAX_OBJECTS = 8;
+/** Convención del stub (no mira píxeles): el nombre del archivo simula el tipo de foto. */
+const STUB_EMPTY_PHOTO = /(vacia|vacio|empty|sin-muebles)/i;
+const STUB_HOME_PHOTO = /(residencial|residential|casa|home)/i;
+const GENERIC = new Set<string>(GENERIC_DETECTION_VOCABULARY);
+
+/**
+ * Qué etiquetas "encuentra" el stub en una foto: ninguna si el archivo se llama "vacia…",
+ * solo las genéricas si es "residencial…", y un subconjunto estable si el vocabulario es largo.
+ */
+function stubLabels(imageUrl: string, labels: readonly string[]): string[] {
+  if (STUB_EMPTY_PHOTO.test(imageUrl)) return [];
+  const visible = STUB_HOME_PHOTO.test(imageUrl) ? labels.filter((l) => GENERIC.has(l)) : labels;
+  if (visible.length <= STUB_MAX_OBJECTS) return [...visible];
+  const photo = digest(imageUrl);
+  const count = 5 + Math.floor(unit(photo, 0) * 3.99);
+  return [...visible]
+    .map((label) => ({ label, rank: unit(digest(imageUrl, label), 7) }))
+    .sort((a, b) => a.rank - b.rank)
+    .slice(0, count)
+    .map((r) => r.label);
+}
+
 /**
  * Stub funcional: misma interfaz que los proveedores reales, sin red ni API keys. Simula
  * latencia (estados de carga) y costo, y deja imágenes reales (PNG) en el storage.
@@ -51,7 +77,7 @@ export function createStubBackends(options: StubOptions): {
     name: 'stub',
     async detectObjects(imageUrl, labels): Promise<Metered<DetectedObject[]>> {
       await delay();
-      const value = labels.map((label, i) => {
+      const value = stubLabels(imageUrl, labels).map((label, i) => {
         const seed = digest(imageUrl, label, i);
         const width = 0.15 + unit(seed, 0) * 0.3;
         const height = 0.15 + unit(seed, 1) * 0.3;

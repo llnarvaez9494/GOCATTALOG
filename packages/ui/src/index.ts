@@ -84,4 +84,10 @@ export {
   type ImageUploadError,
 } from './components/image-upload';
 export { SpacePhotoUpload, type SpacePhotoUploadProps } from './components/space-photo-upload';
+export {
+  CATEGORY_COLORS,
+  colorForObject,
+  DetectionOverlay,
+  type DetectionOverlayProps,
+} from './components/detection-overlay';
 export { canvasCodec, xhrTransport } from './components/canvas-codec';

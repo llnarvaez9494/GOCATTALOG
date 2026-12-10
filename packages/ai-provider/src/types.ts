@@ -94,7 +94,11 @@ export interface EditBackend {
 
 /** Quién pide la operación: a quién se le imputa el costo en image_generations. */
 export interface AIScope {
-  tenantId: string;
+  /**
+   * Tenant del catálogo en el que trabaja el diseñador. `null` = trabajo propio del diseñador
+   * que todavía no toca ningún catálogo (Finder: detectar el mobiliario de su foto).
+   */
+  tenantId: string | null;
   /** designers.id (no users.id). */
   designerId: string;
 }

@@ -1,3 +1,4 @@
+import { createAI, readAIEnv } from '@gocattalog/ai-provider';
 import { createDb } from '@gocattalog/db';
 
 import { createSupabaseAssetStorage, EVIDENCE_BUCKET } from './assets';
@@ -5,6 +6,7 @@ import { createImportDispatcherFor, IMPORT_BUCKET } from './catalog-import/setup
 import { getDemoServices, isDemoMode } from './demo';
 import { createSupabaseAuthProvider } from './auth/supabase-provider';
 import { getServerEnv } from './env';
+import { createFinderDetector } from './finder-detection';
 import { createResendMailer } from './notify';
 import { createSupabaseSpacePhotoStorage } from './space-photos-storage';
 import type { Services } from './trpc';
@@ -51,6 +53,8 @@ export function getServices(): Services {
       url: env.SUPABASE_URL,
       serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
     }),
+    // Toda llamada a la IA pasa por ai-provider (cola si hay REDIS_URL) y registra su costo.
+    finderDetector: createFinderDetector(createAI({ db }), readAIEnv().AI_DETECT_PROVIDER),
     // Sin RESEND_API_KEY los correos quedan en email_outbox (pendientes), no se pierden.
     mailer:
       env.RESEND_API_KEY && env.EMAIL_FROM
