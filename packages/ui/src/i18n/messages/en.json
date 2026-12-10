@@ -210,7 +210,12 @@
     "manageCatalog": "Manage catalog",
     "notDesigner": "This section is for designers.",
     "notTenantMember": "This section is for manufacturers and dealers.",
-    "manageDesigners": "Designer requests"
+    "manageDesigners": "Designer requests",
+    "quickActionsTitle": "Quick action",
+    "quickLoadTitle": "Load Catalog",
+    "quickLoadDescription": "You have no products yet. Upload your catalog as Excel or PDF and review what was extracted before publishing.",
+    "quickUpdateTitle": "Update Catalog",
+    "quickUpdateDescription": "You have {count, plural, one {# product} other {# products}}. Upload the new version and review the changes (new, modified, discontinued) before applying them."
   },
   "onboarding": {
     "title": "Set up your catalog",
@@ -544,7 +549,12 @@
       },
       "upload": "We could not upload that file. Check its format and size."
     },
-    "reload": "Reload"
+    "reload": "Reload",
+    "emptyTitle": "Your catalog is ready to start",
+    "emptyDescription": "Upload your price list or catalog as Excel, CSV or PDF. We extract the products and you review them before publishing: nothing is approved on its own.",
+    "emptyUpload": "Upload catalog (Excel or PDF)",
+    "emptyManual": "Or create a product by hand",
+    "emptySteps": "1. Upload the file · 2. Review what was extracted · 3. Approve what you want to publish"
   },
   "catalogImport": {
     "title": "Import catalog",

@@ -380,3 +380,246 @@ export function bulkChangesRows(): Cell[][] {
   return [...updated, ...added];
 }
 export const bulkChangesSheets = () => catalogSheet(bulkChangesRows());
+
+/* ───────── Prompt 10: catálogo de demostración de 80 productos ───────── */
+
+export const DEMO_CATALOG_HEADER: Cell[] = [
+  'SKU',
+  'Product name',
+  'Category',
+  'Type',
+  'Price (USD)',
+  'Dimensions (in)',
+  'Materials',
+  'Certifications',
+  'Lead time',
+  'Warranty',
+  'Country of origin',
+];
+
+interface DemoFamily {
+  prefix: string;
+  category: string;
+  type: string;
+  names: readonly string[];
+  basePrice: number;
+  step: number;
+  dims: string;
+  materials: string;
+  certs: readonly string[];
+  lead: string;
+  warranty: string;
+  country: string;
+}
+
+/** 11 familias (una por categoría de oficina) que suman 80 productos. */
+const DEMO_FAMILIES: readonly DemoFamily[] = [
+  {
+    prefix: 'TS',
+    category: 'Task seating',
+    type: 'Task chair',
+    names: [
+      'Vela',
+      'Orbit',
+      'Flex',
+      'Nimbus',
+      'Atlas',
+      'Quill',
+      'Pivot',
+      'Strata',
+      'Halo',
+      'Kite',
+      'Arc',
+      'Motion',
+    ],
+    basePrice: 489,
+    step: 65,
+    dims: 'W 26 x D 25 x H 38-44',
+    materials: 'Mesh back, molded foam seat, aluminum base',
+    certs: ['ANSI/BIFMA X5.1; LEVEL 2', 'ANSI/BIFMA X5.1; GREENGUARD Gold', 'BIFMA X5.1'],
+    lead: '3-4 weeks',
+    warranty: '12 years',
+    country: 'USA',
+  },
+  {
+    prefix: 'EX',
+    category: 'Executive seating',
+    type: 'Executive chair',
+    names: ['Summit', 'Regent', 'Monarch', 'Crest', 'Sterling', 'Pinnacle'],
+    basePrice: 1190,
+    step: 140,
+    dims: 'W 28 x D 28 x H 44-48',
+    materials: 'Top-grain leather, polished aluminum',
+    certs: ['ANSI/BIFMA X5.1; CAL 117', 'ANSI/BIFMA X5.1; LEVEL 2'],
+    lead: '6 weeks',
+    warranty: '10 years',
+    country: 'USA',
+  },
+  {
+    prefix: 'GS',
+    category: 'Guest seating',
+    type: 'Side chair',
+    names: ['Loop', 'Pebble', 'Frame', 'Tally', 'Arch', 'Stack', 'Ridge', 'Cove'],
+    basePrice: 245,
+    step: 35,
+    dims: 'W 22 x D 22 x H 32',
+    materials: 'Steel frame, polypropylene shell',
+    certs: ['ANSI/BIFMA X5.1', 'ANSI/BIFMA X5.1; TB 117-2013'],
+    lead: '2 weeks',
+    warranty: '10 years',
+    country: 'Mexico',
+  },
+  {
+    prefix: 'LG',
+    category: 'Lounge',
+    type: 'Lounge chair',
+    names: ['Harbor', 'Drift', 'Ember', 'Meadow', 'Oasis', 'Haven'],
+    basePrice: 1380,
+    step: 210,
+    dims: 'W 32 x D 31 x H 30',
+    materials: 'Upholstered foam, walnut legs',
+    certs: ['ANSI/BIFMA X5.4; CAL 117', 'GREENGUARD'],
+    lead: '8 weeks',
+    warranty: '5 years',
+    country: 'USA',
+  },
+  {
+    prefix: 'BN',
+    category: 'Benching',
+    type: 'Benching system',
+    names: ['Crew', 'Tandem', 'Relay', 'Commons', 'Rally', 'Union', 'Shift', 'Hive'],
+    basePrice: 2850,
+    step: 260,
+    dims: 'W 120 x D 60 x H 29',
+    materials: 'Laminate worksurface, steel frame',
+    certs: ['ANSI/BIFMA X5.5; LEVEL 1', 'ANSI/BIFMA X5.5', 'BIFMA X5.5; GREENGUARD'],
+    lead: '7 weeks',
+    warranty: '12 years',
+    country: 'USA',
+  },
+  {
+    prefix: 'WS',
+    category: 'Workstation',
+    type: 'Panel workstation',
+    names: ['Grid', 'Matrix', 'Lattice', 'Module', 'Zone', 'Block', 'Quad'],
+    basePrice: 2390,
+    step: 230,
+    dims: 'W 72 x D 72 x H 53',
+    materials: 'Fabric panels, laminate, steel',
+    certs: ['ANSI/BIFMA X5.5; BAA', 'ANSI/BIFMA X5.6; LEVEL 2'],
+    lead: '8 weeks',
+    warranty: '12 years',
+    country: 'USA',
+  },
+  {
+    prefix: 'DK',
+    category: 'Height adjustable desk',
+    type: 'Sit-stand desk',
+    names: ['Rise', 'Elevate', 'Lift', 'Ascend', 'Peak', 'Tempo', 'Level', 'Balance', 'Stride'],
+    basePrice: 890,
+    step: 95,
+    dims: 'W 60 x D 30 x H 25-50',
+    materials: 'Laminate top, steel base, dual motor',
+    certs: ['ANSI/BIFMA X5.5; UL 962', 'ANSI/BIFMA X5.5', 'BIFMA X5.5; LEVEL 2'],
+    lead: '4 weeks',
+    warranty: '10 years',
+    country: 'Taiwan',
+  },
+  {
+    prefix: 'ST',
+    category: 'Storage',
+    type: 'Storage cabinet',
+    names: ['Ledger', 'Vault', 'Archive', 'Keeper', 'Locker', 'Tower', 'Pedestal', 'Credenza'],
+    basePrice: 520,
+    step: 110,
+    dims: 'W 36 x D 20 x H 42',
+    materials: 'Powder-coated steel',
+    certs: ['ANSI/BIFMA X5.9; LEVEL 2', 'ANSI/BIFMA X5.9'],
+    lead: '3 weeks',
+    warranty: '10 years',
+    country: 'USA',
+  },
+  {
+    prefix: 'MT',
+    category: 'Meeting table',
+    type: 'Conference table',
+    names: ['Forum', 'Council', 'Agora', 'Assembly', 'Huddle', 'Summit'],
+    basePrice: 1650,
+    step: 380,
+    dims: 'W 96 x D 42 x H 29',
+    materials: 'Oak veneer top, steel legs',
+    certs: ['ANSI/BIFMA X5.5', 'ANSI/BIFMA X5.5; FSC'],
+    lead: '6 weeks',
+    warranty: '10 years',
+    country: 'Canada',
+  },
+  {
+    prefix: 'AC',
+    category: 'Acoustic',
+    type: 'Acoustic panel',
+    names: ['Hush', 'Muffle', 'Echo', 'Quiet', 'Pod'],
+    basePrice: 210,
+    step: 85,
+    dims: 'W 48 x D 2 x H 24',
+    materials: 'PET felt, recycled content',
+    certs: ['GREENGUARD', 'GREENGUARD Gold'],
+    lead: '5 weeks',
+    warranty: '5 years',
+    country: 'USA',
+  },
+  {
+    prefix: 'AX',
+    category: 'Accessories',
+    type: 'Monitor arm',
+    names: ['Reach', 'Swing', 'Glow', 'Dock', 'Tidy'],
+    basePrice: 145,
+    step: 40,
+    dims: 'W 6 x D 22 x H 18',
+    materials: 'Aluminum, steel',
+    certs: ['ANSI/BIFMA X5.9', 'UL 962'],
+    lead: '1 week',
+    warranty: '5 years',
+    country: 'China',
+  },
+];
+
+/**
+ * Catálogo ficticio de 80 productos de oficina para probar la importación completa en la
+ * demo. Determinista. Algunos campos quedan en blanco a propósito (plazo, certificaciones,
+ * dimensiones, materiales, tipo, garantía, origen) para que la bandeja muestre "pendiente".
+ * Precios siempre válidos (mezcla de "$1,234.00", "USD 1234" y números).
+ */
+export function demoCatalog80Rows(): Cell[][] {
+  const rows: Cell[][] = [];
+  let n = 0;
+  for (const f of DEMO_FAMILIES) {
+    f.names.forEach((name, i) => {
+      n += 1;
+      const price = f.basePrice + i * f.step;
+      const priceCell: Cell =
+        n % 3 === 0
+          ? price
+          : n % 3 === 1
+            ? `$${price.toLocaleString('en-US')}.00`
+            : `USD ${String(price)}`;
+      const blank = (every: number, offset: number) => n % every === offset;
+      rows.push([
+        `DM-${f.prefix}-${String(100 + i * 10)}`,
+        `${name} ${f.type}`,
+        f.category,
+        blank(11, 4) ? null : f.type,
+        priceCell,
+        blank(9, 2) ? null : f.dims,
+        blank(8, 5) ? null : f.materials,
+        blank(7, 3) ? null : (f.certs[i % f.certs.length] ?? null),
+        blank(6, 1) ? null : f.lead,
+        blank(10, 7) ? null : f.warranty,
+        blank(13, 6) ? null : f.country,
+      ]);
+    });
+  }
+  return rows;
+}
+export const demoCatalog80Sheets = () => [
+  { name: 'Demo Catalog', rows: [DEMO_CATALOG_HEADER, ...demoCatalog80Rows()] },
+];
