@@ -108,5 +108,7 @@ export function homeFor(me: Me): string {
   const onboarding = me.tenant?.onboarding;
   if (onboarding && !onboarding.completed) return '/onboarding';
   if (me.user.role === 'manufacturer') return '/dashboard';
+  if (me.user.role === 'dealer') return '/designers';
+  if (me.user.role === 'designer') return '/links';
   return '/';
 }

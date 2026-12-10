@@ -20,6 +20,7 @@ import {
   approvalPolicy,
   designerLinkStatus,
   designerStatus,
+  linkRequirements,
   premiumStatus,
   subscriptionPlan,
   subscriptionStatus,
@@ -49,7 +50,15 @@ export const tenants = pgTable(
     currency: char('currency', { length: 3 }).notNull().default('USD'),
     /** Umbral enterprise por defecto de los productos nuevos (unidades). */
     enterpriseThreshold: integer('enterprise_threshold').notNull().default(10),
-    approvalPolicy: approvalPolicy('approval_policy').notNull().default('manual'),
+    /**
+     * Cómo se decide un vínculo de diseñador (Prompt 09.5). Por defecto: aprobación
+     * instantánea si el dominio del correo es corporativo y la evidencia está completa.
+     */
+    approvalPolicy: approvalPolicy('approval_policy').notNull().default('auto_verified_domain'),
+    /** Qué pide el tenant antes de enviar la solicitud de vínculo. */
+    linkRequirements: linkRequirements('link_requirements')
+      .notNull()
+      .default('basic_optional_evidence'),
     stripeCustomerId: text('stripe_customer_id').unique('tenants_stripe_customer_id_uq'),
     subscriptionStatus: subscriptionStatus('subscription_status').notNull().default('none'),
     subscriptionPlan: subscriptionPlan('subscription_plan'),
@@ -132,8 +141,12 @@ export const designers = pgTable(
   {
     id: id(),
     userId: uuid('user_id').notNull(),
+    /** Nombre que ve el tenant en el panel de aprobación (Prompt 09.5). */
+    fullName: text('full_name'),
     company: text('company'),
     website: text('website'),
+    /** Tipo de práctica (vocabulario PRACTICE_TYPES del dominio). */
+    practiceType: text('practice_type'),
     credentialsJson: jsonb('credentials_json').notNull().default({}),
     status: designerStatus('status').notNull().default('pending'),
     stripeCustomerId: text('stripe_customer_id').unique('designers_stripe_customer_id_uq'),
@@ -150,6 +163,10 @@ export const designers = pgTable(
     }).onDelete('restrict'),
     unique('designers_user_uq').on(t.userId),
     check('designers_extra_sessions_ck', sql`${t.extraSessionsBalance} >= 0`),
+    check(
+      'designers_practice_type_ck',
+      sql`${t.practiceType} is null or ${t.practiceType} in ('interior_design', 'architecture', 'workplace_strategy', 'kitchen_bath', 'facility_management', 'other')`,
+    ),
   ],
 ).enableRLS();
 
@@ -162,9 +179,23 @@ export const designerLinks = pgTable(
     status: designerLinkStatus('status').notNull().default('pending'),
     approvedBy: uuid('approved_by'),
     approvedAt: timestamptz('approved_at'),
+    /** Texto libre del último rechazo (motivo "Otro" o detalle). */
     rejectionReason: text('rejection_reason'),
+    /** Motivos predefinidos del último rechazo (REJECTION_REASONS del dominio). */
+    rejectionCodes: text('rejection_codes')
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    /** Solicitudes enviadas por el diseñador (máx. 2). Las invitaciones no cuentan. */
     attempts: integer('attempts').notNull().default(0),
     lastAttemptAt: timestamptz('last_attempt_at'),
+    /** Cómo nació el vínculo. */
+    source: text('source').notNull().default('request'),
+    /** Última transición: cuándo y quién (NULL = el sistema, p. ej. aprobación automática). */
+    statusChangedAt: timestamptz('status_changed_at'),
+    statusChangedBy: uuid('status_changed_by'),
+    /** Objetivo de revisión manual (solicitud + 24 h). Solo mientras está pendiente. */
+    reviewDueAt: timestamptz('review_due_at'),
     createdAt: createdAt(),
   },
   (t) => [
@@ -183,8 +214,15 @@ export const designerLinks = pgTable(
       foreignColumns: [users.id],
       name: 'designer_links_approved_by_fk',
     }).onDelete('set null'),
+    foreignKey({
+      columns: [t.statusChangedBy],
+      foreignColumns: [users.id],
+      name: 'designer_links_status_changed_by_fk',
+    }).onDelete('set null'),
     unique('designer_links_designer_tenant_uq').on(t.designerId, t.tenantId),
+    unique('designer_links_tenant_id_uq').on(t.tenantId, t.id),
     index('designer_links_tenant_status_idx').on(t.tenantId, t.status),
-    check('designer_links_attempts_ck', sql`${t.attempts} >= 0`),
+    check('designer_links_attempts_ck', sql`${t.attempts} BETWEEN 0 AND 2`),
+    check('designer_links_source_ck', sql`${t.source} in ('request', 'invitation')`),
   ],
 ).enableRLS();

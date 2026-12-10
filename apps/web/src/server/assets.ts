@@ -191,3 +191,21 @@ export function sniffCatalogFile(bytes: Uint8Array): SniffedFile | null {
   }
   return null;
 }
+
+/**
+ * Evidencia del diseñador (Prompt 09.5): bucket PRIVADO `designer-evidence`. PDF, PNG, JPEG
+ * o WEBP de hasta 10 MB. Nunca se sirve por URL pública: /api/designer-evidence verifica quién
+ * lo pide.
+ */
+export const EVIDENCE_BUCKET = 'designer-evidence';
+export const MEMORY_EVIDENCE_PREFIX = 'memory://designer-evidence/';
+export const EVIDENCE_MAX_BYTES = 10 * 1024 * 1024;
+
+export function sniffEvidenceFile(
+  bytes: Uint8Array,
+): { contentType: string; ext: 'pdf' | 'png' | 'jpg' | 'webp' } | null {
+  const image = sniffImageType(bytes);
+  if (image) return { contentType: image, ext: EXTENSION_OF[image] };
+  const head = String.fromCharCode(...bytes.slice(0, 5));
+  return head === '%PDF-' ? { contentType: 'application/pdf', ext: 'pdf' } : null;
+}

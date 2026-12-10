@@ -7,6 +7,7 @@ import type { AssetStorage } from './assets';
 import type { AuthProvider } from './auth/provider';
 import { resolveAppUser } from './auth/users';
 import { getClientIpPolicy, readClientIp, type ClientIpPolicy } from './client-ip';
+import type { Mailer } from './notify';
 import { hitRateLimit, resetRateLimit, type RateLimitRule } from './rate-limit';
 
 /** Dependencias del servidor: inyectables para que los tests usen PGlite y un auth falso. */
@@ -22,6 +23,12 @@ export interface Services {
   importFiles: AssetStorage;
   /** Procesamiento de importaciones (cola BullMQ o en proceso). */
   imports: ImportDispatcher;
+  /** Documentos de evidencia de diseñadores (privados; bucket `designer-evidence`). */
+  evidenceFiles: AssetStorage;
+  /** Envío de correo de la bandeja de salida. null = se encolan y no se envían. */
+  mailer?: Mailer | null;
+  /** URL pública de la app (enlaces en correos e invitaciones). */
+  appUrl?: string;
 }
 
 export interface Context {

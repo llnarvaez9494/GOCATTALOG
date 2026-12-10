@@ -5,6 +5,17 @@ export const AUDIT_ACTIONS = {
   LOGIN: 'auth.login',
   LOGOUT: 'auth.logout',
   DESIGNER_LINK_APPROVE: 'designer_link.approve',
+  /** Vínculo diseñador ↔ tenant (Prompt 09.5): cada intento y cada transición. */
+  DESIGNER_LINK_REQUESTED: 'designer_link.requested',
+  DESIGNER_LINK_RE_REQUESTED: 'designer_link.re_requested',
+  DESIGNER_LINK_REQUEST_BLOCKED: 'designer_link.request_blocked',
+  DESIGNER_LINK_AUTO_APPROVED: 'designer_link.auto_approved',
+  DESIGNER_LINK_REJECTED: 'designer_link.rejected',
+  DESIGNER_LINK_DEFINITIVELY_REJECTED: 'designer_link.definitively_rejected',
+  DESIGNER_INVITATION_CREATED: 'designer_link.invitation_created',
+  DESIGNER_INVITATION_ACCEPTED: 'designer_link.invitation_accepted',
+  DESIGNER_LINK_SETTINGS_UPDATED: 'designer_link.settings_updated',
+  QUOTE_FORMAL_SUBMITTED: 'quote.formal_submitted',
   USER_ROLE_CHANGE: 'user.role_change',
   /** "Necesito ayuda" en el wizard de onboarding: solicitud de asistencia. */
   ONBOARDING_HELP_REQUESTED: 'onboarding.help_requested',

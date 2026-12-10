@@ -18,6 +18,12 @@ import { AppHeader } from '@/components/app-header';
 import { homeFor, useSession } from '@/lib/session';
 import { trpcErrorOf } from '@/lib/trpc';
 
+/** `?next=/ruta` interna (p. ej. una invitación). Nunca otra origen ni `//host`. */
+function nextPath(): string | null {
+  const next = new URLSearchParams(window.location.search).get('next');
+  return next && /^\/(?![/\\])/.test(next) ? next : null;
+}
+
 export default function LoginPage() {
   const t = useTranslations('auth');
   const router = useRouter();
@@ -29,7 +35,8 @@ export default function LoginPage() {
 
   // Con sesión abierta no tiene sentido el formulario: a su pantalla (wizard o panel).
   useEffect(() => {
-    if (session.status === 'authenticated' && session.me) router.replace(homeFor(session.me));
+    if (session.status === 'authenticated' && session.me)
+      router.replace(nextPath() ?? homeFor(session.me));
   }, [session.status, session.me, router]);
 
   const submit = async (event: SyntheticEvent) => {
@@ -42,7 +49,7 @@ export default function LoginPage() {
     setBusy(true);
     try {
       const me = await session.signIn(email, password);
-      router.replace(homeFor(me));
+      router.replace(nextPath() ?? homeFor(me));
     } catch (e) {
       const { code, message } = trpcErrorOf(e);
       setError(

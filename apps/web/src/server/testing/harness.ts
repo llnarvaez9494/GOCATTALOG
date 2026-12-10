@@ -4,7 +4,8 @@ import type { UserRole } from '@gocattalog/domain';
 import { TRPCError } from '@trpc/server';
 import { expect } from 'vitest';
 
-import { createMemoryAssetStorage } from '../assets';
+import { createMemoryAssetStorage, MEMORY_EVIDENCE_PREFIX } from '../assets';
+import { createMemoryMailer, type OutgoingEmail } from '../notify';
 import { createImportDispatcherFor, MEMORY_IMPORT_PREFIX } from '../catalog-import/setup';
 import { FakeAuthProvider } from '../auth/fake-provider';
 import { appRouter } from '../router';
@@ -33,6 +34,8 @@ export interface Harness {
   auth: FakeAuthProvider;
   services: Services;
   clock: { now: Date };
+  /** Correos "enviados" (mailer en memoria). */
+  sentEmails: OutgoingEmail[];
   /** Cliente tRPC del lado servidor con el token y la IP indicados. */
   caller: (token?: string | null, ip?: string) => ReturnType<typeof createCaller>;
   tokenFor: (email: string) => string;
@@ -69,6 +72,7 @@ export async function createHarness(): Promise<Harness> {
   }
 
   const clock = { now: new Date('2026-12-09T15:00:00Z') };
+  const mailer = createMemoryMailer();
   const importFiles = createMemoryAssetStorage(MEMORY_IMPORT_PREFIX);
   const services: Services = {
     db: t.db,
@@ -84,6 +88,9 @@ export async function createHarness(): Promise<Harness> {
       env: {},
       quiet: true,
     }),
+    evidenceFiles: createMemoryAssetStorage(MEMORY_EVIDENCE_PREFIX),
+    mailer,
+    appUrl: 'https://app.gocattalog.test',
   };
 
   return {
@@ -91,6 +98,7 @@ export async function createHarness(): Promise<Harness> {
     auth,
     services,
     clock,
+    sentEmails: mailer.sent,
     caller: (token = null, ip = '203.0.113.10') =>
       createCaller({ services, accessToken: token, clientIp: ip }),
     tokenFor: (email) => auth.tokenFor(email),

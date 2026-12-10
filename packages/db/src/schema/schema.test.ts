@@ -533,3 +533,56 @@ describe('actualización de catálogo: diferencias y deshacer (0008)', () => {
     ).toBe('23514');
   });
 });
+
+describe('vínculo diseñador ↔ tenant: intentos e historial (0009)', () => {
+  const L = () => SEED_IDS.designerLink;
+  const T = () => SEED_IDS.manufacturer;
+
+  it('nuevo estado definitively_rejected, política por defecto y máximo 2 intentos', async () => {
+    await q(`UPDATE designer_links SET status = 'definitively_rejected' WHERE id = $1`, [L()]);
+    expect(
+      await pgErrorCode(q(`UPDATE designer_links SET attempts = 3 WHERE id = $1`, [L()])),
+    ).toBe('23514');
+    const [tenant] = await q<{ approval_policy: string; link_requirements: string }>(
+      `INSERT INTO tenants (name, contact_email) VALUES ('X', 'x@x.example.com')
+       RETURNING approval_policy, link_requirements`,
+    );
+    expect(tenant).toEqual({
+      approval_policy: 'auto_verified_domain',
+      link_requirements: 'basic_optional_evidence',
+    });
+  });
+
+  it('una invitación (intento 0) no cuenta; una solicitud es intento 1..2', async () => {
+    const insert = (attempt: number, source: string) =>
+      q(
+        `INSERT INTO designer_link_requests (tenant_id, link_id, attempt_no, source, profile_json)
+         VALUES ($1, $2, $3, $4, '{}')`,
+        [T(), L(), attempt, source],
+      );
+    expect(await pgErrorCode(insert(0, 'request'))).toBe('23514');
+    expect(await pgErrorCode(insert(1, 'invitation'))).toBe('23514');
+    expect(await pgErrorCode(insert(3, 'request'))).toBe('23514');
+    await insert(1, 'request');
+    await insert(0, 'invitation');
+  });
+
+  it('el historial de transiciones es inmutable y el actor "system" no tiene usuario', async () => {
+    const event = (actorKind: string, actorId: string | null) =>
+      q<{ id: string }>(
+        `INSERT INTO designer_link_events
+           (tenant_id, link_id, from_status, to_status, action, actor_id, actor_kind)
+         VALUES ($1, $2, 'pending', 'approved', 'auto_approve', $3, $4) RETURNING id`,
+        [T(), L(), actorId, actorKind],
+      );
+    expect(await pgErrorCode(event('system', SEED_IDS.manufacturerUser))).toBe('23514');
+    expect(await pgErrorCode(event('tenant', null))).toBe('23514');
+    const [row] = await event('system', null);
+    expect(
+      await pgErrorCode(q(`UPDATE designer_link_events SET note = 'x' WHERE id = $1`, [row?.id])),
+    ).toBe('23001');
+    expect(await pgErrorCode(q(`DELETE FROM designer_link_events WHERE id = $1`, [row?.id]))).toBe(
+      '23001',
+    );
+  });
+});
