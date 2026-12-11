@@ -186,6 +186,7 @@ interface MatchRow extends Record<string, unknown> {
   product_id: string;
   tenant_id: string;
   image_url: string;
+  variant_id: string | null;
   similarity: number;
   passes: boolean;
   sku: string;
@@ -210,6 +211,8 @@ export interface MatchResult {
   manufacturer: string;
   /** Mejor imagen del producto padre: la del vector más parecido (variante o principal). */
   imageUrl: string;
+  /** Variante de esa imagen (null = imagen principal): Replace usa la misma. */
+  variantId: string | null;
   /** Similitud coseno 0–1 (3 decimales). */
   similarity: number;
   price: { visibility: 'exact' | 'from'; from: string; currency: string };
@@ -259,7 +262,7 @@ export async function searchMatches(
         SELECT embedding FROM finder_match_queries WHERE id = ${input.queryId}
       ),
       nearest AS (
-        SELECT e.product_id, e.tenant_id, e.image_url,
+        SELECT e.product_id, e.tenant_id, e.image_url, e.variant_id,
                1 - (e.embedding <=> (SELECT embedding FROM q)) AS similarity
           FROM product_embeddings e
           JOIN products p ON p.id = e.product_id AND p.tenant_id = e.tenant_id
@@ -270,11 +273,11 @@ export async function searchMatches(
          LIMIT ${MATCH_TOP_K}
       ),
       best AS (
-        SELECT DISTINCT ON (product_id) product_id, tenant_id, image_url, similarity
+        SELECT DISTINCT ON (product_id) product_id, tenant_id, image_url, variant_id, similarity
           FROM nearest
          ORDER BY product_id, similarity DESC
       )
-      SELECT b.product_id, b.tenant_id, b.image_url, b.similarity::float8 AS similarity,
+      SELECT b.product_id, b.tenant_id, b.image_url, b.variant_id, b.similarity::float8 AS similarity,
              (${filterExpression(input.filters)}) AS passes,
              p.sku, p.name, p.style, p.currency, p.availability,
              p.lead_time_weeks, p.lead_time_max_weeks,
@@ -333,6 +336,7 @@ export async function searchMatches(
         name: r.name,
         manufacturer: r.manufacturer,
         imageUrl: r.image_url,
+        variantId: r.variant_id,
         similarity: Math.round(similarity * 1000) / 1000,
         price: {
           visibility: exact ? 'exact' : 'from',

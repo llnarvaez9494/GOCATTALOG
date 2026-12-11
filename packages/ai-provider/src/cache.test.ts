@@ -101,6 +101,19 @@ describe('cache por variante', () => {
     ]);
   });
 
+  it('cada regeneración (seed) es otra clave: no devuelve el render cacheado', async () => {
+    const { journal, deps } = harness();
+    const job = (seed?: number): AIJobData => {
+      const base = replace({ finish: 'oak' });
+      if (base.operation !== 'replace_object') throw new Error('tipo');
+      return { ...base, args: { ...base.args, options: { ...base.args.options, seed } } };
+    };
+    await executeOperation(job(), deps);
+    await executeOperation(job(1), deps);
+    await executeOperation(job(1), deps); // misma regeneración repetida: sí es cache
+    expect(journal.filter((j) => j === 'provider.replaceObject')).toHaveLength(2);
+  });
+
   it('otra variante del mismo producto es otra clave (se genera)', async () => {
     const { journal, deps } = harness();
     await executeOperation(replace({ finish: 'oak' }), deps);

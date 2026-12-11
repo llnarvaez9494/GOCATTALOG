@@ -13,6 +13,7 @@ import { SEED_IDS } from '@gocattalog/db/testing';
 
 import { createMemoryAssetStorage, MEMORY_EVIDENCE_PREFIX } from './assets';
 import { createFinderDetector } from './finder-detection';
+import { createFinderReplacer } from './finder-replace';
 import { indexCatalogEmbeddings } from './finder-match';
 import { seedFinderMatchDemo } from './finder-match-demo';
 import { createMemorySpacePhotoStorage } from './space-photos-storage';
@@ -137,6 +138,8 @@ async function createDemoServices(): Promise<Services> {
   const now = () => new Date();
   const hashSecret = 'demo-hash-secret-solo-para-modo-local-000';
   const aiEnv = { ...process.env, REDIS_URL: undefined, AI_REQUIRE_QUEUE: undefined };
+  const aiStorage = createMemoryStorage();
+  const ai = createAI({ db: t.db, env: aiEnv, storage: aiStorage });
   return {
     db: t.db,
     auth,
@@ -156,10 +159,10 @@ async function createDemoServices(): Promise<Services> {
     spacePhotos: createMemorySpacePhotoStorage({ secret: hashSecret, now }),
     // Detección en el proceso (sin Redis). Por defecto el stub (~2 s de "Analizando espacio…");
     // con AI_DETECT_PROVIDER y su clave usa el proveedor real.
-    finderDetector: createFinderDetector(
-      createAI({ db: t.db, env: aiEnv, storage: createMemoryStorage() }),
-      readAIEnv(aiEnv).AI_DETECT_PROVIDER,
-    ),
+    finderDetector: createFinderDetector(ai, readAIEnv(aiEnv).AI_DETECT_PROVIDER),
+    // Replace: con AI_EDIT_PROVIDER=flux (y su clave en ai-provider) usa FLUX 3.1; si no, el stub (un bloque de
+    // color en la zona del objeto, compuesto sobre la foto original).
+    finderReplacer: createFinderReplacer(ai, aiStorage, readAIEnv(aiEnv).AI_EDIT_PROVIDER),
     finderEmbedder: embedder,
     // La demo no envía correos: quedan registrados en memoria y en email_outbox.
     mailer: createMemoryMailer(),

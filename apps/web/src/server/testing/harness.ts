@@ -14,6 +14,7 @@ import { expect } from 'vitest';
 
 import { createMemoryAssetStorage, MEMORY_EVIDENCE_PREFIX } from '../assets';
 import { createFinderDetector } from '../finder-detection';
+import { createFinderReplacer } from '../finder-replace';
 import { createMemorySpacePhotoStorage } from '../space-photos-storage';
 import { createMemoryMailer, type OutgoingEmail } from '../notify';
 import { createImportDispatcherFor, MEMORY_IMPORT_PREFIX } from '../catalog-import/setup';
@@ -86,6 +87,7 @@ export async function createHarness(): Promise<Harness> {
   const clock = { now: new Date('2026-12-09T15:00:00Z') };
   const mailer = createMemoryMailer();
   const aiRecorder = createMemoryCostRecorder();
+  const replaceStorage = createMemoryStorage();
   const importFiles = createMemoryAssetStorage(MEMORY_IMPORT_PREFIX);
   const services: Services = {
     db: t.db,
@@ -114,6 +116,17 @@ export async function createHarness(): Promise<Harness> {
         storage: createMemoryStorage(),
         logger: silentLogger,
       }),
+      'stub',
+    ),
+    // Replace: stub sin latencia; su costo SÍ va a image_generations (los tests lo verifican).
+    finderReplacer: createFinderReplacer(
+      createAI({
+        db: t.db,
+        env: { AI_STUB_LATENCY_MS: '0' },
+        storage: replaceStorage,
+        logger: silentLogger,
+      }),
+      replaceStorage,
       'stub',
     ),
     // Embeddings deterministas sin red (los tests de Match siembran su catálogo).

@@ -25,6 +25,7 @@ export {
   gt,
   ilike,
   inArray,
+  isNotNull,
   isNull,
   lt,
   ne,
