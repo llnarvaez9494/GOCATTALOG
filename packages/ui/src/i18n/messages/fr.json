@@ -1540,5 +1540,115 @@
       },
       "leadCom": "{weeks, plural, one {(+# semaine pour COM)} other {(+# semaines pour COM)}}"
     }
+  },
+  "boards": {
+    "nav": "Tableaux",
+    "title": "Mes tableaux",
+    "subtitle": "Organisez vos idées visuelles et présentez-les à vos clients.",
+    "create": "Créer un tableau",
+    "createTitle": "Nouveau tableau",
+    "name": "Nom",
+    "namePlaceholder": "Ex. : Bureaux Lumen — étage 3",
+    "description": "Description (facultatif)",
+    "visibility": "Visibilité",
+    "public": "Public",
+    "publicHint": "Toute personne disposant du lien peut le voir (sans prix).",
+    "private": "Privé",
+    "privateHint": "Vous seul le voyez.",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "creating": "Création…",
+    "pinCount": "{count, plural, =0 {Aucune épingle} one {# épingle} other {# épingles}}",
+    "emptyTitle": "Vous n'avez pas encore de tableau",
+    "emptyDescription": "Créez-en un pour enregistrer des produits du catalogue, des photos d'inspiration et des images de l'IA.",
+    "loadError": "Impossible de charger vos tableaux.",
+    "retry": "Réessayer",
+    "noCover": "Sans couverture",
+    "back": "Mes tableaux",
+    "notFound": "Ce tableau n'existe pas ou ne vous appartient pas.",
+    "sections": {
+      "add": "Ajouter une section",
+      "placeholder": "Ex. : Chaises",
+      "unsectioned": "Sans section",
+      "rename": "Renommer",
+      "delete": "Supprimer la section",
+      "deleteConfirm": "Supprimer la section « {name} » ? Ses épingles passent dans « Sans section ».",
+      "empty": "Glissez des épingles ici ou utilisez « Déplacer vers une section »."
+    },
+    "addPin": "Ajouter une épingle",
+    "addPinTitle": "Ajouter une épingle au tableau",
+    "targetSection": "Enregistrer dans",
+    "tabs": {
+      "catalog": "Depuis le catalogue",
+      "upload": "Importer une image",
+      "ai": "Image de l'IA"
+    },
+    "catalog": {
+      "search": "Rechercher des produits",
+      "searchPlaceholder": "Nom, SKU ou fabricant",
+      "empty": "Aucun produit ne correspond à cette recherche.",
+      "save": "Enregistrer",
+      "saved": "Enregistré"
+    },
+    "upload": {
+      "hint": "Importez une photo d'inspiration depuis votre ordinateur (JPG, PNG ou WebP).",
+      "added": "Image ajoutée au tableau."
+    },
+    "ai": {
+      "empty": "Vous n'avez encore enregistré aucune image du Finder.",
+      "save": "Enregistrer",
+      "saved": "Enregistrée",
+      "alt": "Image générée avec {product}"
+    },
+    "pin": {
+      "open": "Ouvrir {title}",
+      "openImage": "Voir l'image en grand",
+      "moveUp": "Monter : {title}",
+      "moveDown": "Descendre : {title}",
+      "moveTo": "Déplacer vers une section",
+      "delete": "Supprimer l'épingle",
+      "deleteConfirm": "Supprimer cette épingle du tableau ?",
+      "cover": "Utiliser comme couverture",
+      "isCover": "Couverture",
+      "unavailable": "Produit indisponible",
+      "likes": "{count, plural, one {# j'aime} other {# j'aime}}",
+      "drag": "Glisser pour réordonner",
+      "aiTitle": "Image de l'IA",
+      "imageTitle": "Image d'inspiration",
+      "moved": "Épingle déplacée à la position {position} sur {total}."
+    },
+    "share": {
+      "button": "Partager le tableau",
+      "title": "Partager le tableau",
+      "description": "Votre client voit le tableau sans se connecter, en mode présentation. Les prix et les marges ne sont JAMAIS affichés.",
+      "link": "Lien du tableau",
+      "copy": "Copier le lien",
+      "copied": "Lien copié",
+      "makePublic": "Le rendre public",
+      "makePrivate": "Le rendre privé",
+      "privateNote": "Le tableau est privé : le lien ne fonctionnera pas tant que vous ne l'aurez pas rendu public.",
+      "regenerate": "Générer un nouveau lien",
+      "regenerateHint": "L'ancien lien ne fonctionnera plus.",
+      "close": "Fermer"
+    },
+    "errors": {
+      "generic": "L'action n'a pas pu aboutir.",
+      "limit": "Vous avez atteint la limite autorisée.",
+      "stale": "L'ordre a changé dans un autre onglet ; nous l'avons actualisé.",
+      "productNotAvailable": "Ce produit n'est plus disponible.",
+      "noImage": "Ce produit n'a pas de photo.",
+      "rateLimited": "Trop d'actions à la suite. Attendez quelques minutes."
+    },
+    "lightbox": {
+      "close": "Fermer"
+    },
+    "viewer": {
+      "presentation": "Présentation",
+      "like": "J'aime",
+      "liked": "Vous aimez",
+      "notFound": "Ce tableau n'existe pas ou n'est plus public.",
+      "loadError": "Impossible de charger le tableau.",
+      "empty": "Ce tableau n'a pas encore d'épingles."
+    }
   }
 }

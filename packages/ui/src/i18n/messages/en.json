@@ -1540,5 +1540,115 @@
       },
       "leadCom": "{weeks, plural, one {(+# week for COM)} other {(+# weeks for COM)}}"
     }
+  },
+  "boards": {
+    "nav": "Boards",
+    "title": "My boards",
+    "subtitle": "Organize your visual ideas and present them to your clients.",
+    "create": "Create board",
+    "createTitle": "New board",
+    "name": "Name",
+    "namePlaceholder": "E.g.: Lumen offices — floor 3",
+    "description": "Description (optional)",
+    "visibility": "Visibility",
+    "public": "Public",
+    "publicHint": "Anyone with the link can see it (no prices).",
+    "private": "Private",
+    "privateHint": "Only you can see it.",
+    "cancel": "Cancel",
+    "save": "Save",
+    "creating": "Creating…",
+    "pinCount": "{count, plural, =0 {No pins} one {# pin} other {# pins}}",
+    "emptyTitle": "You have no boards yet",
+    "emptyDescription": "Create one to save catalog products, inspiration photos and AI images.",
+    "loadError": "We could not load your boards.",
+    "retry": "Retry",
+    "noCover": "No cover",
+    "back": "My boards",
+    "notFound": "This board does not exist or is not yours.",
+    "sections": {
+      "add": "Add section",
+      "placeholder": "E.g.: Chairs",
+      "unsectioned": "No section",
+      "rename": "Rename",
+      "delete": "Delete section",
+      "deleteConfirm": "Delete the section “{name}”? Its pins move to “No section”.",
+      "empty": "Drag pins here or use “Move to section”."
+    },
+    "addPin": "Add pin",
+    "addPinTitle": "Add a pin to the board",
+    "targetSection": "Save to",
+    "tabs": {
+      "catalog": "From catalog",
+      "upload": "Upload image",
+      "ai": "AI image"
+    },
+    "catalog": {
+      "search": "Search products",
+      "searchPlaceholder": "Name, SKU or manufacturer",
+      "empty": "No products match that search.",
+      "save": "Save",
+      "saved": "Saved"
+    },
+    "upload": {
+      "hint": "Upload an inspiration photo from your computer (JPG, PNG or WebP).",
+      "added": "Image added to the board."
+    },
+    "ai": {
+      "empty": "You have not saved any Finder images yet.",
+      "save": "Save",
+      "saved": "Saved",
+      "alt": "Image generated with {product}"
+    },
+    "pin": {
+      "open": "Open {title}",
+      "openImage": "View larger image",
+      "moveUp": "Move up: {title}",
+      "moveDown": "Move down: {title}",
+      "moveTo": "Move to section",
+      "delete": "Delete pin",
+      "deleteConfirm": "Delete this pin from the board?",
+      "cover": "Use as cover",
+      "isCover": "Cover",
+      "unavailable": "Product unavailable",
+      "likes": "{count, plural, one {# like} other {# likes}}",
+      "drag": "Drag to reorder",
+      "aiTitle": "AI image",
+      "imageTitle": "Inspiration image",
+      "moved": "Pin moved to position {position} of {total}."
+    },
+    "share": {
+      "button": "Share board",
+      "title": "Share board",
+      "description": "Your client sees the board without signing in, in presentation mode. Prices and margins are NEVER shown.",
+      "link": "Board link",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "makePublic": "Make it public",
+      "makePrivate": "Make it private",
+      "privateNote": "The board is private: the link will not work until you make it public.",
+      "regenerate": "Generate a new link",
+      "regenerateHint": "The previous link will stop working.",
+      "close": "Close"
+    },
+    "errors": {
+      "generic": "The action could not be completed.",
+      "limit": "You reached the allowed limit.",
+      "stale": "The order changed in another tab; we refreshed it.",
+      "productNotAvailable": "That product is no longer available.",
+      "noImage": "That product has no photo.",
+      "rateLimited": "Too many actions in a row. Wait a few minutes."
+    },
+    "lightbox": {
+      "close": "Close"
+    },
+    "viewer": {
+      "presentation": "Presentation",
+      "like": "Like",
+      "liked": "Liked",
+      "notFound": "This board does not exist or is no longer public.",
+      "loadError": "We could not load the board.",
+      "empty": "This board has no pins yet."
+    }
   }
 }
