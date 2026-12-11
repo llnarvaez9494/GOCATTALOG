@@ -12,7 +12,7 @@ import {
 import { Box, Images, ImageOff, PlayCircle, Ruler, Sofa } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import { useTranslations } from 'next-intl';
-import { useState, type MouseEvent } from 'react';
+import { useState, type MouseEvent, type ReactNode } from 'react';
 
 import { TechnicalDrawing } from './technical-drawing';
 
@@ -26,6 +26,8 @@ export interface GalleryItem {
   kind: GalleryItemKind;
   /** null = pendiente (no hay archivo): se muestra el estado vacío de ese tipo. */
   url: string | null;
+  /** Vista grande personalizada (p. ej. la foto con la tela COM aplicada, Prompt 17). */
+  render?: ReactNode;
 }
 
 export interface ProductGalleryProps {
@@ -56,6 +58,13 @@ export function ProductGallery({
   const [broken, setBroken] = useState<Record<string, boolean>>({});
   const [open3d, setOpen3d] = useState(false);
   const [openAll, setOpenAll] = useState(false);
+  // Al cambiar la configuración (otra foto de variante) se vuelve a mostrar la foto.
+  const photoKey = `${items[0]?.url ?? ''}|${items[0]?.render ? 'custom' : ''}`;
+  const [shownPhotoKey, setShownPhotoKey] = useState(photoKey);
+  if (shownPhotoKey !== photoKey) {
+    setShownPhotoKey(photoKey);
+    setActive(0);
+  }
   const current = items[active] ?? items[0];
 
   const drawingLabels = {
@@ -76,6 +85,7 @@ export function ProductGallery({
   };
 
   const renderImage = (item: GalleryItem, large: boolean) => {
+    if (item.render && large) return item.render;
     if (item.kind === 'drawing') {
       return dimensions ? (
         <TechnicalDrawing
@@ -119,6 +129,7 @@ export function ProductGallery({
         src={item.url}
         alt={`${name} — ${t(`kind.${item.kind}`)}`}
         className="size-full object-contain"
+        data-testid={item.kind === 'photo' ? 'gallery-photo' : undefined}
         onError={() => {
           setBroken((b) => ({ ...b, [key]: true }));
         }}

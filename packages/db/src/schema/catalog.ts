@@ -129,6 +129,11 @@ export const productVariants = pgTable(
       .default('0'),
     imageUrl: text('image_url'),
     available: boolean('available').notNull().default(true),
+    /**
+     * Quick-ship de esta configuración (Prompt 17). NULL = hereda el del producto
+     * (product_specs.quickship); false = esta variante no sale en quick-ship.
+     */
+    quickship: boolean('quickship'),
     createdAt: createdAt(),
   },
   (t) => [
@@ -297,6 +302,11 @@ export const productCom = pgTable(
     accepts: boolean('accepts').notNull().default(false),
     minYards: numeric('min_yards', { precision: 6, scale: 2, mode: 'string' }),
     extraLeadTimeDays: integer('extra_lead_time_days'),
+    /**
+     * Cargo extra por unidad con COM (Prompt 17). NULL = el fabricante no lo informó
+     * (el configurador lo muestra como pendiente); 0 = sin cargo.
+     */
+    upcharge: numeric('upcharge', { precision: 12, scale: 2, mode: 'string' }),
     /** Muestrario de telas: null = pendiente, [] = sin swatches. */
     swatchesJson: jsonb('swatches_json'),
     pendingFields: text('pending_fields')
@@ -314,6 +324,7 @@ export const productCom = pgTable(
     unique('product_com_product_uq').on(t.productId),
     index('product_com_tenant_product_idx').on(t.tenantId, t.productId),
     check('product_com_min_yards_ck', sql`${t.minYards} is null or ${t.minYards} > 0`),
+    check('product_com_upcharge_ck', sql`${t.upcharge} is null or ${t.upcharge} >= 0`),
   ],
 ).enableRLS();
 

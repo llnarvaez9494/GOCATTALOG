@@ -6,26 +6,37 @@ import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
 
 import { AppHeader } from '@/components/app-header';
+import type { ConfigData } from '@/components/product-sheet/configurator';
 import { ProductSheet, type ProductSheetData } from '@/components/product-sheet/sheet';
 import { RoleGate } from '@/components/role-gate';
 import { api, trpcErrorOf } from '@/lib/trpc';
 
 type LoadState =
   | { status: 'loading' }
-  | { status: 'ready'; sheet: ProductSheetData }
+  | { status: 'ready'; sheet: ProductSheetData; config: ConfigData | null }
   | { status: 'error'; notFound: boolean };
 
-/** Ficha de producto del diseñador (Prompt 13): /products/<id>. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Ficha de producto del diseñador (Prompt 13) con configurador (Prompt 17): /products/<id>. */
 function ProductSheetLoader({ productId }: { productId: string }) {
   const t = useTranslations('productSheet');
   const [state, setState] = useState<LoadState>({ status: 'loading' });
 
   const load = useCallback(() => {
     setState({ status: 'loading' });
-    api.productSheet.get
-      .query({ productId })
-      .then((sheet) => {
-        setState({ status: 'ready', sheet });
+    // ?variant=<id>: llega desde el Finder ("Personalizar") con esa variante preseleccionada.
+    const variant = new URLSearchParams(window.location.search).get('variant');
+    const variantId = variant && UUID.test(variant) ? variant : undefined;
+    Promise.all([
+      api.productSheet.get.query({ productId }),
+      // Sin configurador la ficha sigue funcionando (precio "desde", como antes).
+      api.productSheet.configuration
+        .query({ productId, ...(variantId ? { variantId } : {}) })
+        .catch(() => null),
+    ])
+      .then(([sheet, config]) => {
+        setState({ status: 'ready', sheet, config });
       })
       .catch((e: unknown) => {
         const { code } = trpcErrorOf(e);
@@ -56,7 +67,7 @@ function ProductSheetLoader({ productId }: { productId: string }) {
       <ErrorState title={t('loadError')} onRetry={load} />
     );
   }
-  return <ProductSheet initial={state.sheet} />;
+  return <ProductSheet initial={state.sheet} config={state.config} />;
 }
 
 export default function ProductSheetPage() {

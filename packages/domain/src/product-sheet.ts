@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { CERTIFICATION_FAMILIES } from './catalog';
+import { configurationInputSchema } from './configurator';
 import type { CertificationCode } from './vocabulary';
 
 /**
@@ -80,6 +81,8 @@ export const MAX_QUOTE_QUANTITY = 10_000;
 export const addToQuoteInputSchema = z.object({
   productId: z.uuid(),
   quantity: z.int().min(1).max(MAX_QUOTE_QUANTITY),
+  /** Configuración elegida (Prompt 17). Obligatoria si el producto tiene variantes. */
+  configuration: configurationInputSchema.optional(),
 });
 
 /** Familia visible de cada certificación (el badge muestra la familia, no el código). */

@@ -3,6 +3,7 @@
 import {
   BeforeAfter,
   Button,
+  buttonVariants,
   Card,
   CardContent,
   Dialog,
@@ -22,7 +23,9 @@ import {
   Save,
   Sparkles,
   SplitSquareHorizontal,
+  Wand2,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
@@ -357,6 +360,15 @@ export function ReplaceView({
               ? t('regenerate')
               : t('regenerateLeft', { count: remaining })}
           </Button>
+          {/* Configurador (Prompt 17): abre la ficha con esta misma variante preseleccionada. */}
+          <Link
+            href={`/products/${product.productId}${product.variantId ? `?variant=${product.variantId}` : ''}`}
+            className={buttonVariants({ variant: 'outline' })}
+            data-testid="finder-replace-customize"
+          >
+            <Wand2 aria-hidden="true" />
+            {t('customize')}
+          </Link>
           <Button variant="ghost" onClick={onBack}>
             {t('backToCatalog')}
           </Button>

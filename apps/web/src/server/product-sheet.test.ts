@@ -22,6 +22,8 @@ afterEach(async () => {
 const as = (email: string) => h.caller(h.tokenFor(email));
 const maria = () => as(SEED_EMAILS.designer);
 const ARIA = SEED_IDS.product(1); // 685,00 · direct_purchase_enabled · variantes +0/+45/+90
+/** Configuración base de Aria: malla negra (sin grado de tela). */
+const ARIA_BASE = { selection: { upholstery: 'mesh', frameColor: 'black', 'x:grade': '' } };
 const SUMMIT = SEED_IDS.product(2); // 1.450,00 · sin compra directa · sin diseñador ni vigencia
 
 async function unlinkedDesigner() {
@@ -159,9 +161,17 @@ describe('productSheet.requestField', () => {
 
 describe('productSheet.addToQuote', () => {
   it('crea la cotización borrador, suma cantidades y calcula el total en el servidor', async () => {
-    const a = await maria().productSheet.addToQuote({ productId: ARIA, quantity: 4 });
+    const a = await maria().productSheet.addToQuote({
+      productId: ARIA,
+      quantity: 4,
+      configuration: ARIA_BASE,
+    });
     expect(a).toMatchObject({ itemCount: 1, productQuantity: 4 });
-    const b = await maria().productSheet.addToQuote({ productId: ARIA, quantity: 2 });
+    const b = await maria().productSheet.addToQuote({
+      productId: ARIA,
+      quantity: 2,
+      configuration: ARIA_BASE,
+    });
     expect(b).toMatchObject({ quoteId: a.quoteId, itemCount: 1, productQuantity: 6 });
     const [quote] = await h.services.db
       .select()

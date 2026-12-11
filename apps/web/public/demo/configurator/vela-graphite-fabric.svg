@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 320" width="800" height="640">
+<defs><pattern id="u" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#3f4852"/><circle cx="2" cy="2" r="1" fill="#55606b"/><circle cx="5" cy="5" r="1" fill="#55606b"/></pattern></defs>
+<rect width="400" height="320" fill="#ffffff"/>
+<rect x="148" y="40" width="104" height="112" rx="22" fill="url(#u)" stroke="#5b6168" stroke-width="6"/>
+<rect x="194" y="150" width="12" height="2" fill="#5b6168"/>
+<rect x="124" y="150" width="152" height="32" rx="12" fill="url(#u)" stroke="#5b6168" stroke-width="5"/>
+<rect x="114" y="116" width="10" height="40" rx="4" fill="#5b6168"/><rect x="104" y="110" width="34" height="9" rx="4" fill="#5b6168"/>
+<rect x="276" y="116" width="10" height="40" rx="4" fill="#5b6168"/><rect x="262" y="110" width="34" height="9" rx="4" fill="#5b6168"/>
+<rect x="194" y="180" width="12" height="50" fill="#8a9099"/>
+<path d="M200 230 L120 248 M200 230 L280 248 M200 230 L160 258 M200 230 L240 258" stroke="#5b6168" stroke-width="9" stroke-linecap="round"/>
+<circle cx="120" cy="256" r="8" fill="#1d1f22"/><circle cx="280" cy="256" r="8" fill="#1d1f22"/><circle cx="160" cy="266" r="8" fill="#1d1f22"/><circle cx="240" cy="266" r="8" fill="#1d1f22"/>
+</svg>

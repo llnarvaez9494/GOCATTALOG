@@ -127,6 +127,8 @@ export const PRODUCT_SHEET_RATE_LIMITS = {
   /** "Solicitar al fabricante": cada campo cuenta una vez; esto frena el abuso. */
   fieldRequestPerUser: { name: 'sheet:request:user', limit: 60, windowMs: 60 * MINUTE },
   addToQuotePerUser: { name: 'sheet:quote:user', limit: 120, windowMs: 60 * MINUTE },
+  /** Fotos de tela COM del configurador (se guardan en el bucket privado del diseñador). */
+  comUploadPerUser: { name: 'sheet:com:user', limit: 30, windowMs: 60 * MINUTE },
 } as const satisfies Record<string, RateLimitRule>;
 
 export const FINDER_RATE_LIMITS = {

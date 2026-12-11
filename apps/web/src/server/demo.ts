@@ -15,6 +15,7 @@ import { createMemoryAssetStorage, MEMORY_EVIDENCE_PREFIX } from './assets';
 import { createFinderDetector } from './finder-detection';
 import { createFinderReplacer } from './finder-replace';
 import { indexCatalogEmbeddings } from './finder-match';
+import { seedConfiguratorDemo } from './configurator-demo';
 import { seedFinderMatchDemo } from './finder-match-demo';
 import { createMemorySpacePhotoStorage } from './space-photos-storage';
 import { createMemoryMailer } from './notify';
@@ -131,6 +132,8 @@ async function createDemoServices(): Promise<Services> {
   // Finder Match: segundo fabricante con sillas operativas + embeddings de todo el catálogo.
   const embedder = resolveEmbedding(readAIEnv(process.env), { logger: silentLogger }).backend;
   await seedFinderMatchDemo(t.db);
+  // Configurador (Prompt 17): matriz de opciones de la silla Vela (antes de indexar).
+  await seedConfiguratorDemo(t.db);
   await indexCatalogEmbeddings(t.db, embedder);
   const auth = new FakeAuthProvider();
   for (const email of DEMO_ACCOUNTS) auth.addAccount(email, DEMO_PASSWORD, true);
