@@ -31,6 +31,7 @@ describe('archivos de migración', () => {
       '0012_product_sheet',
       '0013_finder_match',
       '0014_finder_replace',
+      '0015_product_configurator',
     ]);
     for (const m of migrations) {
       expect(splitStatements(m.up).length).toBeGreaterThan(0);

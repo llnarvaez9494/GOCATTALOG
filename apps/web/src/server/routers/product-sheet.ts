@@ -2,6 +2,8 @@ import { and, eq, isNull, schema, sql } from '@gocattalog/db';
 import {
   addToQuoteInputSchema,
   ASSET_TYPES,
+  comFabricUploadInputSchema,
+  configuratorGetInputSchema,
   certificationBadgeOf,
   fromPrice,
   minConfiguredPrice,
@@ -17,6 +19,14 @@ import { TRPCError } from '@trpc/server';
 
 import { AUDIT_ACTIONS, recordAudit } from '../audit';
 import {
+  comFabricKey,
+  ConfigurationError,
+  configuratorView,
+  loadConfigSource,
+  normalizeFabricImage,
+  resolveConfiguration,
+} from '../configurator';
+import {
   canSubmitFormalQuote,
   canViewTradePrices,
   isActiveDesignerStatus,
@@ -25,6 +35,7 @@ import {
   type TenantAccess,
 } from '../policy';
 import { PRODUCT_SHEET_RATE_LIMITS } from '../rate-limit';
+import { VIEW_URL_TTL_SECONDS } from '../space-photos-storage';
 import {
   designerProcedure,
   enforceRateLimits,
@@ -37,6 +48,16 @@ import { PUBLISHED_PRODUCT_STATUS } from './catalog';
 const { products, productVariants, productSpecs, productCertifications, productAssets } = schema;
 
 const notFound = () => new TRPCError({ code: 'NOT_FOUND', message: 'Producto no encontrado' });
+
+/** Errores del configurador → BAD_REQUEST con código estable (la UI los explica). */
+function configGuard<T>(promise: Promise<T>): Promise<T> {
+  return promise.catch((error: unknown) => {
+    if (error instanceof ConfigurationError) {
+      throw new TRPCError({ code: 'BAD_REQUEST', message: error.code });
+    }
+    throw error;
+  });
+}
 
 /** Grupos del acordeón de descargas (orden de la pestaña) y lo que se espera en cada uno. */
 const DOWNLOAD_GROUPS = ['technical', 'commercial', 'sustainability', 'manuals'] as const;
@@ -297,19 +318,73 @@ export const productSheetRouter = router({
     }),
 
   /**
-   * "Añadir a cotización": suma el producto a la cotización BORRADOR del diseñador con ese
-   * fabricante (la crea si no existe). El precio unitario es el "desde" exacto, calculado aquí;
-   * enviarla formalmente sigue exigiendo vínculo aprobado (quotes.submitFormal).
+   * Configurador (Prompt 17): selectores según la categoría, cada configuración válida (variante
+   * disponible) con su precio, imagen y quick-ship ya calculados, más COM y plazo. La UI cambia
+   * precio e imagen al instante eligiendo entre estos valores, sin volver a consultar.
+   */
+  configuration: protectedProcedure
+    .input(configuratorGetInputSchema)
+    .query(async ({ ctx, input }) => {
+      const { product } = await publishedProduct(ctx, input.productId);
+      const access = await sheetAccess(ctx, ctx.user, product.tenantId);
+      const src = await loadConfigSource(ctx.services.db, product);
+      return configuratorView(product, src, {
+        exact: access !== 'browse',
+        ...(input.variantId ? { preferVariantId: input.variantId } : {}),
+      });
+    }),
+
+  /**
+   * COM: el diseñador sube la foto de su tela. Se guarda (JPEG reducido) en su carpeta privada
+   * del bucket de fotos; el id se envía luego con "Añadir a cotización".
+   */
+  uploadComFabric: designerProcedure
+    .input(comFabricUploadInputSchema)
+    .mutation(async ({ ctx, input }) => {
+      const { product } = await publishedProduct(ctx, input.productId);
+      await sheetAccess(ctx, ctx.user, product.tenantId);
+      const [com] = await ctx.services.db
+        .select({ accepts: schema.productCom.accepts })
+        .from(schema.productCom)
+        .where(eq(schema.productCom.productId, product.id))
+        .limit(1);
+      if (com?.accepts !== true) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'COM_NOT_ACCEPTED' });
+      }
+      await enforceRateLimits(ctx, [[PRODUCT_SHEET_RATE_LIMITS.comUploadPerUser, ctx.user.id]]);
+      const bytes = await configGuard(normalizeFabricImage(input.image.base64));
+      const fabricId = crypto.randomUUID();
+      const key = comFabricKey(ctx.designer.id, fabricId);
+      await ctx.services.spacePhotos.put(key, bytes, 'image/jpeg');
+      return {
+        fabricId,
+        viewUrl: await ctx.services.spacePhotos.createReadUrl(key, VIEW_URL_TTL_SECONDS),
+      };
+    }),
+
+  /**
+   * "Añadir a cotización": suma la CONFIGURACIÓN EXACTA a la cotización borrador del diseñador
+   * con ese fabricante (la crea si no existe). El servidor resuelve la selección a una variante
+   * disponible (o rechaza la combinación), valida COM y calcula el precio unitario; guarda
+   * `variant_id` y la configuración completa en `quote_items.configuration_json`. Enviarla
+   * formalmente sigue exigiendo vínculo aprobado (quotes.submitFormal).
    */
   addToQuote: designerProcedure.input(addToQuoteInputSchema).mutation(async ({ ctx, input }) => {
     const { product } = await publishedProduct(ctx, input.productId);
     await sheetAccess(ctx, ctx.user, product.tenantId);
     await enforceRateLimits(ctx, [[PRODUCT_SHEET_RATE_LIMITS.addToQuotePerUser, ctx.user.id]]);
-    const unitPrice = minConfiguredPrice(
-      product.basePrice,
-      await availableVariants(ctx, product.id),
-    );
     const designerId = ctx.designer.id;
+    const src = await loadConfigSource(ctx.services.db, product);
+    const config = await configGuard(
+      resolveConfiguration({
+        product,
+        src,
+        configuration: input.configuration,
+        designerId,
+        fabricExists: async (key) => (await ctx.services.spacePhotos.read(key)) !== null,
+      }),
+    );
+    const { unitPrice, variantId, fabricKey, configurationJson } = config;
     return ctx.services.db.transaction(async (tx) => {
       const { quotes, quoteItems } = schema;
       let [quote] = await tx
@@ -331,6 +406,7 @@ export const productSheetRouter = router({
           .returning({ id: quotes.id });
       }
       if (!quote) throw new Error('No se pudo crear la cotización');
+      // Misma línea = mismo producto, misma variante y misma tela COM (o ninguna).
       const [existing] = await tx
         .select({ id: quoteItems.id, quantity: quoteItems.quantity })
         .from(quoteItems)
@@ -338,24 +414,34 @@ export const productSheetRouter = router({
           and(
             eq(quoteItems.quoteId, quote.id),
             eq(quoteItems.productId, product.id),
-            isNull(quoteItems.variantId),
+            variantId ? eq(quoteItems.variantId, variantId) : isNull(quoteItems.variantId),
+            sql`coalesce(${quoteItems.configurationJson}->'com'->>'fabricKey', '') = ${fabricKey ?? ''}`,
           ),
         )
         .limit(1);
       const quantity = (existing?.quantity ?? 0) + input.quantity;
+      let lineId: string;
       if (existing) {
         await tx
           .update(quoteItems)
-          .set({ quantity, unitPrice })
+          .set({ quantity, unitPrice, configurationJson })
           .where(eq(quoteItems.id, existing.id));
+        lineId = existing.id;
       } else {
-        await tx.insert(quoteItems).values({
-          tenantId: product.tenantId,
-          quoteId: quote.id,
-          productId: product.id,
-          quantity,
-          unitPrice,
-        });
+        const [line] = await tx
+          .insert(quoteItems)
+          .values({
+            tenantId: product.tenantId,
+            quoteId: quote.id,
+            productId: product.id,
+            variantId,
+            quantity,
+            unitPrice,
+            configurationJson,
+          })
+          .returning({ id: quoteItems.id });
+        if (!line) throw new Error('No se pudo guardar el ítem');
+        lineId = line.id;
       }
       const [totals] = await tx
         .select({
@@ -368,7 +454,14 @@ export const productSheetRouter = router({
         .update(quotes)
         .set({ total: totals?.total ?? '0', updatedAt: ctx.services.now() })
         .where(eq(quotes.id, quote.id));
-      return { quoteId: quote.id, itemCount: totals?.items ?? 0, productQuantity: quantity };
+      return {
+        quoteId: quote.id,
+        lineId,
+        itemCount: totals?.items ?? 0,
+        productQuantity: quantity,
+        variantId,
+        unitPrice,
+      };
     });
   }),
 });

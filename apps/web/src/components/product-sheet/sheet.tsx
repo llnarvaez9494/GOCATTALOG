@@ -1,6 +1,12 @@
 'use client';
 
-import { inchesToCm, MAX_QUOTE_QUANTITY, type SheetField } from '@gocattalog/domain';
+import {
+  inchesToCm,
+  MAX_QUOTE_QUANTITY,
+  type ConfigAttrs,
+  type ConfigurationInput,
+  type SheetField,
+} from '@gocattalog/domain';
 import { Badge, Button, Input, Tabs, TabsContent, TabsList, TabsTrigger } from '@gocattalog/ui';
 import {
   BadgeCheck,
@@ -20,6 +26,16 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 
 import { api, trpcErrorOf } from '@/lib/trpc';
 
+import {
+  ConfiguratorPanel,
+  ConfiguredImage,
+  deriveConfig,
+  fabricFileToJpeg,
+  useDescribe,
+  type ComState,
+  type ConfigData,
+  type DerivedConfig,
+} from './configurator';
 import { ProductGallery, type GalleryItem } from './gallery';
 import { TechnicalDrawing } from './technical-drawing';
 
@@ -156,7 +172,19 @@ function BuyPanelHeader({ sheet }: { sheet: ProductSheetData }) {
   );
 }
 
-function BuyPanel({ sheet }: { sheet: ProductSheetData }) {
+/** Configuración actual (Prompt 17): precio, plazo y quick-ship salen de aquí, no del "desde". */
+interface BuyConfig {
+  data: ConfigData;
+  derived: DerivedConfig;
+  /** Lo que se envía a addToQuote; el servidor lo vuelve a resolver y validar. */
+  input: ConfigurationInput;
+  summary: string;
+}
+
+const weeksRange = (min: number, max: number | null) =>
+  max !== null && max !== min ? `${String(min)}-${String(max)}` : String(min);
+
+function BuyPanel({ sheet, config }: { sheet: ProductSheetData; config: BuyConfig | null }) {
   const t = useTranslations('productSheet');
   const f = useFormat();
   const [qty, setQty] = useState('1');
@@ -167,25 +195,46 @@ function BuyPanel({ sheet }: { sheet: ProductSheetData }) {
     | null
   >(null);
   const [busy, setBusy] = useState(false);
+  const tc = useTranslations('productSheet.config');
   const quantity = Number(qty);
   const validQty = Number.isInteger(quantity) && quantity >= 1 && quantity <= MAX_QUOTE_QUANTITY;
   const lead = sheet.leadTime;
   const a = sheet.availability;
+  const derived = config?.derived ?? null;
+  // Combinación inexistente o COM sin foto de tela → no se puede cotizar.
+  const blockedBy = !derived
+    ? null
+    : !derived.valid
+      ? tc('unavailableBlock')
+      : derived.comMissingFabric
+        ? tc('needFabricBlock')
+        : null;
 
   const add = () => {
     if (!validQty) return;
     setBusy(true);
     setStatus(null);
     api.productSheet.addToQuote
-      .mutate({ productId: sheet.id, quantity })
+      .mutate({
+        productId: sheet.id,
+        quantity,
+        ...(config ? { configuration: config.input } : {}),
+      })
       .then((r) => {
         setStatus({ kind: 'added', count: r.productQuantity });
       })
       .catch((e: unknown) => {
-        const { code } = trpcErrorOf(e);
+        const { code, message } = trpcErrorOf(e);
         setStatus({
           kind: 'error',
-          message: code === 'TOO_MANY_REQUESTS' ? t('buy.rateLimited') : t('buy.error'),
+          message:
+            code === 'TOO_MANY_REQUESTS'
+              ? t('buy.rateLimited')
+              : message === 'COMBINATION_UNAVAILABLE'
+                ? tc('serverUnavailable')
+                : message === 'COM_FABRIC_NOT_FOUND'
+                  ? tc('serverFabric')
+                  : t('buy.error'),
         });
       })
       .finally(() => {
@@ -196,12 +245,32 @@ function BuyPanel({ sheet }: { sheet: ProductSheetData }) {
   return (
     <div className="grid gap-4 rounded-lg border p-4 sm:p-5" data-testid="buy-panel">
       <div className="grid gap-1">
-        <p className="text-sm text-muted-foreground">
-          {sheet.price.visibility === 'exact' ? t('price.from') : t('price.fromBand')}
-        </p>
-        <p className="text-3xl font-semibold" data-testid="from-price">
-          {f.money(sheet.price.from, sheet.price.currency)}
-        </p>
+        {derived && config ? (
+          <>
+            <p className="text-sm text-muted-foreground">
+              {!derived.valid
+                ? tc('priceNa')
+                : config.data.visibility === 'exact'
+                  ? tc('priceExact')
+                  : tc('priceBand')}
+            </p>
+            <p className="text-3xl font-semibold" data-testid="config-price" aria-live="polite">
+              {derived.price !== null ? f.money(derived.price, config.data.currency) : '—'}
+            </p>
+            <p className="text-xs text-muted-foreground" data-testid="from-price">
+              {tc('fromHint', { amount: f.money(sheet.price.from, sheet.price.currency) })}
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground">
+              {sheet.price.visibility === 'exact' ? t('price.from') : t('price.fromBand')}
+            </p>
+            <p className="text-3xl font-semibold" data-testid="from-price">
+              {f.money(sheet.price.from, sheet.price.currency)}
+            </p>
+          </>
+        )}
         <div className="flex flex-wrap items-center gap-2 text-sm">
           {sheet.price.validUntil ? (
             <Badge variant="muted" data-testid="price-valid-until">
@@ -222,10 +291,34 @@ function BuyPanel({ sheet }: { sheet: ProductSheetData }) {
         <div className="flex items-start gap-2">
           <Clock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
           <dt className="sr-only">{t('leadTime.label')}</dt>
-          <dd data-testid="lead-time">
+          <dd data-testid="lead-time" aria-live="polite">
             {lead.minWeeks === null ? (
               <span className="flex flex-wrap items-center gap-1">
                 {t('leadTime.label')}: <PendingValue field="lead_time" />
+              </span>
+            ) : derived && derived.leadTime.minWeeks !== null ? (
+              <span className="grid gap-0.5">
+                <span>
+                  {tc('leadTime', {
+                    range: weeksRange(derived.leadTime.minWeeks, derived.leadTime.maxWeeks),
+                    weeks: derived.leadTime.maxWeeks ?? derived.leadTime.minWeeks,
+                  })}
+                  {derived.leadTime.comWeeks > 0
+                    ? ` ${tc('leadCom', { weeks: derived.leadTime.comWeeks })}`
+                    : ''}
+                  {derived.leadTime.comPending ? ` ${tc('leadComPending')}` : ''}
+                </span>
+                {derived.leadTime.comWeeks > 0 && derived.leadTime.totalMinWeeks !== null ? (
+                  <span className="font-medium" data-testid="lead-time-total">
+                    {tc('leadTimeTotal', {
+                      range: weeksRange(
+                        derived.leadTime.totalMinWeeks,
+                        derived.leadTime.totalMaxWeeks,
+                      ),
+                      weeks: derived.leadTime.totalMaxWeeks ?? derived.leadTime.totalMinWeeks,
+                    })}
+                  </span>
+                ) : null}
               </span>
             ) : (
               t('leadTime.value', {
@@ -250,7 +343,19 @@ function BuyPanel({ sheet }: { sheet: ProductSheetData }) {
             <Badge variant={a.status === 'in_stock' ? 'success' : 'secondary'}>
               {t(`availability.${a.status}`)}
             </Badge>
-            {a.quickship ? (
+            {derived && config ? (
+              derived.quickship ? (
+                <Badge variant="accent" data-testid="config-quickship" data-quickship="true">
+                  {config.data.quickshipDays
+                    ? tc('quickshipOnDays', { days: config.data.quickshipDays })
+                    : tc('quickshipOn')}
+                </Badge>
+              ) : (
+                <Badge variant="muted" data-testid="config-quickship" data-quickship="false">
+                  {derived.comOn && a.quickship ? tc('quickshipComOff') : tc('quickshipOff')}
+                </Badge>
+              )
+            ) : a.quickship ? (
               <Badge variant="accent">
                 {a.quickshipDays
                   ? t('availability.quickshipDays', { days: a.quickshipDays })
@@ -290,15 +395,26 @@ function BuyPanel({ sheet }: { sheet: ProductSheetData }) {
             {t('buy.enterprise', { n: sheet.price.enterpriseThreshold })}
           </p>
         ) : null}
-        <Button size="lg" onClick={add} disabled={!validQty || busy} data-testid="add-to-quote">
+        <Button
+          size="lg"
+          onClick={add}
+          disabled={!validQty || busy || blockedBy !== null}
+          aria-describedby={blockedBy ? 'add-blocked' : undefined}
+          data-testid="add-to-quote"
+        >
           <FileText aria-hidden="true" />
           {t('buy.addToQuote')}
         </Button>
+        {blockedBy ? (
+          <p id="add-blocked" className="text-xs text-muted-foreground" data-testid="add-blocked">
+            {blockedBy}
+          </p>
+        ) : null}
         {sheet.directPurchaseEnabled ? (
           <Button
             size="lg"
             variant="outline"
-            disabled={!validQty}
+            disabled={!validQty || blockedBy !== null}
             onClick={() => {
               setStatus({ kind: 'buySoon' });
             }}
@@ -312,6 +428,7 @@ function BuyPanel({ sheet }: { sheet: ProductSheetData }) {
           <p className="flex items-center gap-1 text-sm text-success-foreground" role="status">
             <BadgeCheck aria-hidden="true" className="size-4" />
             {t('buy.added', { count: status.count })}
+            {config?.summary ? ` · ${tc('summary', { summary: config.summary })}` : ''}
           </p>
         ) : null}
         {status?.kind === 'buySoon' ? (
@@ -487,9 +604,24 @@ function Downloads({ sheet }: { sheet: ProductSheetData }) {
 
 /* ───────── Ficha completa ───────── */
 
-export function ProductSheet({ initial }: { initial: ProductSheetData }) {
+export function ProductSheet({
+  initial,
+  config = null,
+}: {
+  initial: ProductSheetData;
+  /** Configurador (Prompt 17); null = sin datos de configuración (ficha como en el Prompt 13). */
+  config?: ConfigData | null;
+}) {
   const t = useTranslations('productSheet');
   const tg = useTranslations('productSheet.gallery');
+  const tc = useTranslations('productSheet.config');
+  const describe = useDescribe();
+  const [selection, setSelection] = useState<ConfigAttrs>(() => config?.defaultSelection ?? {});
+  const [changed, setChanged] = useState<string | null>(null);
+  const [com, setCom] = useState<ComState>({ enabled: false, fabric: null });
+  const [fabricBusy, setFabricBusy] = useState(false);
+  const [fabricError, setFabricError] = useState<string | null>(null);
+  const derived = config ? deriveConfig(config, selection, com) : null;
   const [requested, setRequested] = useState(() => new Set<SheetField>(initial.requested));
   const [busy, setBusy] = useState<SheetField | null>(null);
   const [requestError, setRequestError] = useState(false);
@@ -511,8 +643,56 @@ export function ProductSheet({ initial }: { initial: ProductSheetData }) {
       });
   };
 
+  const onFabricFile = (file: File) => {
+    setFabricBusy(true);
+    setFabricError(null);
+    fabricFileToJpeg(file)
+      .catch(() => {
+        throw new Error('INVALID_FABRIC_IMAGE');
+      })
+      .then(({ base64, previewUrl }) =>
+        api.productSheet.uploadComFabric
+          .mutate({ productId: sheet.id, image: { mimeType: 'image/jpeg', base64 } })
+          .then((r) => {
+            setCom((c) => {
+              if (c.fabric) URL.revokeObjectURL(c.fabric.previewUrl);
+              return { ...c, fabric: { fabricId: r.fabricId, previewUrl } };
+            });
+          }),
+      )
+      .catch((e: unknown) => {
+        const { code, message } = trpcErrorOf(e);
+        setFabricError(
+          message === 'INVALID_FABRIC_IMAGE'
+            ? tc('com.invalidImage')
+            : message === 'COM_NOT_ACCEPTED'
+              ? tc('com.notAccepted')
+              : code === 'PAYLOAD_TOO_LARGE'
+                ? tc('com.tooLarge')
+                : code === 'TOO_MANY_REQUESTS'
+                  ? t('buy.rateLimited')
+                  : tc('com.uploadError'),
+        );
+      })
+      .finally(() => {
+        setFabricBusy(false);
+      });
+  };
+
+  const photoUrl = derived?.imageUrl ?? sheet.media.main;
+  const photoAlt = `${sheet.name} — ${tg('kind.photo')}`;
   const items: GalleryItem[] = [
-    { kind: 'photo', url: sheet.media.main },
+    {
+      kind: 'photo',
+      url: photoUrl,
+      ...(derived?.comOn && com.fabric
+        ? {
+            render: (
+              <ConfiguredImage src={photoUrl} fabricSrc={com.fabric.previewUrl} alt={photoAlt} />
+            ),
+          }
+        : {}),
+    },
     { kind: 'ambient', url: sheet.media.ambient },
     { kind: 'video', url: sheet.media.video },
     ...(sheet.specs.dimensions ? [{ kind: 'drawing' as const, url: null }] : []),
@@ -544,8 +724,47 @@ export function ProductSheet({ initial }: { initial: ProductSheetData }) {
               </p>
             ) : null}
           </div>
-          <div className="self-start md:col-start-2 md:row-start-2">
-            <BuyPanel sheet={sheet} />
+          <div className="grid gap-4 self-start md:col-start-2 md:row-start-2">
+            {config && (config.selectors.length > 0 || config.com) ? (
+              <div className="rounded-lg border p-4 sm:p-5">
+                <ConfiguratorPanel
+                  data={config}
+                  selection={selection}
+                  changed={changed}
+                  com={com}
+                  fabricBusy={fabricBusy}
+                  fabricError={fabricError}
+                  onSelect={(code, value) => {
+                    setSelection((prev) => ({ ...prev, [code]: value }));
+                    setChanged(code);
+                  }}
+                  onUseVariant={(next) => {
+                    setSelection(next);
+                    setChanged(null);
+                  }}
+                  onComToggle={(enabled) => {
+                    setCom((c) => ({ ...c, enabled }));
+                  }}
+                  onFabricFile={onFabricFile}
+                />
+              </div>
+            ) : null}
+            <BuyPanel
+              sheet={sheet}
+              config={
+                config && derived
+                  ? {
+                      data: config,
+                      derived,
+                      input: {
+                        selection,
+                        com: derived.comOn && com.fabric ? { fabricId: com.fabric.fabricId } : null,
+                      },
+                      summary: derived.variant ? describe(config, derived.variant) : '',
+                    }
+                  : null
+              }
+            />
           </div>
         </div>
 

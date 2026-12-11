@@ -70,6 +70,11 @@ export const quoteItems = pgTable(
     variantId: uuid('variant_id'),
     quantity: integer('quantity').notNull(),
     unitPrice: numeric('unit_price', { precision: 12, scale: 2, mode: 'string' }).notNull(),
+    /**
+     * Configuración exacta elegida en el configurador (Prompt 17): atributos, COM (foto de la
+     * tela), desglose del precio y plazo. NULL = ítem sin configurar (anterior al Prompt 17).
+     */
+    configurationJson: jsonb('configuration_json'),
     createdAt: createdAt(),
   },
   (t) => [
@@ -92,5 +97,9 @@ export const quoteItems = pgTable(
     index('quote_items_tenant_quote_idx').on(t.tenantId, t.quoteId),
     check('quote_items_quantity_ck', sql`${t.quantity} > 0`),
     check('quote_items_unit_price_ck', sql`${t.unitPrice} >= 0`),
+    check(
+      'quote_items_configuration_ck',
+      sql`${t.configurationJson} is null or jsonb_typeof(${t.configurationJson}) = 'object'`,
+    ),
   ],
 ).enableRLS();
