@@ -1,7 +1,12 @@
 import { and, desc, eq, isNotNull, schema, sql } from '@gocattalog/db';
 import {
+  chatEditArea,
+  chatEditInstruction,
+  finderChatInputSchema,
   FREE_REGENERATIONS_PER_SESSION,
   paddedBox,
+  parseChatInstruction,
+  pickRemovalTarget,
   regenerationsRemaining,
   renderIdInputSchema,
   REPLACE_STALE_MS,
@@ -9,7 +14,9 @@ import {
   replacePromptContext,
   replaceSessionInputSchema,
   replaceStartInputSchema,
+  type ChatParams,
   type DetectedOfficeObject,
+  type NormalizedBox,
   type RenderErrorCode,
   type RenderStatus,
 } from '@gocattalog/domain';
@@ -31,6 +38,7 @@ import { designerProcedure, enforceRateLimits, router, type Context } from '../t
 
 type SessionRow = typeof schema.finderReplaceSessions.$inferSelect;
 type RenderRow = typeof schema.finderRenders.$inferSelect;
+type ChatRow = typeof schema.finderChatMessages.$inferSelect;
 /** Contexto de designerProcedure: el guard agrega el perfil del diseñador. */
 type DesignerContext = Context & { designer: { id: string; premiumStatus: 'free' | 'premium' } };
 
@@ -73,7 +81,69 @@ async function renderOut(ctx: DesignerContext, r: RenderRow | undefined) {
     height: r.height,
     savedAt: r.savedAt?.toISOString() ?? null,
     createdAt: r.createdAt.toISOString(),
+    kind: r.kind,
   };
+}
+
+const chatOut = (m: ChatRow) => ({
+  id: m.id,
+  message: m.message,
+  intent: m.intent as ChatParams['intent'] | null,
+  params: m.params as ChatParams | null,
+  outcome: m.outcome,
+  reason: m.reason,
+  renderId: m.renderId,
+  createdAt: m.createdAt.toISOString(),
+});
+
+/** Última imagen buena de la sesión: la base sobre la que edita el chat. */
+async function latestSucceeded(ctx: DesignerContext, sessionId: string) {
+  const [r] = await ctx.services.db
+    .select()
+    .from(schema.finderRenders)
+    .where(
+      and(
+        eq(schema.finderRenders.sessionId, sessionId),
+        eq(schema.finderRenders.status, 'succeeded'),
+      ),
+    )
+    .orderBy(desc(schema.finderRenders.attempt))
+    .limit(1);
+  return r;
+}
+
+/** Devuelve 1 regeneración (generación fallida o que no llegó a empezar). */
+async function refund(ctx: DesignerContext, sessionId: string) {
+  await ctx.services.db
+    .update(schema.finderReplaceSessions)
+    .set({
+      regenerationsUsed: sql`greatest(${schema.finderReplaceSessions.regenerationsUsed} - 1, 0)`,
+    })
+    .where(eq(schema.finderReplaceSessions.id, sessionId));
+}
+
+/**
+ * Consumo ATÓMICO de 1 regeneración: el tope Free se verifica en el mismo UPDATE (contador en
+ * la base, sin carreras entre pestañas ni mensajes simultáneos). null = bolsa agotada.
+ */
+async function consumeRegeneration(ctx: DesignerContext, sessionId: string) {
+  const premium = ctx.designer.premiumStatus === 'premium';
+  const [updated] = await ctx.services.db
+    .update(schema.finderReplaceSessions)
+    .set({
+      regenerationsUsed: sql`${schema.finderReplaceSessions.regenerationsUsed} + 1`,
+      updatedAt: ctx.services.now(),
+    })
+    .where(
+      and(
+        eq(schema.finderReplaceSessions.id, sessionId),
+        premium
+          ? sql`true`
+          : sql`${schema.finderReplaceSessions.regenerationsUsed} < ${FREE_REGENERATIONS_PER_SESSION}`,
+      ),
+    )
+    .returning();
+  return updated ?? null;
 }
 
 async function latestRender(ctx: DesignerContext, sessionId: string) {
@@ -143,12 +213,26 @@ const productOf = (ctx: DesignerContext, s: SessionRow) =>
  * original y guardado en el bucket privado del diseñador. Si falla, el render queda `failed`
  * con su código y `refund` devuelve la regeneración consumida.
  */
+/** Qué genera: un reemplazo sobre la foto original o una edición de chat sobre la imagen actual. */
+type GenerateJob =
+  | { kind: 'replace' }
+  | {
+      kind: 'chat';
+      /** Render (succeeded) sobre el que se edita. */
+      base: RenderRow;
+      /** Zona que la IA puede cambiar (con margen) y caja del objeto después de la edición. */
+      area: NormalizedBox;
+      nextBox: NormalizedBox;
+      instruction: string;
+    };
+
 async function generate(
   ctx: DesignerContext,
   session: SessionRow,
   product: CatalogProduct,
-  options: { refundOnFailure: boolean },
+  options: { refundOnFailure: boolean; job?: GenerateJob },
 ) {
+  const job: GenerateJob = options.job ?? { kind: 'replace' };
   const { db, now, spacePhotos, finderReplacer } = ctx.services;
   const designerId = ctx.designer.id;
   const previous = await latestRender(ctx, session.id);
@@ -165,40 +249,64 @@ async function generate(
   // (session_id, attempt) es único: dos clics simultáneos no generan (ni cobran) dos veces.
   const [render] = await db
     .insert(schema.finderRenders)
-    .values({ sessionId: session.id, designerId, attempt, status: 'running', createdAt: now() })
+    .values({
+      sessionId: session.id,
+      designerId,
+      attempt,
+      status: 'running',
+      kind: job.kind,
+      box: job.kind === 'chat' ? job.nextBox : null,
+      createdAt: now(),
+    })
     .onConflictDoNothing()
     .returning();
   if (!render) throw fail('CONFLICT', REPLACE_ERRORS.RENDER_IN_PROGRESS);
 
   try {
-    const [photo] = await db
-      .select({ storageKey: schema.spacePhotos.storageKey })
-      .from(schema.spacePhotos)
-      .where(eq(schema.spacePhotos.id, session.photoId))
-      .limit(1);
-    const original = photo ? await spacePhotos.read(photo.storageKey) : null;
-    if (!photo || !original) throw fail('NOT_FOUND', REPLACE_ERRORS.PHOTO_NOT_FOUND);
-    const box = paddedBox(session.box);
-    const photoUrl = absoluteUrl(
+    // Base: la foto original (reemplazo) o la imagen actual del reemplazo (chat).
+    let baseKey: string | null = null;
+    if (job.kind === 'chat') baseKey = job.base.storageKey;
+    else {
+      const [photo] = await db
+        .select({ storageKey: schema.spacePhotos.storageKey })
+        .from(schema.spacePhotos)
+        .where(eq(schema.spacePhotos.id, session.photoId))
+        .limit(1);
+      baseKey = photo?.storageKey ?? null;
+    }
+    const original = baseKey ? await spacePhotos.read(baseKey) : null;
+    if (!baseKey || !original) throw fail('NOT_FOUND', REPLACE_ERRORS.PHOTO_NOT_FOUND);
+    const box = job.kind === 'chat' ? job.area : paddedBox(session.box);
+    const imageUrl = absoluteUrl(
       ctx,
-      await spacePhotos.createReadUrl(photo.storageKey, VIEW_URL_TTL_SECONDS),
+      await spacePhotos.createReadUrl(baseKey, VIEW_URL_TTL_SECONDS),
     );
+    const scope = { tenantId: product.tenantId, designerId };
     const generated = await withReplaceTimeout(
-      finderReplacer.generate({
-        scope: { tenantId: product.tenantId, designerId },
-        photoUrl,
-        box,
-        productImageUrl: product.imageUrl,
-        productId: product.id,
-        variantId: product.variantId,
-        prompt: replacePromptContext({
-          objectLabel: session.objectLabel,
-          box: session.box,
-          productName: product.name,
-          dimensions: product.dimensions,
-        }),
-        attempt,
-      }),
+      job.kind === 'chat'
+        ? finderReplacer.chatEdit({
+            scope,
+            imageUrl,
+            area: box,
+            instruction: job.instruction,
+            productId: product.id,
+            variantId: product.variantId,
+          })
+        : finderReplacer.generate({
+            scope,
+            photoUrl: imageUrl,
+            box,
+            productImageUrl: product.imageUrl,
+            productId: product.id,
+            variantId: product.variantId,
+            prompt: replacePromptContext({
+              objectLabel: session.objectLabel,
+              box: session.box,
+              productName: product.name,
+              dimensions: product.dimensions,
+            }),
+            attempt,
+          }),
       finderReplacer.timeoutMs,
     );
     const composed = await composeReplacement({ original, generated: generated.bytes, box });
@@ -233,15 +341,8 @@ async function generate(
       })
       .where(eq(schema.finderRenders.id, render.id))
       .returning();
-    if (options.refundOnFailure) {
-      // Una regeneración que falla no consume la bolsa del diseñador.
-      await db
-        .update(schema.finderReplaceSessions)
-        .set({
-          regenerationsUsed: sql`greatest(${schema.finderReplaceSessions.regenerationsUsed} - 1, 0)`,
-        })
-        .where(eq(schema.finderReplaceSessions.id, session.id));
-    }
+    // Una regeneración (o edición de chat) que falla no consume la bolsa del diseñador.
+    if (options.refundOnFailure) await refund(ctx, session.id);
     return failed;
   }
 }
@@ -372,30 +473,166 @@ export const finderReplaceRouter = router({
       const consume = anySucceeded !== undefined;
       let current = session;
       if (consume) {
-        const premium = ctx.designer.premiumStatus === 'premium';
-        // Consumo atómico: el tope se verifica en el mismo UPDATE (sin carreras entre pestañas).
-        const [updated] = await ctx.services.db
-          .update(schema.finderReplaceSessions)
-          .set({
-            regenerationsUsed: sql`${schema.finderReplaceSessions.regenerationsUsed} + 1`,
-            updatedAt: ctx.services.now(),
-          })
-          .where(
-            and(
-              eq(schema.finderReplaceSessions.id, session.id),
-              premium
-                ? sql`true`
-                : sql`${schema.finderReplaceSessions.regenerationsUsed} < ${FREE_REGENERATIONS_PER_SESSION}`,
-            ),
-          )
-          .returning();
+        const updated = await consumeRegeneration(ctx, session.id);
         // Endpoint bloqueado: la UI abre el modal de Premium (se completa en el Prompt 20).
         if (!updated) throw fail('FORBIDDEN', REPLACE_ERRORS.REGENERATION_LIMIT);
         current = updated;
       }
-      await generate(ctx, current, product, { refundOnFailure: consume });
+      try {
+        await generate(ctx, current, product, { refundOnFailure: consume });
+      } catch (error) {
+        // No llegó a generar (otro render en curso, foto borrada…): se devuelve lo consumido.
+        if (consume) await refund(ctx, session.id);
+        throw error;
+      }
       return sessionOut(ctx, await ownSession(ctx, session.id), product);
     }),
+
+  /**
+   * Chat IA acotado (Prompt 18). El servidor interpreta la instrucción con reglas fijas y solo
+   * acepta 5 intenciones (color/tela, tamaño, quitar objeto, otra opción, posición):
+   *  - fuera del set / vacía / dos cambios / sin dato → `rejected`: sin IA y sin consumo;
+   *  - "otra opción" → `navigate`: la UI vuelve a los resultados del Finder (sin IA);
+   *  - quitar un objeto que no está en la foto → `not_found` (sin IA);
+   *  - el resto consume 1 regeneración (atómico) y llama a ai-provider.chatEdit con una
+   *    instrucción armada por plantilla y la máscara de la zona; si falla, se devuelve.
+   */
+  chat: designerProcedure.input(finderChatInputSchema).mutation(async ({ ctx, input }) => {
+    const session = await ownSession(ctx, input.sessionId);
+    const { db, now } = ctx.services;
+    const designerId = ctx.designer.id;
+    await enforceRateLimits(ctx, [[FINDER_RATE_LIMITS.chatPerUser, designerId]]);
+    const message = input.message.trim();
+    const record = async (values: {
+      outcome: ChatRow['outcome'];
+      intent?: string | null;
+      params?: unknown;
+      reason?: string | null;
+      renderId?: string | null;
+    }) => {
+      const [row] = await db
+        .insert(schema.finderChatMessages)
+        .values({
+          sessionId: session.id,
+          designerId,
+          message,
+          intent: values.intent ?? null,
+          params: values.params ?? null,
+          outcome: values.outcome,
+          reason: values.reason ?? null,
+          renderId: values.renderId ?? null,
+          createdAt: now(),
+        })
+        .returning();
+      if (!row) throw new Error('No se pudo guardar el mensaje');
+      return chatOut(row);
+    };
+    const reply = async (msg: ReturnType<typeof chatOut>, product?: CatalogProduct) => {
+      const p = product ?? (await productOf(ctx, session));
+      return {
+        message: msg,
+        action: msg.outcome === 'navigate' ? ('back_to_results' as const) : null,
+        session: await sessionOut(ctx, await ownSession(ctx, session.id), p),
+      };
+    };
+
+    const parsed = parseChatInstruction(message);
+    if (!parsed.ok) return reply(await record({ outcome: 'rejected', reason: parsed.reason }));
+    const params = parsed.params;
+    if (params.intent === 'other_option') {
+      return reply(await record({ outcome: 'navigate', intent: params.intent, params }));
+    }
+
+    const product = await productOf(ctx, session);
+    const base = await latestSucceeded(ctx, session.id);
+    if (!base) throw fail('PRECONDITION_FAILED', REPLACE_ERRORS.RENDER_NOT_FOUND);
+    const last = await latestRender(ctx, session.id);
+    if (last?.status === 'running' && !isStale(last, now())) {
+      throw fail('CONFLICT', REPLACE_ERRORS.RENDER_IN_PROGRESS);
+    }
+
+    // Dónde está hoy el objeto (pudo moverse o cambiar de tamaño por chat).
+    const current = base.box ?? session.box;
+    let area: NormalizedBox;
+    let nextBox: NormalizedBox;
+    let removeLabel: string | undefined;
+    if (params.intent === 'remove_object') {
+      const [photo] = await db
+        .select({ detections: schema.spacePhotos.detections })
+        .from(schema.spacePhotos)
+        .where(eq(schema.spacePhotos.id, session.photoId))
+        .limit(1);
+      const target = pickRemovalTarget(
+        params.target,
+        { objectId: session.objectId, category: session.officeCategory, box: current },
+        (photo?.detections ?? []) as DetectedOfficeObject[],
+      );
+      if (!target) {
+        return reply(
+          await record({
+            outcome: 'not_found',
+            intent: params.intent,
+            params,
+            reason: 'target_not_found',
+          }),
+          product,
+        );
+      }
+      area = target.kind === 'self' ? current : target.object.box;
+      nextBox = current;
+      if (target.kind === 'other') removeLabel = target.object.label;
+    } else {
+      ({ area, nextBox } = chatEditArea(params, current));
+    }
+
+    await enforceRateLimits(ctx, [[FINDER_RATE_LIMITS.replacePerUser, designerId]]);
+    const updated = await consumeRegeneration(ctx, session.id);
+    // Bolsa agotada: el chat se bloquea y la UI muestra el aviso de Premium (Prompt 20).
+    if (!updated) throw fail('FORBIDDEN', REPLACE_ERRORS.REGENERATION_LIMIT);
+    let render: RenderRow | undefined;
+    try {
+      render = await generate(ctx, updated, product, {
+        refundOnFailure: true,
+        job: {
+          kind: 'chat',
+          base,
+          area: paddedBox(area),
+          nextBox,
+          instruction: chatEditInstruction(params, {
+            productName: product.name,
+            objectLabel: session.objectLabel,
+            ...(removeLabel ? { removeLabel } : {}),
+          }),
+        },
+      });
+    } catch (error) {
+      await refund(ctx, session.id);
+      throw error;
+    }
+    const applied = render?.status === 'succeeded';
+    return reply(
+      await record({
+        outcome: applied ? 'applied' : 'failed',
+        intent: params.intent,
+        params,
+        reason: applied ? null : (render?.error ?? 'provider'),
+        renderId: render?.id ?? null,
+      }),
+      product,
+    );
+  }),
+
+  /** Conversación del chat de una sesión (más antiguo primero). */
+  chatHistory: designerProcedure.input(replaceSessionInputSchema).query(async ({ ctx, input }) => {
+    const session = await ownSession(ctx, input.sessionId);
+    const rows = await ctx.services.db
+      .select()
+      .from(schema.finderChatMessages)
+      .where(eq(schema.finderChatMessages.sessionId, session.id))
+      .orderBy(schema.finderChatMessages.createdAt)
+      .limit(200);
+    return rows.map(chatOut);
+  }),
 
   /** "Guardar en el proyecto": el render pasa al histórico del diseñador (idempotente). */
   save: designerProcedure.input(renderIdInputSchema).mutation(async ({ ctx, input }) => {
