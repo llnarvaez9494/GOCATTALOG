@@ -31,6 +31,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { api, trpcErrorOf } from '@/lib/trpc';
 
+import {
+  ReplaceChat,
+  type ChatMessage,
+  type ChatNotice,
+  type ReplaceChatProps,
+} from './replace-chat';
+
 export type ReplaceData = Awaited<ReturnType<typeof api.finderReplace.start.mutate>>;
 type ReplaceError =
   'timeout' | 'unavailable' | 'provider' | 'rejected' | 'notInCatalog' | 'rateLimited' | 'network';
@@ -80,6 +87,9 @@ export function ReplacePanel(props: ReplacePanelProps) {
   const [error, setError] = useState<ReplaceError | null>(null);
   const [saving, setSaving] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [chatPending, setChatPending] = useState<string | null>(null);
+  const [chatNotice, setChatNotice] = useState<ChatNotice | null>(null);
   const alive = useRef(true);
   const poll = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -126,6 +136,53 @@ export function ReplacePanel(props: ReplacePanelProps) {
       if (poll.current) clearTimeout(poll.current);
     };
   }, [apply, objectId, photoId, product.productId, product.variantId]);
+
+  // Conversación guardada de esta sesión (si el diseñador vuelve al mismo reemplazo).
+  const sessionId = data?.sessionId;
+  useEffect(() => {
+    if (!sessionId) return;
+    api.finderReplace.chatHistory
+      .query({ sessionId })
+      .then((messages) => {
+        if (alive.current) setChatMessages(messages);
+      })
+      .catch(() => {
+        // Sin historial el chat sigue funcionando.
+      });
+  }, [sessionId]);
+
+  const sendChat = (message: string) => {
+    if (!data) return;
+    setChatPending(message);
+    setChatNotice(null);
+    api.finderReplace.chat
+      .mutate({ sessionId: data.sessionId, message })
+      .then((r) => {
+        if (!alive.current) return;
+        setChatMessages((m) => [...m, r.message]);
+        apply(r.session);
+        // "Muéstrame otra opción": vuelve a los resultados del Finder (tras leer la respuesta).
+        if (r.action === 'back_to_results') {
+          setTimeout(() => {
+            if (alive.current) props.onBack();
+          }, 900);
+        }
+      })
+      .catch((e: unknown) => {
+        if (!alive.current) return;
+        const { code, message: reason } = trpcErrorOf(e);
+        if (reason === 'REGENERATION_LIMIT') {
+          // Bolsa agotada (p. ej. desde otra pestaña): se bloquea el chat y se avisa.
+          setData((d) => (d ? { ...d, regenerations: { ...d.regenerations, remaining: 0 } } : d));
+          setUpgradeOpen(true);
+        } else if (reason === 'RENDER_IN_PROGRESS') setChatNotice('busy');
+        else if (code === 'TOO_MANY_REQUESTS') setChatNotice('rateLimited');
+        else setChatNotice('network');
+      })
+      .finally(() => {
+        if (alive.current) setChatPending(null);
+      });
+  };
 
   const regenerate = () => {
     if (!data) return;
@@ -178,6 +235,12 @@ export function ReplacePanel(props: ReplacePanelProps) {
       onUpgradeOpenChange={setUpgradeOpen}
       onRegenerate={regenerate}
       onSave={save}
+      chat={{
+        messages: chatMessages,
+        pending: chatPending,
+        notice: chatNotice,
+        onSend: sendChat,
+      }}
     />
   );
 }
@@ -191,6 +254,8 @@ export interface ReplaceViewProps extends ReplacePanelProps {
   onUpgradeOpenChange: (open: boolean) => void;
   onRegenerate: () => void;
   onSave: () => void;
+  /** Chat IA acotado (Prompt 18); sin él, la vista es la del Prompt 16. */
+  chat?: Pick<ReplaceChatProps, 'messages' | 'pending' | 'notice' | 'onSend'>;
 }
 
 /** Vista sin estado (testeable). */
@@ -207,6 +272,7 @@ export function ReplaceView({
   onRegenerate,
   onSave,
   onBack,
+  chat,
 }: ReplaceViewProps) {
   const t = useTranslations('finder.swap');
   const [mode, setMode] = useState<'slider' | 'side'>('slider');
@@ -336,6 +402,18 @@ export function ReplaceView({
               </figure>
             </div>
           )}
+          {chat && data ? (
+            <ReplaceChat
+              {...chat}
+              remaining={data.regenerations.remaining}
+              limit={data.regenerations.limit}
+              // Mientras se genera una imagen, este bloque no se muestra.
+              disabled={saving}
+              onSeePremium={() => {
+                onUpgradeOpenChange(true);
+              }}
+            />
+          ) : null}
         </div>
       ) : null}
 

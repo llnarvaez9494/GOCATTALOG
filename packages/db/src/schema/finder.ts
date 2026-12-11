@@ -246,6 +246,13 @@ export const finderRenders = pgTable(
     designerId: uuid('designer_id').notNull(),
     attempt: smallint('attempt').notNull(),
     status: text('status').$type<'running' | 'succeeded' | 'failed'>().notNull(),
+    /** 'replace' = reemplazo / regeneración; 'chat' = edición del Chat IA (Prompt 18). */
+    kind: text('kind').$type<'replace' | 'chat'>().notNull().default('replace'),
+    /**
+     * Dónde quedó el objeto en ESTA imagen (normalizado 0–1) tras mover / cambiar de tamaño
+     * por chat. NULL = la caja de la sesión.
+     */
+    box: jsonb('box').$type<{ x: number; y: number; width: number; height: number }>(),
     storageKey: text('storage_key'),
     width: integer('width'),
     height: integer('height'),
@@ -277,5 +284,61 @@ export const finderRenders = pgTable(
     ),
     check('finder_renders_saved_ck', sql`${t.savedAt} IS NULL OR ${t.status} = 'succeeded'`),
     check('finder_renders_attempt_ck', sql`${t.attempt} >= 0`),
+    check('finder_renders_kind_ck', sql`${t.kind} IN ('replace', 'chat')`),
+  ],
+).enableRLS();
+
+/**
+ * Chat IA del reemplazo (Prompt 18): cada instrucción del diseñador con lo que el servidor
+ * entendió (intención + parámetros) y el resultado. Una instrucción rechazada (fuera del set)
+ * NO llama a la IA ni consume regeneraciones; una aplicada apunta al render que generó.
+ */
+export const finderChatMessages = pgTable(
+  'finder_chat_messages',
+  {
+    id: id(),
+    sessionId: uuid('session_id').notNull(),
+    designerId: uuid('designer_id').notNull(),
+    message: text('message').notNull(),
+    intent: text('intent'),
+    params: jsonb('params'),
+    outcome: text('outcome')
+      .$type<'applied' | 'failed' | 'rejected' | 'navigate' | 'not_found'>()
+      .notNull(),
+    /** Motivo del rechazo / falla (códigos estables que la UI traduce). */
+    reason: text('reason'),
+    renderId: uuid('render_id'),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.sessionId],
+      foreignColumns: [finderReplaceSessions.id],
+      name: 'finder_chat_messages_session_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.designerId],
+      foreignColumns: [designers.id],
+      name: 'finder_chat_messages_designer_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.renderId],
+      foreignColumns: [finderRenders.id],
+      name: 'finder_chat_messages_render_fk',
+    }).onDelete('cascade'),
+    index('finder_chat_messages_session_idx').on(t.sessionId, t.createdAt),
+    check(
+      'finder_chat_messages_outcome_ck',
+      sql`${t.outcome} IN ('applied', 'failed', 'rejected', 'navigate', 'not_found')`,
+    ),
+    check('finder_chat_messages_length_ck', sql`char_length(${t.message}) <= 280`),
+    check(
+      'finder_chat_messages_intent_ck',
+      sql`${t.intent} IS NULL OR ${t.intent} IN ('change_color', 'resize', 'remove_object', 'other_option', 'move')`,
+    ),
+    check(
+      'finder_chat_messages_applied_ck',
+      sql`${t.outcome} <> 'applied' OR ${t.renderId} IS NOT NULL`,
+    ),
   ],
 ).enableRLS();

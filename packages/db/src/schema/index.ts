@@ -57,6 +57,7 @@ export const GLOBAL_TABLES = {
   finder_replace_sessions:
     'sesión de reemplazo del diseñador (global): el tenant se deduce del producto',
   finder_renders: 'imágenes generadas del diseñador (global), no de un tenant',
+  finder_chat_messages: 'instrucciones del Chat IA del diseñador (global), no de un tenant',
   session_purchases: 'pagos del diseñador a la plataforma, no a un tenant',
   stripe_events: 'bandeja de webhooks: el tenant se conoce al procesar el evento',
   office_categories: 'vocabulario compartido (extensible por INSERT)',

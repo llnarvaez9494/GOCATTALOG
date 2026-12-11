@@ -1211,6 +1211,89 @@
         "alt": "Photo du projet avec {product}"
       },
       "customize": "Personnaliser"
+    },
+    "chat": {
+      "title": "Ajustez le résultat avec le chat",
+      "intro": "Je peux changer la couleur ou le tissu, la taille, la position, retirer un objet ou vous montrer une autre option.",
+      "label": "Instruction pour l'IA",
+      "placeholder": "Ex. : Change le tissu en bleu",
+      "send": "Envoyer",
+      "sending": "Application du changement…",
+      "examplesLabel": "Exemples",
+      "examples": {
+        "color": "Change le tissu en bleu",
+        "size": "Agrandis-la",
+        "remove": "Enlève la table"
+      },
+      "you": "Vous",
+      "assistant": "Gocattalog",
+      "cost": "{remaining, plural, one {Chaque changement utilise 1 régénération · il en reste # sur {limit}} other {Chaque changement utilise 1 régénération · il en reste # sur {limit}}}",
+      "costPremium": "Premium : changements illimités",
+      "locked": "Vous avez utilisé {limit, plural, one {la # régénération} other {les # régénérations}} de ce remplacement. Le chat est bloqué avec le plan Free.",
+      "seePremium": "Voir Premium",
+      "reply": {
+        "change_color": "C'est fait : couleur changée en {value}.",
+        "change_material": "C'est fait : finition changée en {value}.",
+        "resize": "{size, select, larger {C'est fait : je l'ai agrandie.} other {C'est fait : je l'ai réduite.}}",
+        "move": "C'est fait : je l'ai déplacée {direction}.",
+        "remove_object": "C'est fait : j'ai retiré {target} de la photo.",
+        "other_option": "Je vous ramène aux résultats du Finder pour choisir une autre option.",
+        "out_of_scope": "Dans cette version, je peux seulement changer la couleur, la taille ou la position, ou retirer l'objet. Pour le reste, revenez au catalogue.",
+        "multiple": "Demandez-moi un changement à la fois : couleur, taille, position ou retrait d’un objet.",
+        "missing_detail": "Il me manque un détail. Essayez « change le tissu en gris » ou « déplace-la à droite ».",
+        "empty": "Écrivez ce que vous voulez changer.",
+        "not_found": "Je n'ai pas trouvé {target} sur la photo. Essayez un autre objet.",
+        "failed": "Je n'ai pas pu appliquer le changement. La régénération n'a pas été décomptée ; réessayez.",
+        "busy": "Attendez la fin de l'image en cours.",
+        "rateLimited": "Trop de messages à la suite. Attendez quelques minutes.",
+        "network": "Impossible d'envoyer le message. Vérifiez votre connexion."
+      },
+      "color": {
+        "gray": "gris",
+        "charcoal": "gris anthracite",
+        "blue": "bleu",
+        "navy": "bleu marine",
+        "red": "rouge",
+        "green": "vert",
+        "black": "noir",
+        "white": "blanc",
+        "beige": "beige",
+        "brown": "marron",
+        "yellow": "moutarde",
+        "orange": "orange",
+        "pink": "rose",
+        "purple": "violet",
+        "teal": "turquoise",
+        "cream": "crème",
+        "oak": "chêne",
+        "walnut": "noyer"
+      },
+      "material": {
+        "fabric": "tissu",
+        "leather": "cuir",
+        "mesh": "résille",
+        "wood": "bois",
+        "metal": "structure"
+      },
+      "shade": {
+        "light": "clair",
+        "dark": "foncé"
+      },
+      "direction": {
+        "left": "vers la gauche",
+        "right": "vers la droite",
+        "forward": "vers l’avant",
+        "back": "vers le fond"
+      },
+      "target": {
+        "self": "le produit",
+        "table": "la table",
+        "chair": "la chaise",
+        "sofa": "le canapé",
+        "storage": "le rangement",
+        "screen": "le panneau",
+        "other": "l'objet"
+      }
     }
   },
   "productSheet": {

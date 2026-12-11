@@ -28,6 +28,7 @@ const RENDER = {
   height: 768,
   savedAt: null,
   createdAt: '2026-12-11T15:00:00.000Z',
+  kind: 'replace' as const,
 };
 
 const DATA: ReplaceData = {
@@ -48,6 +49,7 @@ const DATA: ReplaceData = {
     height: 768,
     savedAt: null,
     createdAt: '2026-12-11T15:00:00.000Z',
+    kind: 'replace',
   },
 };
 

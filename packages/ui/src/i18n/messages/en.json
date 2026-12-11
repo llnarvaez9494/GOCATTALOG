@@ -1211,6 +1211,89 @@
         "alt": "Project photo with {product}"
       },
       "customize": "Customize"
+    },
+    "chat": {
+      "title": "Adjust the result with the chat",
+      "intro": "I can change the color or fabric, the size, the position, remove an object or show you another option.",
+      "label": "Instruction for the AI",
+      "placeholder": "E.g.: Change the fabric to blue",
+      "send": "Send",
+      "sending": "Applying the change…",
+      "examplesLabel": "Examples",
+      "examples": {
+        "color": "Change the fabric to blue",
+        "size": "Make it bigger",
+        "remove": "Remove the table"
+      },
+      "you": "You",
+      "assistant": "Gocattalog",
+      "cost": "{remaining, plural, one {Each change uses 1 regeneration · # of {limit} left} other {Each change uses 1 regeneration · # of {limit} left}}",
+      "costPremium": "Premium: unlimited changes",
+      "locked": "You used the {limit, plural, one {# regeneration} other {# regenerations}} of this replacement. The chat is locked on the Free plan.",
+      "seePremium": "See Premium",
+      "reply": {
+        "change_color": "Done: I changed the color to {value}.",
+        "change_material": "Done: I changed the finish to {value}.",
+        "resize": "{size, select, larger {Done: I made it bigger.} other {Done: I made it smaller.}}",
+        "move": "Done: I moved it {direction}.",
+        "remove_object": "Done: I removed {target} from the photo.",
+        "other_option": "Taking you back to the Finder results to pick another option.",
+        "out_of_scope": "In this version I can only change the color, size or position, or remove the object. For anything else, go back to the catalog.",
+        "multiple": "Ask me for one change at a time: color, size, position or removing an object.",
+        "missing_detail": "I need one more detail. Try “change the fabric to gray” or “move it to the right”.",
+        "empty": "Type what you want to change.",
+        "not_found": "I could not find {target} in the photo. Try another object.",
+        "failed": "I could not apply the change. The regeneration was not deducted; please try again.",
+        "busy": "Wait for the current image to finish.",
+        "rateLimited": "Too many messages in a row. Wait a few minutes.",
+        "network": "We could not send the message. Check your connection."
+      },
+      "color": {
+        "gray": "gray",
+        "charcoal": "charcoal gray",
+        "blue": "blue",
+        "navy": "navy blue",
+        "red": "red",
+        "green": "green",
+        "black": "black",
+        "white": "white",
+        "beige": "beige",
+        "brown": "brown",
+        "yellow": "mustard",
+        "orange": "orange",
+        "pink": "pink",
+        "purple": "purple",
+        "teal": "teal",
+        "cream": "cream",
+        "oak": "oak",
+        "walnut": "walnut"
+      },
+      "material": {
+        "fabric": "fabric",
+        "leather": "leather",
+        "mesh": "mesh",
+        "wood": "wood",
+        "metal": "frame"
+      },
+      "shade": {
+        "light": "light",
+        "dark": "dark"
+      },
+      "direction": {
+        "left": "to the left",
+        "right": "to the right",
+        "forward": "closer",
+        "back": "further back"
+      },
+      "target": {
+        "self": "the product",
+        "table": "the table",
+        "chair": "the chair",
+        "sofa": "the sofa",
+        "storage": "the storage unit",
+        "screen": "the screen",
+        "other": "the object"
+      }
     }
   },
   "productSheet": {

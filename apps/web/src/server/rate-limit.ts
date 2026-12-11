@@ -140,4 +140,6 @@ export const FINDER_RATE_LIMITS = {
   matchPerUser: { name: 'finder:match:user', limit: 120, windowMs: 60 * MINUTE },
   /** Cada reemplazo o regeneración llama a FLUX (costo real): 40 por hora y diseñador. */
   replacePerUser: { name: 'finder:replace:user', limit: 40, windowMs: 60 * MINUTE },
+  /** Mensajes del Chat IA (también los rechazados, que no llaman a la IA). */
+  chatPerUser: { name: 'finder:chat:user', limit: 120, windowMs: 60 * MINUTE },
 } as const satisfies Record<string, RateLimitRule>;

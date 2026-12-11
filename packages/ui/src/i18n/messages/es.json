@@ -1211,6 +1211,89 @@
         "alt": "Foto del proyecto con {product}"
       },
       "customize": "Personalizar"
+    },
+    "chat": {
+      "title": "Ajusta el resultado con el chat",
+      "intro": "Puedo cambiar el color o la tela, el tamaño, la posición, quitar un objeto o mostrarte otra opción.",
+      "label": "Instrucción para la IA",
+      "placeholder": "Ej.: Cambia la tela a azul",
+      "send": "Enviar",
+      "sending": "Aplicando el cambio…",
+      "examplesLabel": "Ejemplos",
+      "examples": {
+        "color": "Cambia la tela a azul",
+        "size": "Hazla más grande",
+        "remove": "Quita la mesa"
+      },
+      "you": "Tú",
+      "assistant": "Gocattalog",
+      "cost": "{remaining, plural, one {Cada cambio usa 1 regeneración · queda # de {limit}} other {Cada cambio usa 1 regeneración · quedan # de {limit}}}",
+      "costPremium": "Premium: cambios sin límite",
+      "locked": "Usaste las {limit, plural, one {# regeneración} other {# regeneraciones}} de este reemplazo. El chat queda bloqueado en el plan Free.",
+      "seePremium": "Ver Premium",
+      "reply": {
+        "change_color": "Listo: cambié el color a {value}.",
+        "change_material": "Listo: cambié el acabado a {value}.",
+        "resize": "{size, select, larger {Listo: la hice más grande.} other {Listo: la hice más pequeña.}}",
+        "move": "Listo: la moví {direction}.",
+        "remove_object": "Listo: quité {target} de la foto.",
+        "other_option": "Te llevo de vuelta a los resultados del Finder para elegir otra opción.",
+        "out_of_scope": "En esta versión solo puedo cambiar color, tamaño, posición o quitar el objeto. Para otra cosa, vuelve al catálogo.",
+        "multiple": "Pídeme un cambio a la vez: color, tamaño, posición o quitar un objeto.",
+        "missing_detail": "Me falta un detalle. Prueba con «cambia la tela a gris» o «muévela a la derecha».",
+        "empty": "Escribe qué quieres cambiar.",
+        "not_found": "No encontré {target} en la foto. Prueba con otro objeto.",
+        "failed": "No pude aplicar el cambio. No se descontó la regeneración; inténtalo de nuevo.",
+        "busy": "Espera a que termine la imagen actual.",
+        "rateLimited": "Demasiados mensajes seguidos. Espera unos minutos.",
+        "network": "No pudimos enviar el mensaje. Revisa tu conexión."
+      },
+      "color": {
+        "gray": "gris",
+        "charcoal": "gris oscuro",
+        "blue": "azul",
+        "navy": "azul marino",
+        "red": "rojo",
+        "green": "verde",
+        "black": "negro",
+        "white": "blanco",
+        "beige": "beige",
+        "brown": "marrón",
+        "yellow": "mostaza",
+        "orange": "naranja",
+        "pink": "rosa",
+        "purple": "morado",
+        "teal": "turquesa",
+        "cream": "crema",
+        "oak": "roble",
+        "walnut": "nogal"
+      },
+      "material": {
+        "fabric": "tela",
+        "leather": "cuero",
+        "mesh": "malla",
+        "wood": "madera",
+        "metal": "estructura"
+      },
+      "shade": {
+        "light": "claro",
+        "dark": "oscuro"
+      },
+      "direction": {
+        "left": "a la izquierda",
+        "right": "a la derecha",
+        "forward": "hacia adelante",
+        "back": "hacia el fondo"
+      },
+      "target": {
+        "self": "el producto",
+        "table": "la mesa",
+        "chair": "la silla",
+        "sofa": "el sofá",
+        "storage": "el mueble de guardado",
+        "screen": "el panel",
+        "other": "el objeto"
+      }
     }
   },
   "productSheet": {

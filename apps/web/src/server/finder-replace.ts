@@ -153,6 +153,19 @@ export interface FinderReplacer {
     prompt: string;
     attempt: number;
   }): Promise<{ bytes: Uint8Array; costUsd: number }>;
+  /**
+   * Chat IA (Prompt 18): máscara de la zona + `chat_edit` sobre la imagen actual, con la
+   * instrucción YA armada por plantilla (nunca el texto libre del diseñador) y el contexto del
+   * producto. Costo de cada operación en image_generations (`segment_object`, `chat_edit`).
+   */
+  chatEdit(input: {
+    scope: { tenantId: string; designerId: string };
+    imageUrl: string;
+    area: NormalizedBox;
+    instruction: string;
+    productId: string;
+    variantId: string | null;
+  }): Promise<{ bytes: Uint8Array; costUsd: number }>;
 }
 
 /** Lee la imagen que dejó la IA: del storage de ai-provider o, si es http(s), por red. */
@@ -199,6 +212,28 @@ export function createFinderReplacer(
       });
       const bytes = await readResult(storage, render.value as string, http);
       return { bytes, costUsd: Number((mask.costUsd + render.costUsd).toFixed(4)) };
+    },
+    async chatEdit(input) {
+      const mask = await ai.run({
+        operation: 'segment_object',
+        scope: input.scope,
+        args: { imageUrl: input.imageUrl, boundingBox: input.area },
+      });
+      const edit = await ai.run({
+        operation: 'chat_edit',
+        scope: input.scope,
+        args: {
+          imageUrl: input.imageUrl,
+          instruction: input.instruction,
+          context: {
+            productId: input.productId,
+            ...(input.variantId ? { variant: { variantId: input.variantId } } : {}),
+            maskUrl: mask.value as string,
+          },
+        },
+      });
+      const bytes = await readResult(storage, edit.value as string, http);
+      return { bytes, costUsd: Number((mask.costUsd + edit.costUsd).toFixed(4)) };
     },
   };
 }
