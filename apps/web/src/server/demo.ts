@@ -160,7 +160,7 @@ async function createDemoServices(): Promise<Services> {
     // Detección en el proceso (sin Redis). Por defecto el stub (~2 s de "Analizando espacio…");
     // con AI_DETECT_PROVIDER y su clave usa el proveedor real.
     finderDetector: createFinderDetector(ai, readAIEnv(aiEnv).AI_DETECT_PROVIDER),
-    // Replace: con AI_EDIT_PROVIDER=flux y BFL_API_KEY usa FLUX 3.1; si no, el stub (un bloque de
+    // Replace: con AI_EDIT_PROVIDER=flux (y su clave en ai-provider) usa FLUX 3.1; si no, el stub (un bloque de
     // color en la zona del objeto, compuesto sobre la foto original).
     finderReplacer: createFinderReplacer(ai, aiStorage, readAIEnv(aiEnv).AI_EDIT_PROVIDER),
     finderEmbedder: embedder,
