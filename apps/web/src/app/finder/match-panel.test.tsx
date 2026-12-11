@@ -18,6 +18,7 @@ const result = (n: number, patch: Partial<MatchData['results'][number]> = {}) =>
   name: `Silla ${String(n)}`,
   manufacturer: 'Meridian Seating',
   imageUrl: `https://img.test/${String(n)}.jpg`,
+  variantId: null,
   similarity: 0.9,
   price: { visibility: 'from' as const, from: '500.00', currency: 'USD' },
   availability: 'in_stock' as const,
@@ -86,9 +87,25 @@ describe('MatchResultsView', () => {
     expect(cards[0]).toHaveTextContent('BAA/TAA');
     expect(cards[0]).toHaveTextContent('BIFMA');
     expect(cards[0]).toHaveTextContent('90% similar');
-    expect(cards[0]).toHaveAttribute('href', `/products/${result(1).productId}`);
+    expect(within(cards[0] as HTMLElement).getByRole('link')).toHaveAttribute(
+      'href',
+      `/products/${result(1).productId}`,
+    );
     expect(cards[1]).toHaveTextContent('Bajo pedido');
     expect(screen.getByText(/2 productos coinciden/)).toBeInTheDocument();
+  });
+
+  it('"Reemplazar en mi foto" entrega el producto del catálogo elegido', async () => {
+    const user = userEvent.setup();
+    const onReplace = vi.fn();
+    setup({ onReplace });
+    const buttons = screen.getAllByTestId('finder-match-replace');
+    expect(buttons).toHaveLength(2);
+    expect(buttons[1]).toHaveAccessibleName('Reemplazar en mi foto con Silla 2');
+    await user.click(buttons[1] as HTMLElement);
+    expect(onReplace).toHaveBeenCalledWith(
+      expect.objectContaining({ productId: result(2).productId }),
+    );
   });
 
   it('cambiar un filtro avisa sin recargar (BAA/TAA, quick-ship, aplicación, plazo)', async () => {

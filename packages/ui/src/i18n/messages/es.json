@@ -1167,6 +1167,48 @@
         "priceMax": "Máximo",
         "maxLeadTime": "Plazo máximo",
         "weeks": "Semanas"
+      },
+      "replace": "Reemplazar en mi foto",
+      "replaceLabel": "Reemplazar en mi foto con {product}"
+    },
+    "swap": {
+      "title": "Reemplazo con {product}",
+      "generating": "Generando la foto con {product}…",
+      "replaces": "Reemplaza: {object}",
+      "generatingHint": "La IA usa solo la imagen de este producto del catálogo. Puede tardar hasta un minuto.",
+      "back": "Volver",
+      "retry": "Reintentar",
+      "view": "Vista de comparación",
+      "slider": "Deslizador",
+      "sideBySide": "Lado a lado",
+      "before": "Antes",
+      "after": "Después",
+      "sliderLabel": "Mover el divisor entre antes y después",
+      "beforeAlt": "Foto original del espacio",
+      "afterAlt": "Foto con {product} en lugar del objeto",
+      "save": "Guardar en el proyecto",
+      "saved": "Guardada en el proyecto",
+      "regenerate": "Regenerar",
+      "regenerateLeft": "Regenerar ({count, plural, =0 {sin regeneraciones} one {queda # regeneración} other {quedan # regeneraciones}})",
+      "backToCatalog": "Volver al catálogo",
+      "errors": {
+        "timeout": "La generación tardó demasiado. Inténtalo de nuevo.",
+        "unavailable": "El servicio de imágenes no está disponible ahora mismo.",
+        "provider": "No se pudo generar la imagen. Inténtalo de nuevo.",
+        "rejected": "El proveedor de imágenes rechazó esta foto.",
+        "notInCatalog": "Este producto ya no está disponible en el catálogo.",
+        "rateLimited": "Hiciste muchos reemplazos seguidos. Espera unos minutos.",
+        "network": "Sin conexión. Revisa tu red e inténtalo de nuevo."
+      },
+      "upgrade": {
+        "title": "Pásate a Premium",
+        "description": "El plan Free incluye {limit, plural, one {# regeneración} other {# regeneraciones}} por reemplazo y ya las usaste.",
+        "soon": "Con Premium regeneras sin límite. La mejora del plan estará disponible muy pronto.",
+        "ok": "Entendido"
+      },
+      "history": {
+        "title": "{count, plural, one {# foto guardada en este proyecto} other {# fotos guardadas en este proyecto}}",
+        "alt": "Foto del proyecto con {product}"
       }
     }
   },

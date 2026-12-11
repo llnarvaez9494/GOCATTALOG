@@ -27,6 +27,12 @@ export interface ReplaceObjectOptions {
   variant?: Record<string, string | number | boolean>;
   /** Indicaciones extra para el modelo de edición. */
   prompt?: string;
+  /**
+   * Número de intento (regeneración). Solo entra en la clave de cache: sin él, "Regenerar"
+   * devolvería el mismo render cacheado. NO se envía a FLUX 3.1 (rechaza campos desconocidos);
+   * cada llamada a FLUX ya produce una variación distinta.
+   */
+  seed?: number;
 }
 
 export interface ChatEditContext {

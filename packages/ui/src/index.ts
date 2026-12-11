@@ -91,3 +91,4 @@ export {
   type DetectionOverlayProps,
 } from './components/detection-overlay';
 export { canvasCodec, xhrTransport } from './components/canvas-codec';
+export { BeforeAfter, type BeforeAfterProps } from './components/before-after';

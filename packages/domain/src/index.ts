@@ -365,3 +365,21 @@ export {
   type MatchCertificationFilter,
   type MatchFilters,
 } from './finder-match';
+export {
+  FREE_REGENERATIONS_PER_SESSION,
+  REPLACE_MASK_PADDING,
+  REPLACE_MASK_FEATHER,
+  REPLACE_STALE_MS,
+  REPLACE_TIMEOUT_MS,
+  paddedBox,
+  regenerationsRemaining,
+  replacePromptContext,
+  replaceStartInputSchema,
+  replaceSessionInputSchema,
+  renderIdInputSchema,
+  replaceHistoryInputSchema,
+  type NormalizedBox,
+  type RenderErrorCode,
+  type RenderStatus,
+  type ReplaceStartInput,
+} from './finder-replace';

@@ -136,4 +136,6 @@ export const FINDER_RATE_LIMITS = {
   detectionPerUser: { name: 'finder:detect:user', limit: 30, windowMs: 60 * MINUTE },
   /** Cada búsqueda nueva genera un embedding (re-filtrar no cuenta): 120 por hora. */
   matchPerUser: { name: 'finder:match:user', limit: 120, windowMs: 60 * MINUTE },
+  /** Cada reemplazo o regeneración llama a FLUX (costo real): 40 por hora y diseñador. */
+  replacePerUser: { name: 'finder:replace:user', limit: 40, windowMs: 60 * MINUTE },
 } as const satisfies Record<string, RateLimitRule>;

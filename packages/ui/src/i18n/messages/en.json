@@ -1167,6 +1167,48 @@
         "priceMax": "Max",
         "maxLeadTime": "Max lead time",
         "weeks": "Weeks"
+      },
+      "replace": "Replace in my photo",
+      "replaceLabel": "Replace in my photo with {product}"
+    },
+    "swap": {
+      "title": "Replacement with {product}",
+      "generating": "Generating the photo with {product}…",
+      "replaces": "Replaces: {object}",
+      "generatingHint": "The AI only uses this catalog product’s image. It can take up to a minute.",
+      "back": "Back",
+      "retry": "Try again",
+      "view": "Comparison view",
+      "slider": "Slider",
+      "sideBySide": "Side by side",
+      "before": "Before",
+      "after": "After",
+      "sliderLabel": "Move the divider between before and after",
+      "beforeAlt": "Original photo of the space",
+      "afterAlt": "Photo with {product} in place of the object",
+      "save": "Save to project",
+      "saved": "Saved to project",
+      "regenerate": "Regenerate",
+      "regenerateLeft": "Regenerate ({count, plural, =0 {no regenerations left} one {# regeneration left} other {# regenerations left}})",
+      "backToCatalog": "Back to catalog",
+      "errors": {
+        "timeout": "Generation took too long. Please try again.",
+        "unavailable": "The image service is not available right now.",
+        "provider": "The image could not be generated. Please try again.",
+        "rejected": "The image provider rejected this photo.",
+        "notInCatalog": "This product is no longer available in the catalog.",
+        "rateLimited": "You made many replacements in a row. Wait a few minutes.",
+        "network": "No connection. Check your network and try again."
+      },
+      "upgrade": {
+        "title": "Upgrade to Premium",
+        "description": "The Free plan includes {limit, plural, one {# regeneration} other {# regenerations}} per replacement and you have used them.",
+        "soon": "Premium lets you regenerate without limits. Plan upgrades are coming very soon.",
+        "ok": "Got it"
+      },
+      "history": {
+        "title": "{count, plural, one {# photo saved in this project} other {# photos saved in this project}}",
+        "alt": "Project photo with {product}"
       }
     }
   },

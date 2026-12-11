@@ -17,6 +17,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, trpcErrorOf } from '@/lib/trpc';
 
 import { MatchPanel } from './match-panel';
+import { SavedRenders } from './saved-renders';
 
 type Phase = 'analyzing' | 'ready' | 'error';
 type PanelError = 'timeout' | 'unavailable' | 'provider' | 'rateLimited' | 'network';
@@ -51,6 +52,7 @@ export function DetectionPanel({ photo, initial, onChooseAnother }: DetectionPan
   const [adding, setAdding] = useState(false);
   const [category, setCategory] = useState<OfficeCategoryCode>('task_seating');
   const [saveError, setSaveError] = useState(false);
+  const [savedVersion, setSavedVersion] = useState(0);
   const poll = useRef<ReturnType<typeof setTimeout> | null>(null);
   const alive = useRef(true);
 
@@ -371,8 +373,13 @@ export function DetectionPanel({ photo, initial, onChooseAnother }: DetectionPan
           onClose={() => {
             setSelectedId(null);
           }}
+          onRenderSaved={() => {
+            setSavedVersion((v) => v + 1);
+          }}
         />
       ) : null}
+
+      <SavedRenders projectId={photo.projectId} version={savedVersion} />
     </section>
   );
 }

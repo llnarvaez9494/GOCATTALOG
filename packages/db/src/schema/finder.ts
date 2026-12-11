@@ -5,7 +5,9 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgTable,
+  smallint,
   text,
   unique,
   uuid,
@@ -14,6 +16,7 @@ import {
 
 import { createdAt, id, timestamptz } from './_shared';
 import { EMBEDDING_DIMENSIONS } from './ai';
+import { products, productVariants } from './catalog';
 import { officeCategories } from './reference';
 import { designers } from './tenancy';
 
@@ -171,5 +174,108 @@ export const finderMatchQueries = pgTable(
     index('finder_match_queries_designer_created_idx').on(t.designerId, t.createdAt),
     index('finder_match_queries_expires_idx').on(t.expiresAt),
     check('finder_match_queries_expiry_ck', sql`${t.expiresAt} > ${t.createdAt}`),
+  ],
+).enableRLS();
+
+/**
+ * Sesión de reemplazo (Prompt 16): un objeto de la foto + el producto del catálogo que lo
+ * reemplaza (y su variante, si se eligió). Cuenta las regeneraciones: el plan Free tiene un
+ * máximo por sesión. Volver a pedir el mismo reemplazo reutiliza la sesión (no la reinicia).
+ */
+export const finderReplaceSessions = pgTable(
+  'finder_replace_sessions',
+  {
+    id: id(),
+    designerId: uuid('designer_id').notNull(),
+    photoId: uuid('photo_id').notNull(),
+    /** id del objeto dentro de space_photos.detections (con su caja al momento de pedirlo). */
+    objectId: text('object_id').notNull(),
+    objectLabel: text('object_label').notNull(),
+    officeCategory: text('office_category').notNull(),
+    box: jsonb('box').$type<{ x: number; y: number; width: number; height: number }>().notNull(),
+    productId: uuid('product_id').notNull(),
+    variantId: uuid('variant_id'),
+    regenerationsUsed: smallint('regenerations_used').notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.designerId],
+      foreignColumns: [designers.id],
+      name: 'finder_replace_sessions_designer_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.photoId],
+      foreignColumns: [spacePhotos.id],
+      name: 'finder_replace_sessions_photo_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.productId],
+      foreignColumns: [products.id],
+      name: 'finder_replace_sessions_product_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.variantId],
+      foreignColumns: [productVariants.id],
+      name: 'finder_replace_sessions_variant_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.officeCategory],
+      foreignColumns: [officeCategories.code],
+      name: 'finder_replace_sessions_category_fk',
+    }),
+    unique('finder_replace_sessions_target_uq')
+      .on(t.designerId, t.photoId, t.objectId, t.productId, t.variantId)
+      .nullsNotDistinct(),
+    index('finder_replace_sessions_photo_idx').on(t.photoId),
+    check('finder_replace_sessions_regenerations_ck', sql`${t.regenerationsUsed} >= 0`),
+  ],
+).enableRLS();
+
+/**
+ * Cada imagen generada de una sesión (attempt 0 = reemplazo inicial, 1… = regeneraciones).
+ * `storage_key` apunta al bucket privado de fotos del diseñador; `saved_at` la pasa al histórico
+ * del proyecto ("Guardar en el proyecto").
+ */
+export const finderRenders = pgTable(
+  'finder_renders',
+  {
+    id: id(),
+    sessionId: uuid('session_id').notNull(),
+    designerId: uuid('designer_id').notNull(),
+    attempt: smallint('attempt').notNull(),
+    status: text('status').$type<'running' | 'succeeded' | 'failed'>().notNull(),
+    storageKey: text('storage_key'),
+    width: integer('width'),
+    height: integer('height'),
+    provider: text('provider'),
+    costUsd: numeric('cost_usd', { precision: 10, scale: 4 }).notNull().default('0'),
+    error: text('error'),
+    createdAt: createdAt(),
+    finishedAt: timestamptz('finished_at'),
+    savedAt: timestamptz('saved_at'),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.sessionId],
+      foreignColumns: [finderReplaceSessions.id],
+      name: 'finder_renders_session_fk',
+    }).onDelete('cascade'),
+    foreignKey({
+      columns: [t.designerId],
+      foreignColumns: [designers.id],
+      name: 'finder_renders_designer_fk',
+    }).onDelete('cascade'),
+    unique('finder_renders_session_attempt_uq').on(t.sessionId, t.attempt),
+    unique('finder_renders_storage_key_uq').on(t.storageKey),
+    index('finder_renders_designer_saved_idx').on(t.designerId, t.savedAt),
+    check('finder_renders_status_ck', sql`${t.status} IN ('running', 'succeeded', 'failed')`),
+    check(
+      'finder_renders_succeeded_ck',
+      sql`${t.status} <> 'succeeded' OR ${t.storageKey} IS NOT NULL`,
+    ),
+    check('finder_renders_saved_ck', sql`${t.savedAt} IS NULL OR ${t.status} = 'succeeded'`),
+    check('finder_renders_attempt_ck', sql`${t.attempt} >= 0`),
   ],
 ).enableRLS();

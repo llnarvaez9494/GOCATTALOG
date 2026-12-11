@@ -8,12 +8,22 @@ import {
   type MatchFilters,
 } from '@gocattalog/domain';
 import { Badge, Button, Card, CardContent, Skeleton, StatusBadge } from '@gocattalog/ui';
-import { AlertTriangle, ImageOff, RotateCcw, SearchX, SlidersHorizontal, X } from 'lucide-react';
+import {
+  AlertTriangle,
+  ImageOff,
+  RotateCcw,
+  SearchX,
+  SlidersHorizontal,
+  Wand2,
+  X,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { api, trpcErrorOf } from '@/lib/trpc';
+
+import { ReplacePanel, type ReplaceProduct } from './replace-panel';
 
 export type MatchData = Awaited<ReturnType<typeof api.finderMatch.search.query>>;
 type MatchError = 'crop' | 'noCategory' | 'embed' | 'rateLimited' | 'network';
@@ -76,6 +86,8 @@ export interface MatchPanelProps {
   object: DetectedOfficeObject;
   objectName: string;
   onClose: () => void;
+  /** Se guardó un reemplazo en el proyecto (refresca "Guardadas en este proyecto"). */
+  onRenderSaved?: () => void;
 }
 
 /**
@@ -83,8 +95,18 @@ export interface MatchPanelProps {
  * busca productos visualmente parecidos (pgvector, coseno) y los muestra re-rankeados por
  * disponibilidad y plazo. Los filtros re-consultan con el mismo vector, sin recargar la página.
  */
-export function MatchPanel({ photoId, photoUrl, object, objectName, onClose }: MatchPanelProps) {
+export function MatchPanel({
+  photoId,
+  photoUrl,
+  object,
+  objectName,
+  onClose,
+  onRenderSaved,
+}: MatchPanelProps) {
   const [data, setData] = useState<MatchData | null>(null);
+  // Producto elegido para "Reemplazar en mi foto" (Prompt 16). Los resultados quedan en memoria:
+  // "Volver al catálogo" regresa a la misma lista y filtros.
+  const [replacing, setReplacing] = useState<ReplaceProduct | null>(null);
   const [filters, setFilters] = useState<MatchFilters>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<MatchError | null>(null);
@@ -142,6 +164,7 @@ export function MatchPanel({ photoId, photoUrl, object, objectName, onClose }: M
   useEffect(() => {
     setData(null);
     setFilters({});
+    setReplacing(null);
     if (!object.category) {
       setError('noCategory');
       setLoading(false);
@@ -155,6 +178,24 @@ export function MatchPanel({ photoId, photoUrl, object, objectName, onClose }: M
     void run(next, data?.queryId ?? null);
   };
 
+  if (replacing) {
+    return (
+      <ReplacePanel
+        photoId={photoId}
+        photoUrl={photoUrl}
+        objectId={object.id}
+        objectName={objectName}
+        product={replacing}
+        onBack={() => {
+          setReplacing(null);
+        }}
+        onSaved={() => {
+          onRenderSaved?.();
+        }}
+      />
+    );
+  }
+
   return (
     <MatchResultsView
       objectName={objectName}
@@ -167,6 +208,9 @@ export function MatchPanel({ photoId, photoUrl, object, objectName, onClose }: M
         void run(filters, data?.queryId ?? null);
       }}
       onClose={onClose}
+      onReplace={(r) => {
+        setReplacing({ productId: r.productId, variantId: r.variantId, name: r.name });
+      }}
     />
   );
 }
@@ -180,6 +224,8 @@ export interface MatchResultsViewProps {
   onFiltersChange: (filters: MatchFilters) => void;
   onRetry: () => void;
   onClose: () => void;
+  /** "Reemplazar en mi foto" con este producto del catálogo (Prompt 16). */
+  onReplace?: (result: MatchData['results'][number]) => void;
 }
 
 /** Vista sin estado (testeable): filtros de respaldo + lista ordenada por relevancia. */
@@ -192,6 +238,7 @@ export function MatchResultsView({
   onFiltersChange,
   onRetry,
   onClose,
+  onReplace,
 }: MatchResultsViewProps) {
   const t = useTranslations('finder.match');
   const results = data?.results ?? [];
@@ -307,7 +354,7 @@ export function MatchResultsView({
             >
               {results.map((r, i) => (
                 <li key={r.productId}>
-                  <ResultCard result={r} rank={i + 1} />
+                  <ResultCard result={r} rank={i + 1} onReplace={onReplace} />
                 </li>
               ))}
             </ol>
@@ -318,74 +365,100 @@ export function MatchResultsView({
   );
 }
 
-function ResultCard({ result: r, rank }: { result: MatchData['results'][number]; rank: number }) {
+function ResultCard({
+  result: r,
+  rank,
+  onReplace,
+}: {
+  result: MatchData['results'][number];
+  rank: number;
+  onReplace?: (result: MatchData['results'][number]) => void;
+}) {
   const t = useTranslations('finder.match');
   const tb = useTranslations('productSheet.badge');
   const locale = useLocale();
   const [broken, setBroken] = useState(false);
   const money = new Intl.NumberFormat(locale, { style: 'currency', currency: r.price.currency });
   return (
-    <Link
-      href={`/products/${r.productId}`}
-      className="grid h-full gap-2 rounded-lg border p-3 transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
+    <div
+      className="grid h-full content-between gap-2 rounded-lg border p-3"
       data-testid="finder-match-result"
     >
-      <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-md bg-muted">
-        {broken ? (
-          <ImageOff aria-hidden="true" className="size-6 text-muted-foreground" />
-        ) : (
-          // Imágenes del catálogo de terceros: <img> simple (sin optimizador de Next).
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={r.imageUrl}
-            alt=""
-            loading="lazy"
-            className="size-full object-contain"
-            onError={() => {
-              setBroken(true);
-            }}
-          />
-        )}
-        <span className="absolute top-2 left-2 rounded-full bg-background/90 px-2 py-0.5 text-xs font-semibold">
-          #{rank}
-        </span>
-        <span className="absolute top-2 right-2 rounded-full bg-background/90 px-2 py-0.5 text-xs">
-          {t('similarity', { value: Math.round(r.similarity * 100) })}
-        </span>
-      </div>
-      <div className="grid gap-0.5">
-        <p className="font-medium leading-tight">{r.name}</p>
-        <p className="text-xs text-muted-foreground">
-          {r.manufacturer} · {t('sku', { sku: r.sku })}
+      <Link
+        href={`/products/${r.productId}`}
+        className="grid gap-2 rounded-md transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-md bg-muted">
+          {broken ? (
+            <ImageOff aria-hidden="true" className="size-6 text-muted-foreground" />
+          ) : (
+            // Imágenes del catálogo de terceros: <img> simple (sin optimizador de Next).
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={r.imageUrl}
+              alt=""
+              loading="lazy"
+              className="size-full object-contain"
+              onError={() => {
+                setBroken(true);
+              }}
+            />
+          )}
+          <span className="absolute top-2 left-2 rounded-full bg-background/90 px-2 py-0.5 text-xs font-semibold">
+            #{rank}
+          </span>
+          <span className="absolute top-2 right-2 rounded-full bg-background/90 px-2 py-0.5 text-xs">
+            {t('similarity', { value: Math.round(r.similarity * 100) })}
+          </span>
+        </div>
+        <div className="grid gap-0.5">
+          <p className="font-medium leading-tight">{r.name}</p>
+          <p className="text-xs text-muted-foreground">
+            {r.manufacturer} · {t('sku', { sku: r.sku })}
+          </p>
+        </div>
+        <p className="text-sm">
+          <span className="text-muted-foreground">
+            {r.price.visibility === 'exact' ? t('priceFrom') : t('priceFromBand')}{' '}
+          </span>
+          <span className="font-semibold">{money.format(Number(r.price.from))}</span>
         </p>
-      </div>
-      <p className="text-sm">
-        <span className="text-muted-foreground">
-          {r.price.visibility === 'exact' ? t('priceFrom') : t('priceFromBand')}{' '}
-        </span>
-        <span className="font-semibold">{money.format(Number(r.price.from))}</span>
-      </p>
-      <div className="flex flex-wrap gap-1">
-        <StatusBadge status={r.availability} />
-        {r.quickship ? <StatusBadge status="quick_ship" /> : null}
-        {r.baaTaa ? <Badge variant="outline">{tb('baa_taa')}</Badge> : null}
-        {r.badges.map((b) => (
-          <Badge key={b} variant="outline">
-            {tb(b)}
-          </Badge>
-        ))}
-      </div>
-      {r.leadTime.minWeeks !== null ? (
-        <p className="text-xs text-muted-foreground">
-          {r.quickship && r.quickshipDays !== null
-            ? t('quickshipDays', { days: r.quickshipDays })
-            : t('leadTime', {
-                min: r.leadTime.minWeeks,
-                max: r.leadTime.maxWeeks ?? r.leadTime.minWeeks,
-              })}
-        </p>
+        <div className="flex flex-wrap gap-1">
+          <StatusBadge status={r.availability} />
+          {r.quickship ? <StatusBadge status="quick_ship" /> : null}
+          {r.baaTaa ? <Badge variant="outline">{tb('baa_taa')}</Badge> : null}
+          {r.badges.map((b) => (
+            <Badge key={b} variant="outline">
+              {tb(b)}
+            </Badge>
+          ))}
+        </div>
+        {r.leadTime.minWeeks !== null ? (
+          <p className="text-xs text-muted-foreground">
+            {r.quickship && r.quickshipDays !== null
+              ? t('quickshipDays', { days: r.quickshipDays })
+              : t('leadTime', {
+                  min: r.leadTime.minWeeks,
+                  max: r.leadTime.maxWeeks ?? r.leadTime.minWeeks,
+                })}
+          </p>
+        ) : null}
+      </Link>
+      {onReplace ? (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={() => {
+            onReplace(r);
+          }}
+          aria-label={t('replaceLabel', { product: r.name })}
+          data-testid="finder-match-replace"
+        >
+          <Wand2 aria-hidden="true" />
+          {t('replace')}
+        </Button>
       ) : null}
-    </Link>
+    </div>
   );
 }
 

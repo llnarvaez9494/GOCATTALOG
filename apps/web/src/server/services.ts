@@ -1,4 +1,10 @@
-import { createAI, createJsonLogger, readAIEnv, resolveEmbedding } from '@gocattalog/ai-provider';
+import {
+  createAI,
+  createJsonLogger,
+  createStorage,
+  readAIEnv,
+  resolveEmbedding,
+} from '@gocattalog/ai-provider';
 import { createDb } from '@gocattalog/db';
 
 import { createSupabaseAssetStorage, EVIDENCE_BUCKET } from './assets';
@@ -7,6 +13,7 @@ import { getDemoServices, isDemoMode } from './demo';
 import { createSupabaseAuthProvider } from './auth/supabase-provider';
 import { getServerEnv } from './env';
 import { createFinderDetector } from './finder-detection';
+import { createFinderReplacer } from './finder-replace';
 import { createResendMailer } from './notify';
 import { createSupabaseSpacePhotoStorage } from './space-photos-storage';
 import type { Services } from './trpc';
@@ -28,6 +35,10 @@ export function getServices(): Services {
     serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
     bucket: IMPORT_BUCKET,
   });
+  // Un solo cliente de IA: el storage de sus resultados (máscaras, renders) lo lee el Replace.
+  const aiEnv = readAIEnv();
+  const aiStorage = createStorage(aiEnv);
+  const ai = createAI({ db, storage: aiStorage });
   const services: Services = {
     db,
     auth: createSupabaseAuthProvider({
@@ -54,7 +65,8 @@ export function getServices(): Services {
       serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY,
     }),
     // Toda llamada a la IA pasa por ai-provider (cola si hay REDIS_URL) y registra su costo.
-    finderDetector: createFinderDetector(createAI({ db }), readAIEnv().AI_DETECT_PROVIDER),
+    finderDetector: createFinderDetector(ai, aiEnv.AI_DETECT_PROVIDER),
+    finderReplacer: createFinderReplacer(ai, aiStorage, aiEnv.AI_EDIT_PROVIDER),
     // Sin JINA_API_KEY: stub (vectores deterministas sin significado visual), con aviso en el log.
     finderEmbedder: resolveEmbedding(readAIEnv(), { logger: createJsonLogger() }).backend,
     // Sin RESEND_API_KEY los correos quedan en email_outbox (pendientes), no se pierden.

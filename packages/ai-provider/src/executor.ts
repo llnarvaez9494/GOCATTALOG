@@ -30,6 +30,8 @@ function cacheTarget(job: AIJobData): CacheTarget | null {
       productImageUrl,
       variant: options.variant ?? {},
       prompt: options.prompt ?? '',
+      // Solo si viene: las claves de cache sin semilla no cambian.
+      ...(options.seed !== undefined ? { seed: options.seed } : {}),
     });
     return {
       productId: options.productId,
