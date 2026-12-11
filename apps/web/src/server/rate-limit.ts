@@ -143,3 +143,14 @@ export const FINDER_RATE_LIMITS = {
   /** Mensajes del Chat IA (también los rechazados, que no llaman a la IA). */
   chatPerUser: { name: 'finder:chat:user', limit: 120, windowMs: 60 * MINUTE },
 } as const satisfies Record<string, RateLimitRule>;
+
+/** Project Boards (Prompt 19). El enlace público se limita por IP (no hay sesión). */
+export const BOARD_RATE_LIMITS = {
+  createPerUser: { name: 'boards:create:user', limit: 60, windowMs: 60 * MINUTE },
+  /** Secciones y pines nuevos (mover/ordenar no cuenta). */
+  writePerUser: { name: 'boards:write:user', limit: 600, windowMs: 60 * MINUTE },
+  imageUploadPerUser: { name: 'boards:image:user', limit: 60, windowMs: 60 * MINUTE },
+  searchPerUser: { name: 'boards:search:user', limit: 600, windowMs: 60 * MINUTE },
+  publicViewPerIp: { name: 'boards:public:ip', limit: 300, windowMs: 60 * MINUTE },
+  likePerIp: { name: 'boards:like:ip', limit: 120, windowMs: 60 * MINUTE },
+} as const satisfies Record<string, RateLimitRule>;

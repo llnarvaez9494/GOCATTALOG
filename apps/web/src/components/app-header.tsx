@@ -17,6 +17,7 @@ export function AppHeader() {
   const router = useRouter();
   const links = useTranslations('links');
   const finder = useTranslations('finder');
+  const boards = useTranslations('boards');
   const { signOut, me } = useSession();
   const role = me?.user.role;
   const [unread, setUnread] = useState(0);
@@ -33,11 +34,14 @@ export function AppHeader() {
     <header className="border-b bg-background">
       <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <BrandLogo />
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
           {role === 'designer' ? (
             <>
               <Link href="/finder" className={navLink}>
                 {finder('nav')}
+              </Link>
+              <Link href="/boards" className={navLink}>
+                {boards('nav')}
               </Link>
               <Link href="/links" className={navLink}>
                 {links('nav.myLinks')}
