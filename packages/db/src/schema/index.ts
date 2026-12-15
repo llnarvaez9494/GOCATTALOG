@@ -9,6 +9,7 @@ export * from './ai';
 export * from './billing';
 export * from './audit';
 export * from './finder';
+export * from './boards';
 export * from './security';
 
 /**
@@ -58,6 +59,11 @@ export const GLOBAL_TABLES = {
     'sesión de reemplazo del diseñador (global): el tenant se deduce del producto',
   finder_renders: 'imágenes generadas del diseñador (global), no de un tenant',
   finder_chat_messages: 'instrucciones del Chat IA del diseñador (global), no de un tenant',
+  boards: 'tablero (mood board) del diseñador (global), no de un tenant',
+  board_sections: 'secciones del tablero del diseñador (global), no de un tenant',
+  board_images: 'imágenes de inspiración del diseñador (global), no de un tenant',
+  board_pins: 'pines del tablero del diseñador (global): el tenant se deduce del producto',
+  board_pin_likes: '"me gusta" anónimos del enlace público de un tablero (global)',
   session_purchases: 'pagos del diseñador a la plataforma, no a un tenant',
   stripe_events: 'bandeja de webhooks: el tenant se conoce al procesar el evento',
   office_categories: 'vocabulario compartido (extensible por INSERT)',

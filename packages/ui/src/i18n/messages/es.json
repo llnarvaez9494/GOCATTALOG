@@ -1540,5 +1540,115 @@
       },
       "leadCom": "{weeks, plural, one {(+# semana por COM)} other {(+# semanas por COM)}}"
     }
+  },
+  "boards": {
+    "nav": "Tableros",
+    "title": "Mis tableros",
+    "subtitle": "Organiza tus ideas visuales y preséntalas a tus clientes.",
+    "create": "Crear tablero",
+    "createTitle": "Nuevo tablero",
+    "name": "Nombre",
+    "namePlaceholder": "Ej.: Oficinas Lumen — planta 3",
+    "description": "Descripción (opcional)",
+    "visibility": "Visibilidad",
+    "public": "Público",
+    "publicHint": "Cualquiera con el enlace lo ve (sin precios).",
+    "private": "Privado",
+    "privateHint": "Solo tú lo ves.",
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "creating": "Creando…",
+    "pinCount": "{count, plural, =0 {Sin pines} one {# pin} other {# pines}}",
+    "emptyTitle": "Aún no tienes tableros",
+    "emptyDescription": "Crea uno para guardar productos del catálogo, fotos de inspiración e imágenes de la IA.",
+    "loadError": "No pudimos cargar tus tableros.",
+    "retry": "Reintentar",
+    "noCover": "Sin portada",
+    "back": "Mis tableros",
+    "notFound": "Este tablero no existe o no es tuyo.",
+    "sections": {
+      "add": "Añadir sección",
+      "placeholder": "Ej.: Sillas",
+      "unsectioned": "Sin sección",
+      "rename": "Renombrar",
+      "delete": "Eliminar sección",
+      "deleteConfirm": "¿Eliminar la sección «{name}»? Sus pines pasan a «Sin sección».",
+      "empty": "Arrastra pines aquí o usa «Mover a sección»."
+    },
+    "addPin": "Añadir pin",
+    "addPinTitle": "Añadir pin al tablero",
+    "targetSection": "Guardar en",
+    "tabs": {
+      "catalog": "Desde catálogo",
+      "upload": "Subir imagen",
+      "ai": "Imagen de la IA"
+    },
+    "catalog": {
+      "search": "Buscar productos",
+      "searchPlaceholder": "Nombre, SKU o fabricante",
+      "empty": "No encontramos productos con esa búsqueda.",
+      "save": "Guardar",
+      "saved": "Guardado"
+    },
+    "upload": {
+      "hint": "Sube una foto de inspiración desde tu equipo (JPG, PNG o WebP).",
+      "added": "Imagen añadida al tablero."
+    },
+    "ai": {
+      "empty": "Aún no guardaste imágenes generadas en el Finder.",
+      "save": "Guardar",
+      "saved": "Guardado",
+      "alt": "Imagen generada con {product}"
+    },
+    "pin": {
+      "open": "Abrir {title}",
+      "openImage": "Ver imagen en grande",
+      "moveUp": "Mover arriba: {title}",
+      "moveDown": "Mover abajo: {title}",
+      "moveTo": "Mover a sección",
+      "delete": "Eliminar pin",
+      "deleteConfirm": "¿Eliminar este pin del tablero?",
+      "cover": "Usar como portada",
+      "isCover": "Portada",
+      "unavailable": "Producto no disponible",
+      "likes": "{count, plural, one {# me gusta} other {# me gusta}}",
+      "drag": "Arrastrar para reordenar",
+      "aiTitle": "Imagen de la IA",
+      "imageTitle": "Imagen de inspiración",
+      "moved": "Pin movido a la posición {position} de {total}."
+    },
+    "share": {
+      "button": "Compartir tablero",
+      "title": "Compartir tablero",
+      "description": "Tu cliente ve el tablero sin iniciar sesión, en modo presentación. Los precios y márgenes NUNCA se muestran.",
+      "link": "Enlace del tablero",
+      "copy": "Copiar enlace",
+      "copied": "Enlace copiado",
+      "makePublic": "Hacerlo público",
+      "makePrivate": "Hacerlo privado",
+      "privateNote": "El tablero es privado: el enlace no funciona hasta que lo hagas público.",
+      "regenerate": "Generar enlace nuevo",
+      "regenerateHint": "El enlace anterior dejará de funcionar.",
+      "close": "Cerrar"
+    },
+    "errors": {
+      "generic": "No se pudo completar la acción.",
+      "limit": "Llegaste al límite permitido.",
+      "stale": "El orden cambió en otra pestaña; lo actualizamos.",
+      "productNotAvailable": "Ese producto ya no está disponible.",
+      "noImage": "Ese producto no tiene foto.",
+      "rateLimited": "Demasiadas acciones seguidas. Espera unos minutos."
+    },
+    "lightbox": {
+      "close": "Cerrar"
+    },
+    "viewer": {
+      "presentation": "Presentación",
+      "like": "Me gusta",
+      "liked": "Te gusta",
+      "notFound": "Este tablero no existe o ya no es público.",
+      "loadError": "No pudimos cargar el tablero.",
+      "empty": "Este tablero todavía no tiene pines."
+    }
   }
 }

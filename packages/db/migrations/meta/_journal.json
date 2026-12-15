@@ -120,6 +120,13 @@
       "when": 1797006334496,
       "tag": "0016_finder_chat",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797010371551,
+      "tag": "0017_project_boards",
+      "breakpoints": true
     }
   ]
 }

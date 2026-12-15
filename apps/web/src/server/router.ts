@@ -2,6 +2,7 @@ import { healthStatusSchema, type HealthStatus } from '@gocattalog/domain';
 
 import { adminRouter } from './routers/admin';
 import { authRouter } from './routers/auth';
+import { boardsRouter } from './routers/boards';
 import { catalogRouter } from './routers/catalog';
 import { designerLinksRouter } from './routers/designer-links';
 import { finderRouter } from './routers/finder';
@@ -36,6 +37,7 @@ export const appRouter = router({
   finder: finderRouter,
   finderMatch: finderMatchRouter,
   finderReplace: finderReplaceRouter,
+  boards: boardsRouter,
 });
 
 /** Tipo del router: lo importarán los clientes tRPC (web y mobile). */
