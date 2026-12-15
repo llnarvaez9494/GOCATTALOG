@@ -1342,9 +1342,15 @@
       "addToQuote": "Add to quote",
       "buyNow": "Buy now",
       "added": "Added. You have {count, plural, one {# unit} other {# units}} of this product in your draft quote.",
-      "buySoon": "Direct purchase with online payment is coming soon. For now, add the product to your quote.",
       "rateLimited": "Too many attempts. Wait a few minutes.",
-      "error": "We could not add it. Try again."
+      "error": "We could not add it. Try again.",
+      "addedForPurchase": "Added to the cart. Open the cart to buy now.",
+      "viewCart": "View cart",
+      "cartFull": "Your cart with this manufacturer reached the maximum number of lines.",
+      "replacing": "Choose the variant and add it: it will replace the line without a variant in your cart.",
+      "quantityTooLarge": "With what is already in your cart you would exceed the maximum of {max} units per line.",
+      "totalTooLarge": "The cart total with this manufacturer would exceed the allowed maximum.",
+      "replaceGone": "That line is no longer in your cart (maybe you changed it in another tab). You can add this product as a new line."
     },
     "pending": {
       "label": "Pending / request from manufacturer",
@@ -1650,5 +1656,131 @@
       "loadError": "We could not load the board.",
       "empty": "This board has no pins yet."
     }
+  },
+  "cart": {
+    "nav": "Cart ({count})",
+    "title": "Quote cart",
+    "subtitle": "Your products by manufacturer: review them, request installation, and request a quote or buy directly.",
+    "loadError": "We couldn't load the cart.",
+    "empty": {
+      "title": "Your cart is empty",
+      "body": "Add products from the Finder or from a product sheet.",
+      "cta": "Search in the Finder"
+    },
+    "section": {
+      "manufacturer": "Manufacturer: {name}",
+      "toDealer": "It will be sent to your dealer {name}.",
+      "toManufacturer": "It will be sent directly to {name}.",
+      "priceBand": "Approximate prices: you'll see the exact price with an approved link."
+    },
+    "line": {
+      "noVariant": "No variant",
+      "quantity": "Quantity",
+      "unitPrice": "Unit price",
+      "lineTotal": "Line total",
+      "enterprise": "Enterprise quote",
+      "enterpriseHint": "From {n} units the manufacturer confirms enterprise pricing.",
+      "remove": "Remove",
+      "removeConfirm": "Remove {name} from the cart?",
+      "decrease": "Remove one unit",
+      "increase": "Add one unit",
+      "invalidQty": "Enter a whole number between 1 and {max}.",
+      "configure": "Choose a variant",
+      "com": "COM: customer's own material",
+      "comUpload": "Upload fabric photo",
+      "comUploading": "Uploading fabric…",
+      "comUpchargePending": "The COM upcharge is pending confirmation."
+    },
+    "checker": {
+      "title": "Check before submitting",
+      "ok": "Everything is ready to submit.",
+      "blocked": "Fix these to submit:",
+      "lineIssue": "{product}: {issue}",
+      "issue": {
+        "PRODUCT_UNAVAILABLE": "This product is no longer available.",
+        "VARIANT_REQUIRED": "Choose a variant.",
+        "VARIANT_UNAVAILABLE": "The selected variant is no longer available.",
+        "COM_FABRIC_MISSING": "The COM fabric is missing.",
+        "COM_NOT_ACCEPTED": "This product no longer accepts COM.",
+        "CURRENCY_MISMATCH": "The product changed currency.",
+        "EMPTY": "The quote has no products.",
+        "LINK_REQUIRED": "You need an approved link with this manufacturer to submit.",
+        "TOTAL_TOO_LARGE": "The total exceeds the allowed maximum."
+      }
+    },
+    "installation": {
+      "label": "Do you need installation service?",
+      "hint": "Estimate: {flat} per project or {perUnit} per item (whichever is higher).",
+      "cost": "Installation (estimate)"
+    },
+    "totals": {
+      "units": "{count, plural, one {# unit} other {# units}}",
+      "subtotal": "Subtotal",
+      "total": "Total",
+      "fromNote": "Approximate values until you have an approved link."
+    },
+    "checkout": {
+      "title": "Your details",
+      "name": "Name",
+      "email": "Email",
+      "company": "Company",
+      "state": "State",
+      "dealer": "Dealer receiving the quote",
+      "submit": "Request quote",
+      "submitting": "Sending…",
+      "buyNow": "Buy now",
+      "invalid": "Fill in name, a valid email, company and state.",
+      "unavailable": {
+        "NOT_ALL_DIRECT": "Buy now is not available: not every product allows direct purchase.",
+        "ENTERPRISE_QUANTITY": "Buy now is not available: enterprise quantities are quoted.",
+        "COM_UPCHARGE_PENDING": "Buy now is not available: the manufacturer's COM upcharge is missing.",
+        "BLOCKING_ISSUES": "Buy now is not available until the pending items are fixed.",
+        "PAYMENTS_UNAVAILABLE": "Buy now is not available in this environment."
+      }
+    },
+    "payment": {
+      "title": "Simulated payment",
+      "note": "Simulated payment: it does not connect to PayTrace or Stripe and nothing is charged. Do not enter card details.",
+      "pay": "Pay {amount} (simulated)",
+      "paying": "Processing payment…",
+      "cancel": "Cancel"
+    },
+    "errors": {
+      "rateLimited": "Too many attempts. Wait a few minutes.",
+      "totalChanged": "Prices changed. Check the new total and submit again.",
+      "blocked": "There are pending items in the cart. Review them before submitting.",
+      "linkRequired": "You need an approved link with this manufacturer.",
+      "notDraft": "This quote was already submitted.",
+      "notDirect": "This cart no longer allows direct purchase.",
+      "paymentDeclined": "The (simulated) payment was declined. Nothing was charged.",
+      "paymentsUnavailable": "Direct purchase is not available in this environment.",
+      "dealerNotLinked": "That dealer has no approved link with you.",
+      "tooLarge": "The total exceeds the allowed maximum.",
+      "fabric": "We couldn't use that fabric photo. Try another image.",
+      "generic": "Something went wrong. Try again.",
+      "lineGone": "That line is no longer in the cart. We refreshed the view."
+    }
+  },
+  "quoteReceipt": {
+    "titleQuote": "Quote sent!",
+    "titlePurchase": "Payment successful!",
+    "subtitleQuote": "We sent your quote to {name}.",
+    "subtitlePurchase": "Your order to {name} has been recorded.",
+    "reference": "Reference",
+    "paymentReference": "Payment reference (simulated)",
+    "recipient": "Recipient",
+    "toDealer": "Dealer: {name}",
+    "toManufacturer": "Manufacturer: {name}",
+    "product": "Product",
+    "quantity": "Quantity",
+    "lineTotal": "Total",
+    "installation": "Installation",
+    "subtotal": "Subtotal",
+    "total": "Total",
+    "downloadPdf": "Download PDF (simulated)",
+    "pdfNote": "For now this is a text summary; the real PDF is coming soon.",
+    "backToCart": "Back to cart",
+    "loadError": "We couldn't load the summary.",
+    "draft": "This quote has not been submitted yet."
   }
 }

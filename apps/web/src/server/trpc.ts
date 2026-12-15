@@ -9,6 +9,7 @@ import type { EmbeddingBackend } from '@gocattalog/ai-provider';
 
 import type { FinderDetector } from './finder-detection';
 import type { FinderReplacer } from './finder-replace';
+import type { PaymentGateway } from './payments';
 import { resolveAppUser } from './auth/users';
 import { getClientIpPolicy, readClientIp, type ClientIpPolicy } from './client-ip';
 import type { Mailer } from './notify';
@@ -38,6 +39,11 @@ export interface Services {
   finderEmbedder: EmbeddingBackend;
   /** Reemplazo con IA del Finder (máscara + FLUX vía ai-provider, Prompt 16). */
   finderReplacer: FinderReplacer;
+  /**
+   * Pasarela de pago de la compra directa (Prompt 21; solo simulada). null = no hay pasarela:
+   * "Comprar ahora" no se ofrece y el servidor responde PAYMENTS_UNAVAILABLE.
+   */
+  payments?: PaymentGateway | null;
   /** Envío de correo de la bandeja de salida. null = se encolan y no se envían. */
   mailer?: Mailer | null;
   /** URL pública de la app (enlaces en correos e invitaciones). */

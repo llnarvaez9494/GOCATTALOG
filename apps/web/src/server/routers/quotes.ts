@@ -1,55 +1,67 @@
 import { and, eq, schema } from '@gocattalog/db';
+import {
+  directPurchaseInputSchema,
+  quoteIdInputSchema,
+  submitQuoteInputSchema,
+} from '@gocattalog/domain';
 import { TRPCError } from '@trpc/server';
-import { z } from 'zod';
 
-import { AUDIT_ACTIONS, recordAudit } from '../audit';
-import { canSubmitFormalQuote, resolveTenantAccess } from '../policy';
-import { designerProcedure, router } from '../trpc';
+import { CHECKOUT_ERRORS, checkoutQuote, quoteReceipt } from '../checkout';
+import { CART_RATE_LIMITS } from '../rate-limit';
+import { designerProcedure, enforceRateLimits, router, type Context } from '../trpc';
 
 const { quotes } = schema;
 
 export const QUOTE_ERRORS = {
   /** Sin vínculo aprobado con el tenant de la cotización (Prompt 09.5). */
-  LINK_REQUIRED: 'QUOTE_LINK_REQUIRED',
-  NOT_DRAFT: 'QUOTE_NOT_DRAFT',
+  LINK_REQUIRED: CHECKOUT_ERRORS.LINK_REQUIRED,
+  NOT_DRAFT: CHECKOUT_ERRORS.NOT_DRAFT,
+  /** Carrito y checkout (Prompt 21). */
+  BLOCKED: CHECKOUT_ERRORS.BLOCKED,
+  TOTAL_CHANGED: CHECKOUT_ERRORS.TOTAL_CHANGED,
+  NOT_DIRECT_PURCHASE: CHECKOUT_ERRORS.NOT_DIRECT_PURCHASE,
+  PAYMENT_DECLINED: CHECKOUT_ERRORS.PAYMENT_DECLINED,
+  PAYMENTS_UNAVAILABLE: CHECKOUT_ERRORS.PAYMENTS_UNAVAILABLE,
+  DEALER_NOT_LINKED: CHECKOUT_ERRORS.DEALER_NOT_LINKED,
 } as const;
+
+/** La cotización debe ser del diseñador ANTES de gastar el límite de envíos. */
+async function assertOwned(ctx: Context, quoteId: string, designerId: string) {
+  const [row] = await ctx.services.db
+    .select({ id: quotes.id })
+    .from(quotes)
+    .where(and(eq(quotes.id, quoteId), eq(quotes.designerId, designerId)))
+    .limit(1);
+  if (!row) throw new TRPCError({ code: 'NOT_FOUND', message: 'Cotización no encontrada' });
+}
 
 export const quotesRouter = router({
   /**
-   * Envía una cotización formal (draft → submitted). SOLO con vínculo aprobado al tenant:
-   * sin él, el diseñador puede explorar y configurar, pero no enviar. La verificación es del
-   * servidor; la UI solo la refleja.
+   * Camino A — "Solicitar Cotización" (draft → submitted). SOLO con vínculo aprobado al
+   * fabricante; el servidor vuelve a correr el Pre-submission Checker con precios vivos,
+   * compara el total que vio el diseñador y enruta al dealer (vínculo aprobado) o al fabricante.
    */
-  submitFormal: designerProcedure
-    .input(z.object({ quoteId: z.uuid() }))
-    .mutation(async ({ ctx, input }) => {
-      return ctx.services.db.transaction(async (tx) => {
-        const [quote] = await tx
-          .select({ id: quotes.id, tenantId: quotes.tenantId, status: quotes.status })
-          .from(quotes)
-          .where(and(eq(quotes.id, input.quoteId), eq(quotes.designerId, ctx.designer.id)))
-          .for('update');
-        if (!quote) throw new TRPCError({ code: 'NOT_FOUND', message: 'Cotización no encontrada' });
-        const access = await resolveTenantAccess(tx, ctx.user, quote.tenantId);
-        if (!canSubmitFormalQuote(access)) {
-          throw new TRPCError({ code: 'FORBIDDEN', message: QUOTE_ERRORS.LINK_REQUIRED });
-        }
-        if (quote.status !== 'draft') {
-          throw new TRPCError({ code: 'CONFLICT', message: QUOTE_ERRORS.NOT_DRAFT });
-        }
-        const now = ctx.services.now();
-        await tx
-          .update(quotes)
-          .set({ status: 'submitted', updatedAt: now })
-          .where(eq(quotes.id, quote.id));
-        await recordAudit(tx, {
-          action: AUDIT_ACTIONS.QUOTE_FORMAL_SUBMITTED,
-          actorId: ctx.user.id,
-          tenantId: quote.tenantId,
-          targetType: 'quote',
-          targetId: quote.id,
-        });
-        return { id: quote.id, status: 'submitted' as const };
-      });
-    }),
+  submitFormal: designerProcedure.input(submitQuoteInputSchema).mutation(async ({ ctx, input }) => {
+    await assertOwned(ctx, input.quoteId, ctx.designer.id);
+    await enforceRateLimits(ctx, [[CART_RATE_LIMITS.checkoutPerUser, ctx.user.id]]);
+    return checkoutQuote(ctx, input, 'quote');
+  }),
+
+  /**
+   * Camino B — "Comprar ahora" (draft → ordered): solo si TODOS los productos tienen compra
+   * directa (y el resto de reglas de elegibilidad). Pago SIMULADO: no hay tarjeta.
+   */
+  purchase: designerProcedure.input(directPurchaseInputSchema).mutation(async ({ ctx, input }) => {
+    await assertOwned(ctx, input.quoteId, ctx.designer.id);
+    await enforceRateLimits(ctx, [
+      [CART_RATE_LIMITS.checkoutPerUser, ctx.user.id],
+      [CART_RATE_LIMITS.paymentPerUser, ctx.user.id],
+    ]);
+    return checkoutQuote(ctx, input, 'direct_purchase');
+  }),
+
+  /** Pantalla post-checkout: "¡Cotización Enviada!" o "¡Pago Exitoso!" (desde snapshots). */
+  receipt: designerProcedure
+    .input(quoteIdInputSchema)
+    .query(({ ctx, input }) => quoteReceipt(ctx, input.quoteId)),
 });

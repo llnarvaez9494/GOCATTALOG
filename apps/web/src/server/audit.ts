@@ -16,6 +16,9 @@ export const AUDIT_ACTIONS = {
   DESIGNER_INVITATION_ACCEPTED: 'designer_link.invitation_accepted',
   DESIGNER_LINK_SETTINGS_UPDATED: 'designer_link.settings_updated',
   QUOTE_FORMAL_SUBMITTED: 'quote.formal_submitted',
+  /** Carrito (Prompt 21): compra directa con pago (simulado) aprobado, y pago rechazado. */
+  QUOTE_DIRECT_PURCHASED: 'quote.direct_purchased',
+  QUOTE_PAYMENT_DECLINED: 'quote.payment_declined',
   USER_ROLE_CHANGE: 'user.role_change',
   /** "Necesito ayuda" en el wizard de onboarding: solicitud de asistencia. */
   ONBOARDING_HELP_REQUESTED: 'onboarding.help_requested',

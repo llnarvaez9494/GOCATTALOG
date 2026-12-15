@@ -83,6 +83,11 @@ export const addToQuoteInputSchema = z.object({
   quantity: z.int().min(1).max(MAX_QUOTE_QUANTITY),
   /** Configuración elegida (Prompt 17). Obligatoria si el producto tiene variantes. */
   configuration: configurationInputSchema.optional(),
+  /**
+   * Desde el carrito ("Elegir variante", Prompt 21): la línea del MISMO producto en el borrador que
+   * esta adición reemplaza (p. ej. la que no tenía variante). Se borra en la misma transacción.
+   */
+  replaceLineId: z.uuid().optional(),
 });
 
 /** Familia visible de cada certificación (el badge muestra la familia, no el código). */

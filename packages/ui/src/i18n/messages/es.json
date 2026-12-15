@@ -1342,9 +1342,15 @@
       "addToQuote": "Añadir a cotización",
       "buyNow": "Comprar ahora",
       "added": "Añadido. Llevas {count, plural, one {# unidad} other {# unidades}} de este producto en tu cotización borrador.",
-      "buySoon": "La compra directa con pago en línea llegará pronto. Por ahora, añade el producto a tu cotización.",
       "rateLimited": "Demasiados intentos. Espera unos minutos.",
-      "error": "No pudimos añadirlo. Intenta de nuevo."
+      "error": "No pudimos añadirlo. Intenta de nuevo.",
+      "addedForPurchase": "Añadido al carrito. Revisa el carrito para comprar ahora.",
+      "viewCart": "Ver carrito",
+      "cartFull": "Tu carrito con este fabricante llegó al máximo de líneas.",
+      "replacing": "Elige la variante y añádela: reemplazará la línea sin variante de tu carrito.",
+      "quantityTooLarge": "Con lo que ya tienes en el carrito superarías el máximo de {max} unidades por línea.",
+      "totalTooLarge": "El total del carrito con este fabricante superaría el máximo permitido.",
+      "replaceGone": "Esa línea ya no está en tu carrito (quizá la cambiaste en otra pestaña). Puedes añadir este producto como una línea nueva."
     },
     "pending": {
       "label": "Pendiente / solicitar al fabricante",
@@ -1650,5 +1656,131 @@
       "loadError": "No pudimos cargar el tablero.",
       "empty": "Este tablero todavía no tiene pines."
     }
+  },
+  "cart": {
+    "nav": "Carrito ({count})",
+    "title": "Carrito de cotización",
+    "subtitle": "Tus productos por fabricante: revisa, pide instalación y solicita la cotización o compra directamente.",
+    "loadError": "No pudimos cargar el carrito.",
+    "empty": {
+      "title": "Tu carrito está vacío",
+      "body": "Añade productos desde el Finder o desde la ficha de un producto.",
+      "cta": "Buscar en el Finder"
+    },
+    "section": {
+      "manufacturer": "Fabricante: {name}",
+      "toDealer": "Se enviará a tu dealer {name}.",
+      "toManufacturer": "Se enviará directamente a {name}.",
+      "priceBand": "Precios aproximados: con un vínculo aprobado verás el precio exacto."
+    },
+    "line": {
+      "noVariant": "Sin variante",
+      "quantity": "Cantidad",
+      "unitPrice": "Precio unitario",
+      "lineTotal": "Total de la línea",
+      "enterprise": "Cotización Enterprise",
+      "enterpriseHint": "Desde {n} unidades el fabricante confirma el precio enterprise.",
+      "remove": "Quitar",
+      "removeConfirm": "¿Quitar {name} del carrito?",
+      "decrease": "Restar una unidad",
+      "increase": "Sumar una unidad",
+      "invalidQty": "Escribe un número entero entre 1 y {max}.",
+      "configure": "Elegir variante",
+      "com": "COM: tela del cliente",
+      "comUpload": "Subir foto de la tela",
+      "comUploading": "Subiendo la tela…",
+      "comUpchargePending": "El recargo COM está pendiente de confirmar."
+    },
+    "checker": {
+      "title": "Revisión antes de enviar",
+      "ok": "Todo listo para enviar.",
+      "blocked": "Corrige esto para poder enviar:",
+      "lineIssue": "{product}: {issue}",
+      "issue": {
+        "PRODUCT_UNAVAILABLE": "El producto ya no está disponible.",
+        "VARIANT_REQUIRED": "Falta elegir la variante.",
+        "VARIANT_UNAVAILABLE": "La variante elegida ya no está disponible.",
+        "COM_FABRIC_MISSING": "Falta la tela COM.",
+        "COM_NOT_ACCEPTED": "Este producto ya no acepta COM.",
+        "CURRENCY_MISMATCH": "El producto cambió de moneda.",
+        "EMPTY": "La cotización no tiene productos.",
+        "LINK_REQUIRED": "Necesitas un vínculo aprobado con este fabricante para enviar.",
+        "TOTAL_TOO_LARGE": "El total supera el máximo permitido."
+      }
+    },
+    "installation": {
+      "label": "¿Requiere servicio de instalación?",
+      "hint": "Estimado: {flat} por proyecto o {perUnit} por artículo (se aplica el mayor).",
+      "cost": "Instalación (estimado)"
+    },
+    "totals": {
+      "units": "{count, plural, one {# unidad} other {# unidades}}",
+      "subtotal": "Subtotal",
+      "total": "Total",
+      "fromNote": "Valores aproximados hasta tener un vínculo aprobado."
+    },
+    "checkout": {
+      "title": "Tus datos",
+      "name": "Nombre",
+      "email": "Email",
+      "company": "Compañía",
+      "state": "Estado",
+      "dealer": "Dealer que recibe la cotización",
+      "submit": "Solicitar Cotización",
+      "submitting": "Enviando…",
+      "buyNow": "Comprar ahora",
+      "invalid": "Completa nombre, un email válido, compañía y estado.",
+      "unavailable": {
+        "NOT_ALL_DIRECT": "Comprar ahora no está disponible: no todos los productos admiten compra directa.",
+        "ENTERPRISE_QUANTITY": "Comprar ahora no está disponible: las cantidades enterprise se cotizan.",
+        "COM_UPCHARGE_PENDING": "Comprar ahora no está disponible: falta el recargo COM del fabricante.",
+        "BLOCKING_ISSUES": "Comprar ahora no está disponible hasta corregir lo pendiente.",
+        "PAYMENTS_UNAVAILABLE": "Comprar ahora no está disponible en este entorno."
+      }
+    },
+    "payment": {
+      "title": "Pago simulado",
+      "note": "Pago simulado: no se conecta con PayTrace ni Stripe y no se cobra nada. No escribas datos de tarjeta.",
+      "pay": "Pagar {amount} (simulado)",
+      "paying": "Procesando el pago…",
+      "cancel": "Cancelar"
+    },
+    "errors": {
+      "rateLimited": "Demasiados intentos. Espera unos minutos.",
+      "totalChanged": "Los precios cambiaron. Revisa el nuevo total y vuelve a enviar.",
+      "blocked": "Hay pendientes en el carrito. Revísalos antes de enviar.",
+      "linkRequired": "Necesitas un vínculo aprobado con este fabricante.",
+      "notDraft": "Esta cotización ya se envió.",
+      "notDirect": "Este carrito ya no admite compra directa.",
+      "paymentDeclined": "El pago (simulado) fue rechazado. No se cobró nada.",
+      "paymentsUnavailable": "La compra directa no está disponible en este entorno.",
+      "dealerNotLinked": "Ese dealer no tiene un vínculo aprobado contigo.",
+      "tooLarge": "El total supera el máximo permitido.",
+      "fabric": "No pudimos usar esa foto de tela. Prueba con otra imagen.",
+      "generic": "Algo salió mal. Intenta de nuevo.",
+      "lineGone": "Esa línea ya no está en el carrito. Actualizamos la vista."
+    }
+  },
+  "quoteReceipt": {
+    "titleQuote": "¡Cotización Enviada!",
+    "titlePurchase": "¡Pago Exitoso!",
+    "subtitleQuote": "Enviamos tu cotización a {name}.",
+    "subtitlePurchase": "Tu pedido a {name} quedó registrado.",
+    "reference": "Referencia",
+    "paymentReference": "Referencia de pago (simulada)",
+    "recipient": "Destinatario",
+    "toDealer": "Dealer: {name}",
+    "toManufacturer": "Fabricante: {name}",
+    "product": "Producto",
+    "quantity": "Cantidad",
+    "lineTotal": "Total",
+    "installation": "Instalación",
+    "subtotal": "Subtotal",
+    "total": "Total",
+    "downloadPdf": "Descargar PDF (simulado)",
+    "pdfNote": "Por ahora es un resumen en texto; el PDF real llegará pronto.",
+    "backToCart": "Volver al carrito",
+    "loadError": "No pudimos cargar el resumen.",
+    "draft": "Esta cotización todavía no se envió."
   }
 }

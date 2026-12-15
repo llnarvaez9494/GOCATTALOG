@@ -16,6 +16,8 @@ const serverEnvSchema = z.object({
   /** Correo saliente (Prompt 09.5). Sin ellos, los correos quedan encolados en email_outbox. */
   RESEND_API_KEY: z.string().min(1).optional(),
   EMAIL_FROM: z.string().min(3).optional(),
+  /** "1" = habilita el pago SIMULADO de la compra directa (Prompt 21). Sin él, no hay compra. */
+  PAYMENTS_SIMULATED: z.enum(['0', '1']).optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;

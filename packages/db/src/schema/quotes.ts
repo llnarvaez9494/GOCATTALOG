@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm';
 import {
+  boolean,
   check,
   foreignKey,
   index,
@@ -7,18 +8,21 @@ import {
   jsonb,
   numeric,
   pgTable,
+  text,
   unique,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
 import { createdAt, currency, id, isCurrency, tenantId, timestamptz } from './_shared';
 import { products, productVariants } from './catalog';
-import { quoteStatus } from './enums';
+import { quoteOrderType, quoteStatus } from './enums';
 import { designers, tenants } from './tenancy';
 
 /**
  * Cotizaciones. Historial inmutable: las FKs hacia quotes/quote_items son RESTRICT y la
- * migración 0002 agrega triggers que bloquean DELETE y TRUNCATE en ambas tablas.
+ * migración 0002 agrega triggers que bloquean DELETE y TRUNCATE en ambas tablas. Desde 0018 un
+ * ítem se puede borrar SOLO mientras su cotización es borrador (es el carrito, no historial).
  */
 export const quotes = pgTable(
   'quotes',
@@ -29,7 +33,12 @@ export const quotes = pgTable(
     /** Fase 2: dealer (tenant de tipo dealer) que atenderá la cotización. */
     dealerId: uuid('dealer_id'),
     status: quoteStatus('status').notNull().default('draft'),
+    /** Total = Σ ítems + instalación. En borrador es el "último conocido"; el checkout lo recalcula. */
     total: numeric('total', { precision: 12, scale: 2, mode: 'string' }).notNull().default('0'),
+    /** Carrito (Prompt 21): servicio de instalación pedido y su costo estimado (incluido en total). */
+    requiresInstallation: boolean('requires_installation').notNull().default(false),
+    installationCostCents: integer('installation_cost_cents').notNull().default(0),
+    orderType: quoteOrderType('order_type').notNull().default('quote'),
     currency: currency(),
     payloadJson: jsonb('payload_json').notNull().default({}),
     formatsJson: jsonb('formats_json').notNull().default([]),
@@ -56,6 +65,19 @@ export const quotes = pgTable(
     index('quotes_tenant_designer_idx').on(t.tenantId, t.designerId),
     index('quotes_tenant_status_idx').on(t.tenantId, t.status),
     check('quotes_total_ck', sql`${t.total} >= 0`),
+    check(
+      'quotes_installation_cost_ck',
+      sql`${t.installationCostCents} >= 0 and (${t.requiresInstallation} or ${t.installationCostCents} = 0)`,
+    ),
+    // ::text: 'ordered' es un valor nuevo del enum (no se puede usar tipado en la misma migración).
+    check(
+      'quotes_ordered_ck',
+      sql`(${t.status}::text = 'ordered') = (${t.orderType} = 'direct_purchase')`,
+    ),
+    // Un solo carrito (borrador) por diseñador y fabricante.
+    uniqueIndex('quotes_designer_tenant_draft_uq')
+      .on(t.designerId, t.tenantId)
+      .where(sql`${t.status} = 'draft'`),
     check('quotes_currency_ck', isCurrency(t.currency)),
   ],
 ).enableRLS();
@@ -68,6 +90,9 @@ export const quoteItems = pgTable(
     quoteId: uuid('quote_id').notNull(),
     productId: uuid('product_id').notNull(),
     variantId: uuid('variant_id'),
+    /** Snapshots (Prompt 21): el ítem se lee igual aunque el producto cambie o se borre. */
+    productName: text('product_name').notNull(),
+    variantName: text('variant_name'),
     quantity: integer('quantity').notNull(),
     unitPrice: numeric('unit_price', { precision: 12, scale: 2, mode: 'string' }).notNull(),
     /**

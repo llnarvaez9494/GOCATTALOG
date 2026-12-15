@@ -15,7 +15,9 @@ import { createMemoryAssetStorage, MEMORY_EVIDENCE_PREFIX } from './assets';
 import { createFinderDetector } from './finder-detection';
 import { createFinderReplacer } from './finder-replace';
 import { indexCatalogEmbeddings } from './finder-match';
+import { seedCartDemo } from './cart-demo';
 import { seedConfiguratorDemo } from './configurator-demo';
+import { createSimulatedPaymentGateway } from './payments';
 import { seedFinderMatchDemo } from './finder-match-demo';
 import { createMemorySpacePhotoStorage } from './space-photos-storage';
 import { createMemoryMailer } from './notify';
@@ -134,6 +136,7 @@ async function createDemoServices(): Promise<Services> {
   await seedFinderMatchDemo(t.db);
   // Configurador (Prompt 17): matriz de opciones de la silla Vela (antes de indexar).
   await seedConfiguratorDemo(t.db);
+  await seedCartDemo(t.db);
   await indexCatalogEmbeddings(t.db, embedder);
   const auth = new FakeAuthProvider();
   for (const email of DEMO_ACCOUNTS) auth.addAccount(email, DEMO_PASSWORD, true);
@@ -167,6 +170,8 @@ async function createDemoServices(): Promise<Services> {
     // color en la zona del objeto, compuesto sobre la foto original).
     finderReplacer: createFinderReplacer(ai, aiStorage, readAIEnv(aiEnv).AI_EDIT_PROVIDER),
     finderEmbedder: embedder,
+    // Compra directa con pago SIMULADO (sin proveedor real ni datos de tarjeta).
+    payments: createSimulatedPaymentGateway({ now }),
     // La demo no envía correos: quedan registrados en memoria y en email_outbox.
     mailer: createMemoryMailer(),
   };

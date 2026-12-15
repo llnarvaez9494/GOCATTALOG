@@ -423,14 +423,20 @@ export async function fabricFileToJpeg(
   file: File,
 ): Promise<{ base64: string; previewUrl: string }> {
   const previewUrl = URL.createObjectURL(file);
-  const img = await loadImage(previewUrl, false);
-  const scale = Math.min(1, COM_FABRIC_MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('no 2d context');
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-  const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-  return { base64: dataUrl.slice(dataUrl.indexOf(',') + 1), previewUrl };
+  try {
+    const img = await loadImage(previewUrl, false);
+    const scale = Math.min(1, COM_FABRIC_MAX_EDGE / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('no 2d context');
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+    return { base64: dataUrl.slice(dataUrl.indexOf(',') + 1), previewUrl };
+  } catch (e) {
+    // Sin éxito nadie recibe previewUrl para liberarlo: se libera aquí.
+    URL.revokeObjectURL(previewUrl);
+    throw e;
+  }
 }

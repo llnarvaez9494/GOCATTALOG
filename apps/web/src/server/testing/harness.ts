@@ -17,6 +17,7 @@ import { createFinderDetector } from '../finder-detection';
 import { createFinderReplacer } from '../finder-replace';
 import { createMemorySpacePhotoStorage } from '../space-photos-storage';
 import { createMemoryMailer, type OutgoingEmail } from '../notify';
+import { createSimulatedPaymentGateway } from '../payments';
 import { createImportDispatcherFor, MEMORY_IMPORT_PREFIX } from '../catalog-import/setup';
 import { FakeAuthProvider } from '../auth/fake-provider';
 import { appRouter } from '../router';
@@ -131,6 +132,7 @@ export async function createHarness(): Promise<Harness> {
     ),
     // Embeddings deterministas sin red (los tests de Match siembran su catálogo).
     finderEmbedder: createStubEmbedding(),
+    payments: createSimulatedPaymentGateway({ now: () => clock.now }),
     mailer,
     appUrl: 'https://app.gocattalog.test',
   };

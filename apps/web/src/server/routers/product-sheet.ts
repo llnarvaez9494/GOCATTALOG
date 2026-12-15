@@ -1,4 +1,4 @@
-import { and, eq, isNull, schema, sql } from '@gocattalog/db';
+import { and, eq, isNull, ne, schema, sql } from '@gocattalog/db';
 import {
   addToQuoteInputSchema,
   ASSET_TYPES,
@@ -6,6 +6,8 @@ import {
   configuratorGetInputSchema,
   certificationBadgeOf,
   fromPrice,
+  MAX_CART_LINES,
+  MAX_QUOTE_QUANTITY,
   minConfiguredPrice,
   parseDimensions,
   requestSheetFieldInputSchema,
@@ -14,10 +16,12 @@ import {
   type CertificationBadge,
   type ProductDimensions,
   type SheetField,
+  variantLabel,
 } from '@gocattalog/domain';
 import { TRPCError } from '@trpc/server';
 
 import { AUDIT_ACTIONS, recordAudit } from '../audit';
+import { CART_ERRORS, recomputeDraftTotals } from '../cart';
 import {
   comFabricKey,
   ConfigurationError,
@@ -371,7 +375,7 @@ export const productSheetRouter = router({
    */
   addToQuote: designerProcedure.input(addToQuoteInputSchema).mutation(async ({ ctx, input }) => {
     const { product } = await publishedProduct(ctx, input.productId);
-    await sheetAccess(ctx, ctx.user, product.tenantId);
+    const access = await sheetAccess(ctx, ctx.user, product.tenantId);
     await enforceRateLimits(ctx, [[PRODUCT_SHEET_RATE_LIMITS.addToQuotePerUser, ctx.user.id]]);
     const designerId = ctx.designer.id;
     const src = await loadConfigSource(ctx.services.db, product);
@@ -381,29 +385,35 @@ export const productSheetRouter = router({
         src,
         configuration: input.configuration,
         designerId,
-        fabricExists: async (key) => (await ctx.services.spacePhotos.read(key)) !== null,
+        fabricExists: (key) => ctx.services.spacePhotos.exists(key),
       }),
     );
     const { unitPrice, variantId, fabricKey, configurationJson } = config;
     return ctx.services.db.transaction(async (tx) => {
       const { quotes, quoteItems } = schema;
-      let [quote] = await tx
-        .select({ id: quotes.id })
-        .from(quotes)
-        .where(
-          and(
-            eq(quotes.designerId, designerId),
-            eq(quotes.tenantId, product.tenantId),
-            eq(quotes.status, 'draft'),
-          ),
-        )
-        .limit(1)
-        .for('update');
+      const findDraft = () =>
+        tx
+          .select({ id: quotes.id })
+          .from(quotes)
+          .where(
+            and(
+              eq(quotes.designerId, designerId),
+              eq(quotes.tenantId, product.tenantId),
+              eq(quotes.status, 'draft'),
+            ),
+          )
+          .limit(1)
+          .for('update');
+      let [quote] = await findDraft();
       if (!quote) {
+        // Un solo carrito por diseñador y fabricante (índice único parcial, 0018): si otra
+        // petición lo creó a la vez, se usa el suyo.
         [quote] = await tx
           .insert(quotes)
           .values({ designerId, tenantId: product.tenantId, currency: product.currency })
+          .onConflictDoNothing()
           .returning({ id: quotes.id });
+        if (!quote) [quote] = await findDraft();
       }
       if (!quote) throw new Error('No se pudo crear la cotización');
       // Misma línea = mismo producto, misma variante y misma tela COM (o ninguna).
@@ -419,15 +429,61 @@ export const productSheetRouter = router({
           ),
         )
         .limit(1);
-      const quantity = (existing?.quantity ?? 0) + input.quantity;
+      // "Elegir variante": la línea a reemplazar debe seguir en ESTE borrador y ser del MISMO
+      // producto. Si ya no está (otra pestaña la reemplazó), se avisa en vez de sumar a ciegas.
+      let replaceTarget: { id: string } | undefined;
+      if (input.replaceLineId !== undefined) {
+        [replaceTarget] = await tx
+          .select({ id: quoteItems.id })
+          .from(quoteItems)
+          .where(
+            and(
+              eq(quoteItems.id, input.replaceLineId),
+              eq(quoteItems.quoteId, quote.id),
+              eq(quoteItems.productId, product.id),
+            ),
+          )
+          .limit(1)
+          .for('update');
+        if (!replaceTarget) {
+          throw new TRPCError({ code: 'CONFLICT', message: CART_ERRORS.LINE_NOT_FOUND });
+        }
+      }
+      // Reemplazar la MISMA línea (misma configuración) fija su cantidad; si no, se suma.
+      const quantity =
+        existing && existing.id === replaceTarget?.id
+          ? input.quantity
+          : (existing?.quantity ?? 0) + input.quantity;
+      // Sumar a una línea existente no puede pasar del máximo por línea (ni desbordar totales).
+      if (quantity > MAX_QUOTE_QUANTITY) {
+        throw new TRPCError({ code: 'BAD_REQUEST', message: CART_ERRORS.QUANTITY_TOO_LARGE });
+      }
+      const replaceLineId =
+        replaceTarget && replaceTarget.id !== existing?.id ? replaceTarget.id : null;
+      // Snapshots: el ítem se sigue leyendo igual aunque el producto cambie o se borre.
+      const productName = product.name;
+      const variantName = variantLabel(configurationJson.options);
       let lineId: string;
       if (existing) {
         await tx
           .update(quoteItems)
-          .set({ quantity, unitPrice, configurationJson })
+          .set({ quantity, unitPrice, configurationJson, productName, variantName })
           .where(eq(quoteItems.id, existing.id));
         lineId = existing.id;
       } else {
+        // La línea que se reemplaza no cuenta para el máximo (se borra justo después).
+        const [lines] = await tx
+          .select({ n: sql<number>`count(*)::int` })
+          .from(quoteItems)
+          .where(
+            and(
+              eq(quoteItems.quoteId, quote.id),
+              replaceLineId ? ne(quoteItems.id, replaceLineId) : undefined,
+            ),
+          );
+        if ((lines?.n ?? 0) >= MAX_CART_LINES) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: CART_ERRORS.CART_FULL });
+        }
         const [line] = await tx
           .insert(quoteItems)
           .values({
@@ -435,6 +491,8 @@ export const productSheetRouter = router({
             quoteId: quote.id,
             productId: product.id,
             variantId,
+            productName,
+            variantName,
             quantity,
             unitPrice,
             configurationJson,
@@ -443,24 +501,29 @@ export const productSheetRouter = router({
         if (!line) throw new Error('No se pudo guardar el ítem');
         lineId = line.id;
       }
-      const [totals] = await tx
-        .select({
-          total: sql<string>`coalesce(sum(${quoteItems.quantity} * ${quoteItems.unitPrice}), 0)::numeric(12,2)::text`,
-          items: sql<number>`count(*)::int`,
-        })
-        .from(quoteItems)
-        .where(eq(quoteItems.quoteId, quote.id));
-      await tx
-        .update(quotes)
-        .set({ total: totals?.total ?? '0', updatedAt: ctx.services.now() })
-        .where(eq(quotes.id, quote.id));
+      // "Elegir variante" desde el carrito: la línea vieja (mismo producto, mismo borrador del
+      // diseñador) se borra; el borrador sigue en draft, así que el trigger lo permite.
+      if (replaceLineId) {
+        await tx
+          .delete(quoteItems)
+          .where(
+            and(
+              eq(quoteItems.id, replaceLineId),
+              eq(quoteItems.quoteId, quote.id),
+              eq(quoteItems.productId, product.id),
+            ),
+          );
+      }
+      // Total del borrador = ítems + instalación (si se pidió en el carrito).
+      const { itemCount } = await recomputeDraftTotals(tx, quote.id, ctx.services.now());
       return {
         quoteId: quote.id,
         lineId,
-        itemCount: totals?.items ?? 0,
+        itemCount,
         productQuantity: quantity,
         variantId,
-        unitPrice,
+        // Sin vínculo aprobado: el mismo precio "desde" que muestra la ficha, nunca el exacto.
+        unitPrice: access === 'browse' ? fromPrice(unitPrice) : unitPrice,
       };
     });
   }),

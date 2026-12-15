@@ -259,6 +259,11 @@ describe('space-photos-storage', () => {
         );
       }
       if (init?.method === 'DELETE') return Promise.resolve(Response.json([]));
+      if (init?.method === 'HEAD') {
+        return Promise.resolve(
+          new Response(null, { status: url.endsWith('/gone.jpg') ? 404 : 200 }),
+        );
+      }
       return Promise.resolve(new Response(new Uint8Array([1, 2, 3])));
     }) as typeof fetch;
     const storage = createSupabaseSpacePhotoStorage({
@@ -276,6 +281,13 @@ describe('space-photos-storage', () => {
       'https://proj.supabase.co/storage/v1/object/sign/space-photos/d/p.jpg?token=xyz',
     );
     expect(await storage.read('d/p.jpg')).toEqual(new Uint8Array([1, 2, 3]));
+    // exists(): HEAD, sin descargar el objeto.
+    expect(await storage.exists('d/p.jpg')).toBe(true);
+    expect(calls.at(-1)).toMatchObject({
+      url: 'https://proj.supabase.co/storage/v1/object/space-photos/d/p.jpg',
+      method: 'HEAD',
+    });
+    expect(await storage.exists('d/gone.jpg')).toBe(false);
     await storage.remove('d/p.jpg');
     expect(calls.at(-1)).toMatchObject({
       url: 'https://proj.supabase.co/storage/v1/object/space-photos',

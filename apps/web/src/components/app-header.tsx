@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 
+import { CART_CHANGED_EVENT } from '@/lib/cart';
 import { useSession } from '@/lib/session';
 import { api } from '@/lib/trpc';
 
@@ -18,6 +19,7 @@ export function AppHeader() {
   const links = useTranslations('links');
   const finder = useTranslations('finder');
   const boards = useTranslations('boards');
+  const cart = useTranslations('cart');
   const { signOut, me } = useSession();
   const role = me?.user.role;
   const [unread, setUnread] = useState(0);
@@ -29,6 +31,24 @@ export function AppHeader() {
         setUnread(r.unread);
       })
       .catch(() => undefined);
+  }, [role]);
+  // Unidades en el carrito (diseñadores); se refresca cuando el carrito cambia.
+  const [cartUnits, setCartUnits] = useState(0);
+  useEffect(() => {
+    if (role !== 'designer') return;
+    const refresh = () => {
+      api.cart.count
+        .query()
+        .then((r) => {
+          setCartUnits(r.units);
+        })
+        .catch(() => undefined);
+    };
+    refresh();
+    window.addEventListener(CART_CHANGED_EVENT, refresh);
+    return () => {
+      window.removeEventListener(CART_CHANGED_EVENT, refresh);
+    };
   }, [role]);
   return (
     <header className="border-b bg-background">
@@ -45,6 +65,9 @@ export function AppHeader() {
               </Link>
               <Link href="/links" className={navLink}>
                 {links('nav.myLinks')}
+              </Link>
+              <Link href="/cart" className={navLink} data-testid="cart-link">
+                {cart('nav', { count: cartUnits })}
               </Link>
             </>
           ) : null}
