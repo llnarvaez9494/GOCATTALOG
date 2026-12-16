@@ -12,7 +12,9 @@ import { TRPCError } from '@trpc/server';
 import { AUDIT_ACTIONS, recordAudit } from './audit';
 import type { AppUser } from './auth/users';
 import { CART_ERRORS, loadPricedCart, lockOwnedQuote } from './cart';
+import { flushEmails } from './notify';
 import { canSubmitFormalQuote, resolveTenantAccess } from './policy';
+import { queueQuoteSubmittedMessages } from './quote-email';
 import type { Services } from './trpc';
 
 /**
@@ -96,7 +98,7 @@ export async function checkoutQuote(
   const fabricExists = async (key: string) =>
     fabricChecked.get(key) ?? (await ctx.services.spacePhotos.exists(key));
   try {
-    return await ctx.services.db.transaction(async (tx) => {
+    const result = await ctx.services.db.transaction(async (tx) => {
       const quote = await lockOwnedQuote(tx, {
         quoteId: input.quoteId,
         designerId: ctx.designer.id,
@@ -195,8 +197,9 @@ export async function checkoutQuote(
         submittedAt: now.toISOString(),
         units: totals.units,
         subtotal: centsToMoney(totals.subtotalCents),
+        serviceTier: section.view.serviceTier,
         installationCostCents: totals.installationCents,
-        installationPricing: section.pricing,
+        servicePricing: section.pricing[section.view.serviceTier],
         total: centsToMoney(totals.totalCents),
         enterpriseProductIds,
         routedTo: recipient.kind,
@@ -238,11 +241,20 @@ export async function checkoutQuote(
           units: totals.units,
           total: centsToMoney(totals.totalCents),
           installationCostCents: totals.installationCents,
-          requiresInstallation: section.view.requiresInstallation,
+          serviceTier: section.view.serviceTier,
           enterprise: enterpriseProductIds.length > 0,
           ...(payment ? { paymentReference: payment.reference } : {}),
         },
       });
+      // Prompt 22: correo al diseñador + aviso al dealer/fabricante, solo con estado submitted
+      // (en la misma transacción: outbox). La compra directa no manda este correo.
+      if (status === 'submitted') {
+        await queueQuoteSubmittedMessages(tx, ctx.services, {
+          quoteId: quote.id,
+          actorUserId: ctx.user.id,
+          designerLocale: ('locale' in input ? input.locale : undefined) ?? 'en',
+        });
+      }
       return {
         id: quote.id,
         quoteId: quote.id,
@@ -256,6 +268,8 @@ export async function checkoutQuote(
         paymentReference: payment?.reference ?? null,
       };
     });
+    flushEmails(ctx.services);
+    return result;
   } catch (error) {
     if (error instanceof PaymentDeclined) {
       await recordAudit(ctx.services.db, {
@@ -282,7 +296,7 @@ export async function quoteReceipt(ctx: CheckoutCtx, quoteId: string) {
       orderType: quotes.orderType,
       currency: quotes.currency,
       total: quotes.total,
-      requiresInstallation: quotes.requiresInstallation,
+      serviceTier: quotes.serviceTier,
       installationCostCents: quotes.installationCostCents,
       payloadJson: quotes.payloadJson,
       updatedAt: quotes.updatedAt,
@@ -345,7 +359,7 @@ export async function quoteReceipt(ctx: CheckoutCtx, quoteId: string) {
       lineTotal: centsToMoney(l.quantity * moneyToCents(l.unitPrice)),
     })),
     subtotal: str(checkout.subtotal) ?? quote.total,
-    requiresInstallation: quote.requiresInstallation,
+    serviceTier: quote.serviceTier,
     installationCost: centsToMoney(quote.installationCostCents),
     total: quote.total,
     paymentReference: payment ? str(payment.reference) : null,

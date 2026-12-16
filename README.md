@@ -235,6 +235,15 @@ demo (`GOCATTALOG_DEMO=1`) y los tests usan almacenamiento y correo en memoria.
 - [ ] **Sesión persistente en la app móvil** (`expo-secure-store`): hoy el token vive en memoria y
       se pierde al cerrar la app.
 
+## Future Features
+
+Fuera del alcance del Prompt 22 (correo de cotización y logística), planificadas aparte:
+
+- [ ] **PDF de la cotización** (Prompt 22.5): hoy el correo lleva la tabla HTML inline y el resumen se descarga como texto.
+- [ ] **SIF de la cotización** (Prompt 22.6): exportar los ítems en formato SIF para el dealer.
+- [ ] **3D desde la configuración**: generar el modelo 3D de la variante configurada (hoy se enlaza el 3D del fabricante, si existe).
+- [ ] **Conversión de CAD**: convertir entre formatos (DWG/RFA/SKP/IFC); hoy se enlazan los archivos tal como los sube el fabricante.
+
 ## Variables de entorno
 
 Todas están documentadas en [`.env.example`](./.env.example). Reglas:

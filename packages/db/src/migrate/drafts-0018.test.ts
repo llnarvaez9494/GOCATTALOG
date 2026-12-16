@@ -16,8 +16,8 @@ beforeAll(async () => {
   t = await createTestDb();
   await migrateUp(t.ex);
   await seed(t.db);
-  // Volver al esquema previo a 0018 (con los datos del seed) para fabricar el caso.
-  await migrateDown(t.ex, { steps: 1 });
+  // Volver al esquema previo a 0018 (con los datos del seed) para fabricar el caso: 0019 y 0018.
+  await migrateDown(t.ex, { steps: 2 });
 });
 afterAll(async () => {
   await t.close();

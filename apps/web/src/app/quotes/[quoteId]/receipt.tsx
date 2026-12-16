@@ -53,8 +53,10 @@ export function QuoteReceipt({ quoteId }: { quoteId: string }) {
       ),
       '',
       `${t('subtotal')}: ${money(receipt.subtotal)}`,
-      ...(receipt.requiresInstallation
-        ? [`${t('installation')}: ${money(receipt.installationCost)}`]
+      ...(receipt.serviceTier !== 'dropoff'
+        ? [
+            `${t('service', { tier: t(`serviceTier.${receipt.serviceTier}`) })}: ${money(receipt.installationCost)}`,
+          ]
         : []),
       `${t('total')}: ${money(receipt.total)}`,
       '',
@@ -121,10 +123,12 @@ export function QuoteReceipt({ quoteId }: { quoteId: string }) {
           <dt className="text-muted-foreground">{t('subtotal')}</dt>
           <dd>{money(receipt.subtotal)}</dd>
         </div>
-        {receipt.requiresInstallation ? (
+        {receipt.serviceTier !== 'dropoff' ? (
           <div className="flex justify-between">
-            <dt className="text-muted-foreground">{t('installation')}</dt>
-            <dd data-testid="receipt-installation">{money(receipt.installationCost)}</dd>
+            <dt className="text-muted-foreground">
+              {t('service', { tier: t(`serviceTier.${receipt.serviceTier}`) })}
+            </dt>
+            <dd data-testid="receipt-service">{money(receipt.installationCost)}</dd>
           </div>
         ) : null}
         <div className="flex justify-between text-base font-semibold">

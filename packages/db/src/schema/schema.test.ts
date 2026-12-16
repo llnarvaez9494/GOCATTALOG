@@ -287,6 +287,70 @@ describe('historial y estados pendientes', () => {
     expect(names.every((r) => r.product_name.length > 0 && r.variant_name !== null)).toBe(true);
   });
 
+  it('logística y especialista (0019): tarifas por tenant/tier y consultas acotadas', async () => {
+    // Seed: 3 tiers por tenant del seed; (tenant, tier) es único (upsert).
+    const tiers = await q<{ tier: string; base: number; per: number }>(
+      `SELECT tier::text AS tier, base_fee_cents AS base, per_item_fee_cents AS per
+         FROM tenant_service_pricing WHERE tenant_id = $1 ORDER BY tier`,
+      [SEED_IDS.manufacturer],
+    );
+    expect(tiers).toEqual([
+      { tier: 'dropoff', base: 0, per: 0 },
+      { tier: 'full_service', base: 15000, per: 1500 },
+      { tier: 'white_glove', base: 30000, per: 2500 },
+    ]);
+    const pricing = `INSERT INTO tenant_service_pricing (tenant_id, tier, base_fee_cents, per_item_fee_cents)
+                     VALUES ($1, $2, $3, $4)`;
+    expect(await pgErrorCode(q(pricing, [SEED_IDS.manufacturer, 'full_service', 100, 10]))).toBe(
+      '23505',
+    );
+    // drop-off nunca cobra; tarifas acotadas.
+    expect(
+      await pgErrorCode(
+        q(
+          `UPDATE tenant_service_pricing SET base_fee_cents = 100 WHERE tenant_id = $1 AND tier = 'dropoff'`,
+          [SEED_IDS.manufacturer],
+        ),
+      ),
+    ).toBe('23514');
+    expect(
+      await pgErrorCode(
+        q(
+          `UPDATE tenant_service_pricing SET per_item_fee_cents = -1 WHERE tenant_id = $1 AND tier = 'white_glove'`,
+          [SEED_IDS.manufacturer],
+        ),
+      ),
+    ).toBe('23514');
+
+    const inquiry = `INSERT INTO specialist_inquiries (designer_id, tenant_id, product_id, quote_id, message)
+                     VALUES ($1, $2, $3, $4, $5)`;
+    const ok = 'Necesito saber el plazo para 40 sillas.';
+    await q(inquiry, [SEED_IDS.designer, SEED_IDS.manufacturer, SEED_IDS.product(1), null, ok]);
+    // Mensaje de 10 a 1000 caracteres; siempre con contexto.
+    expect(
+      await pgErrorCode(
+        q(inquiry, [SEED_IDS.designer, SEED_IDS.manufacturer, SEED_IDS.product(1), null, 'corto']),
+      ),
+    ).toBe('23514');
+    expect(
+      await pgErrorCode(q(inquiry, [SEED_IDS.designer, SEED_IDS.manufacturer, null, null, ok])),
+    ).toBe('23514');
+    // El producto/cotización debe ser del mismo tenant (FK compuesta).
+    expect(
+      await pgErrorCode(
+        q(inquiry, [SEED_IDS.designer, SEED_IDS.dealer, SEED_IDS.product(1), null, ok]),
+      ),
+    ).toBe('23503');
+    // Respondida exige fecha de respuesta.
+    expect(
+      await pgErrorCode(
+        q(`UPDATE specialist_inquiries SET status = 'answered' WHERE designer_id = $1`, [
+          SEED_IDS.designer,
+        ]),
+      ),
+    ).toBe('23514');
+  });
+
   it('soft delete: products y catalog_versions tienen deleted_at; el SKU se libera al borrar', async () => {
     const cols = await q<{ table_name: string }>(
       `SELECT table_name FROM information_schema.columns

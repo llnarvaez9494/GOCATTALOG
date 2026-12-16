@@ -19,8 +19,49 @@ const KINDS = [
   'definitively_rejected',
 ] as const;
 
+/** Destino y texto de una notificación (vínculos 09.5, cotizaciones y consultas 22). */
+function useDescribe() {
+  const t = useTranslations('links');
+  const quoteEmail = useTranslations('quoteEmail');
+  return (kindRaw: string, payload: unknown) => {
+    const p = (payload ?? {}) as Record<string, string | undefined>;
+    if (kindRaw === 'quote.submitted') {
+      const tier = p.serviceTier;
+      return {
+        href: null,
+        text: t('notifications.quote_submitted', {
+          ref: p.ref ?? '',
+          designer: p.designerName ?? '',
+          tier:
+            tier === 'dropoff' || tier === 'full_service' || tier === 'white_glove'
+              ? quoteEmail(`tier.${tier}`)
+              : '',
+        }),
+      };
+    }
+    if (kindRaw === 'specialist.inquiry_created') {
+      return {
+        href: '/specialist-inquiries',
+        text: t('notifications.specialist_inquiry', { designer: p.designerName ?? '' }),
+      };
+    }
+    const kind = kindRaw.replace('designer_link.', '');
+    const toDesigner =
+      kind === 'approved' || kind === 'rejected' || kind === 'definitively_rejected';
+    const text = (KINDS as readonly string[]).includes(kind)
+      ? t(`notifications.${kind as (typeof KINDS)[number]}`, {
+          designer: p.designerName ?? '',
+          company: p.company ?? '',
+          tenant: p.tenantName ?? '',
+        })
+      : kindRaw;
+    return { href: toDesigner ? '/links' : '/designers', text };
+  };
+}
+
 function NotificationsBody() {
   const t = useTranslations('links');
+  const describe = useDescribe();
   const locale = useLocale();
   const [list, setList] = useState<List | null>(null);
   const load = useCallback(async () => {
@@ -54,28 +95,21 @@ function NotificationsBody() {
         ) : (
           <ul className="grid gap-2">
             {list.items.map((n) => {
-              const kind = n.kind.replace('designer_link.', '');
-              const p = n.payload as Record<string, string | undefined>;
-              const toDesigner =
-                kind === 'approved' || kind === 'rejected' || kind === 'definitively_rejected';
-              const text = (KINDS as readonly string[]).includes(kind)
-                ? t(`notifications.${kind as (typeof KINDS)[number]}`, {
-                    designer: p.designerName ?? '',
-                    company: p.company ?? '',
-                    tenant: p.tenantName ?? '',
-                  })
-                : n.kind;
+              const { href, text } = describe(n.kind, n.payload);
               return (
                 <li
                   key={n.id}
                   className={`flex flex-wrap items-center gap-2 rounded-md border p-3 text-sm ${n.readAt ? '' : 'border-primary'}`}
                 >
-                  <Link
-                    href={toDesigner ? '/links' : '/designers'}
-                    className="font-medium underline-offset-4 hover:underline"
-                  >
-                    {text}
-                  </Link>
+                  {href ? (
+                    <Link href={href} className="font-medium underline-offset-4 hover:underline">
+                      {text}
+                    </Link>
+                  ) : (
+                    <span className="font-medium" data-testid="notification-text">
+                      {text}
+                    </span>
+                  )}
                   <span className="ml-auto text-xs text-muted-foreground">
                     {formatDate(n.createdAt, locale)}
                   </span>

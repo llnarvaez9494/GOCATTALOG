@@ -154,6 +154,18 @@ export const CART_RATE_LIMITS = {
   paymentPerUser: { name: 'cart:payment:user', limit: 10, windowMs: 60 * MINUTE },
 } as const satisfies Record<string, RateLimitRule>;
 
+/** "Hablar con un especialista" y tarifas logísticas (Prompt 22). */
+export const SPECIALIST_RATE_LIMITS = {
+  /** Spec: 10 consultas por hora y diseñador. */
+  inquiryPerUser: { name: 'specialist:inquiry:user', limit: 10, windowMs: 60 * MINUTE },
+  /** "Marcar como respondida" en la bandeja. */
+  answerPerUser: { name: 'specialist:answer:user', limit: 300, windowMs: 60 * MINUTE },
+} as const satisfies Record<string, RateLimitRule>;
+
+export const SERVICE_PRICING_RATE_LIMITS = {
+  updatePerUser: { name: 'service-pricing:update:user', limit: 30, windowMs: 60 * MINUTE },
+} as const satisfies Record<string, RateLimitRule>;
+
 /** Project Boards (Prompt 19). El enlace público se limita por IP (no hay sesión). */
 export const BOARD_RATE_LIMITS = {
   createPerUser: { name: 'boards:create:user', limit: 60, windowMs: 60 * MINUTE },

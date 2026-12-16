@@ -15,6 +15,8 @@ import { notificationsRouter } from './routers/notifications';
 import { onboardingRouter } from './routers/onboarding';
 import { productSheetRouter } from './routers/product-sheet';
 import { quotesRouter } from './routers/quotes';
+import { servicePricingRouter } from './routers/service-pricing';
+import { specialistRouter } from './routers/specialist';
 import { tenantRouter } from './routers/tenant';
 import { publicProcedure, router } from './trpc';
 
@@ -40,6 +42,8 @@ export const appRouter = router({
   finderReplace: finderReplaceRouter,
   boards: boardsRouter,
   cart: cartRouter,
+  servicePricing: servicePricingRouter,
+  specialist: specialistRouter,
 });
 
 /** Tipo del router: lo importarán los clientes tRPC (web y mobile). */

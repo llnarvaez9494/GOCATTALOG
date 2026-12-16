@@ -20,6 +20,8 @@ export function AppHeader() {
   const finder = useTranslations('finder');
   const boards = useTranslations('boards');
   const cart = useTranslations('cart');
+  const specialist = useTranslations('specialist.inbox');
+  const logistics = useTranslations('logistics');
   const { signOut, me } = useSession();
   const role = me?.user.role;
   const [unread, setUnread] = useState(0);
@@ -72,8 +74,22 @@ export function AppHeader() {
             </>
           ) : null}
           {role === 'manufacturer' || role === 'dealer' ? (
-            <Link href="/designers" className={navLink}>
-              {links('nav.designers')}
+            <>
+              <Link href="/designers" className={navLink}>
+                {links('nav.designers')}
+              </Link>
+              <Link
+                href="/specialist-inquiries"
+                className={navLink}
+                data-testid="specialist-inbox-link"
+              >
+                {specialist('nav')}
+              </Link>
+            </>
+          ) : null}
+          {role === 'manufacturer' ? (
+            <Link href="/logistics" className={navLink} data-testid="logistics-link">
+              {logistics('nav')}
             </Link>
           ) : null}
           {role ? (

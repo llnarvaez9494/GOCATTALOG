@@ -661,8 +661,11 @@ function Downloads({ sheet }: { sheet: ProductSheetData }) {
 export function ProductSheet({
   initial,
   config = null,
+  actions = null,
 }: {
   initial: ProductSheetData;
+  /** Acciones extra bajo la cabecera (p. ej. "Hablar con un especialista", Prompt 22). */
+  actions?: ReactNode;
   /** Configurador (Prompt 17); null = sin datos de configuración (ficha como en el Prompt 13). */
   config?: ConfigData | null;
 }) {
@@ -763,6 +766,7 @@ export function ProductSheet({
         <div className="grid gap-6 md:grid-cols-[3fr_2fr] md:grid-rows-[auto_1fr] md:gap-x-8 lg:gap-x-10">
           <div className="md:col-start-2 md:row-start-1">
             <BuyPanelHeader sheet={sheet} />
+            {actions ? <div className="mt-3 flex flex-wrap gap-2">{actions}</div> : null}
           </div>
           <div className="md:col-start-1 md:row-span-2 md:row-start-1">
             <ProductGallery

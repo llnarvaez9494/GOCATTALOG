@@ -19,6 +19,14 @@ export const AUDIT_ACTIONS = {
   /** Carrito (Prompt 21): compra directa con pago (simulado) aprobado, y pago rechazado. */
   QUOTE_DIRECT_PURCHASED: 'quote.direct_purchased',
   QUOTE_PAYMENT_DECLINED: 'quote.payment_declined',
+  /** Prompt 22: correo de cotización al diseñador y aviso al destinatario (dealer/fabricante). */
+  QUOTE_EMAIL_SENT: 'quote.email_sent',
+  QUOTE_NOTIFICATION_SENT: 'quote.notification_sent',
+  /** Prompt 22: "Hablar con un especialista" y su bandeja. */
+  SPECIALIST_INQUIRY_CREATED: 'specialist.inquiry_created',
+  SPECIALIST_INQUIRY_ANSWERED: 'specialist.inquiry_answered',
+  /** Prompt 22: tarifas del servicio logístico (panel → Logística). */
+  SERVICE_PRICING_UPDATED: 'tenant.service_pricing_updated',
   USER_ROLE_CHANGE: 'user.role_change',
   /** "Necesito ayuda" en el wizard de onboarding: solicitud de asistencia. */
   ONBOARDING_HELP_REQUESTED: 'onboarding.help_requested',

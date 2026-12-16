@@ -1,6 +1,5 @@
 import { sql } from 'drizzle-orm';
 import {
-  boolean,
   check,
   foreignKey,
   index,
@@ -16,7 +15,7 @@ import {
 
 import { createdAt, currency, id, isCurrency, tenantId, timestamptz } from './_shared';
 import { products, productVariants } from './catalog';
-import { quoteOrderType, quoteStatus } from './enums';
+import { quoteOrderType, quoteStatus, serviceTier } from './enums';
 import { designers, tenants } from './tenancy';
 
 /**
@@ -35,8 +34,11 @@ export const quotes = pgTable(
     status: quoteStatus('status').notNull().default('draft'),
     /** Total = Σ ítems + instalación. En borrador es el "último conocido"; el checkout lo recalcula. */
     total: numeric('total', { precision: 12, scale: 2, mode: 'string' }).notNull().default('0'),
-    /** Carrito (Prompt 21): servicio de instalación pedido y su costo estimado (incluido en total). */
-    requiresInstallation: boolean('requires_installation').notNull().default(false),
+    /**
+     * Servicio logístico (Prompt 22, reemplaza a requires_installation del Prompt 21) y su costo
+     * (base + por artículo × unidades, de tenant_service_pricing), incluido en total.
+     */
+    serviceTier: serviceTier('service_tier').notNull().default('dropoff'),
     installationCostCents: integer('installation_cost_cents').notNull().default(0),
     orderType: quoteOrderType('order_type').notNull().default('quote'),
     currency: currency(),
@@ -67,7 +69,7 @@ export const quotes = pgTable(
     check('quotes_total_ck', sql`${t.total} >= 0`),
     check(
       'quotes_installation_cost_ck',
-      sql`${t.installationCostCents} >= 0 and (${t.requiresInstallation} or ${t.installationCostCents} = 0)`,
+      sql`${t.installationCostCents} >= 0 and (${t.serviceTier} <> 'dropoff' or ${t.installationCostCents} = 0)`,
     ),
     // ::text: 'ordered' es un valor nuevo del enum (no se puede usar tipado en la misma migración).
     check(

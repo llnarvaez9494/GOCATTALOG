@@ -5,6 +5,7 @@ export * from './tenancy';
 export * from './links';
 export * from './catalog';
 export * from './quotes';
+export * from './logistics';
 export * from './ai';
 export * from './billing';
 export * from './audit';
@@ -41,6 +42,8 @@ export const TENANT_TABLES = [
   'addon_requests',
   'audit_log',
   'tenant_categories',
+  'tenant_service_pricing',
+  'specialist_inquiries',
 ] as const;
 
 export const NULLABLE_TENANT_TABLES = ['users', 'audit_log', 'image_generations'] as const;

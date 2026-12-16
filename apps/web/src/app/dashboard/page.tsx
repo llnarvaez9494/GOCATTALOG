@@ -23,6 +23,8 @@ import { api } from '@/lib/trpc';
 /** Panel tras el onboarding: acceso al catálogo (Prompt 07). */
 function DashboardBody() {
   const t = useTranslations('app');
+  const logistics = useTranslations('logistics');
+  const specialist = useTranslations('specialist.inbox');
   const router = useRouter();
   const { me } = useSession();
   const onboarding = me?.tenant?.onboarding;
@@ -51,6 +53,15 @@ function DashboardBody() {
           </Link>
           <Link href="/designers" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
             {t('manageDesigners')}
+          </Link>
+          <Link href="/logistics" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+            {logistics('nav')}
+          </Link>
+          <Link
+            href="/specialist-inquiries"
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+          >
+            {specialist('nav')}
           </Link>
         </CardContent>
       </Card>

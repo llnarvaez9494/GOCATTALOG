@@ -17,6 +17,7 @@ import type {
   quoteItems,
   quotes,
   sessionsUsage,
+  tenantServicePricing,
   tenants,
   users,
 } from '../schema';
@@ -658,3 +659,26 @@ export const seedAddonRequests: InferInsertModel<typeof addonRequests>[] = [
 export const seedTenantCategories: InferInsertModel<typeof tenantCategories>[] = [
   ...new Set(PRODUCTS.map((p) => p.product.officeCategory)),
 ].map((categoryCode) => ({ tenantId: T, categoryCode }));
+
+/**
+ * Tarifas logísticas por defecto (Prompt 22) para los tenants del seed: la demo cotiza Full
+ * Service y White Glove sin configurar nada. Mismos valores que SERVICE_PRICING_DEFAULTS de
+ * @gocattalog/domain (copia local para no depender del paquete de dominio).
+ */
+const SEED_SERVICE_TIERS = [
+  { tier: 'dropoff', baseFeeCents: 0, perItemFeeCents: 0, leadTimeExtraDays: 0 },
+  { tier: 'full_service', baseFeeCents: 15_000, perItemFeeCents: 1_500, leadTimeExtraDays: 2 },
+  { tier: 'white_glove', baseFeeCents: 30_000, perItemFeeCents: 2_500, leadTimeExtraDays: 5 },
+] as const;
+
+export const seedServicePricing: InferInsertModel<typeof tenantServicePricing>[] = [
+  SEED_IDS.manufacturer,
+  SEED_IDS.dealer,
+].flatMap((tenantId, t) =>
+  SEED_SERVICE_TIERS.map((row, i) => ({
+    id: uid('f6', t * 10 + i + 1),
+    tenantId,
+    ...row,
+    active: true,
+  })),
+);

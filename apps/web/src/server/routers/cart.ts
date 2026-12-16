@@ -3,17 +3,19 @@ import {
   attachComFabricInputSchema,
   cartLineIdInputSchema,
   configuredUnitPrice,
-  setInstallationInputSchema,
+  setServiceTierInputSchema,
   updateCartQuantityInputSchema,
 } from '@gocattalog/domain';
 import { TRPCError } from '@trpc/server';
 
 import {
+  CART_ERRORS,
   cartCount,
   loadPricedCart,
   lockLineDraft,
   lockOwnedDraft,
   recomputeDraftTotals,
+  resolveInstallationPricing,
 } from '../cart';
 import { comFabricKey } from '../configurator';
 import { CART_RATE_LIMITS } from '../rate-limit';
@@ -95,8 +97,12 @@ export const cartRouter = router({
     });
   }),
 
-  setInstallation: designerProcedure
-    .input(setInstallationInputSchema)
+  /**
+   * Servicio logístico de la sección (Prompt 22): drop-off, full service o white glove. Un tier
+   * sin tarifa del fabricante ("Consultar con el dealer") no se puede elegir.
+   */
+  setServiceTier: designerProcedure
+    .input(setServiceTierInputSchema)
     .mutation(async ({ ctx, input }) => {
       await enforceRateLimits(ctx, [[CART_RATE_LIMITS.writePerUser, ctx.user.id]]);
       return ctx.services.db.transaction(async (tx) => {
@@ -104,15 +110,25 @@ export const cartRouter = router({
           quoteId: input.quoteId,
           designerId: ctx.designer.id,
         });
-        // Primero el costo a 0 (el check exige costo 0 sin instalación); luego se recalcula.
+        const pricing = await resolveInstallationPricing(tx, {
+          tenantId: quote.tenantId,
+          dealerId: null,
+        });
+        if (pricing[input.serviceTier] === null) {
+          throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message: CART_ERRORS.SERVICE_TIER_UNAVAILABLE,
+          });
+        }
+        // Primero el costo a 0 (el check exige costo 0 en drop-off); luego se recalcula.
         await tx
           .update(quotes)
-          .set({ requiresInstallation: input.requiresInstallation, installationCostCents: 0 })
+          .set({ serviceTier: input.serviceTier, installationCostCents: 0 })
           .where(eq(quotes.id, quote.id));
         const { totals } = await recomputeDraftTotals(tx, quote.id, ctx.services.now());
         return {
           quoteId: quote.id,
-          requiresInstallation: input.requiresInstallation,
+          serviceTier: input.serviceTier,
           installationCostCents: totals.installationCents,
         };
       });

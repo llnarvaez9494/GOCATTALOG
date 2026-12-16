@@ -996,7 +996,9 @@
       "auto_approved": "{designer} ({company}) was approved automatically.",
       "approved": "{tenant} approved your trade access.",
       "rejected": "{tenant} rejected your request. Check the reason.",
-      "definitively_rejected": "{tenant} permanently rejected your request."
+      "definitively_rejected": "{tenant} permanently rejected your request.",
+      "quote_submitted": "New quote #{ref} from {designer} · {tier}",
+      "specialist_inquiry": "{designer} asked to talk to a specialist."
     }
   },
   "finder": {
@@ -1660,7 +1662,7 @@
   "cart": {
     "nav": "Cart ({count})",
     "title": "Quote cart",
-    "subtitle": "Your products by manufacturer: review them, request installation, and request a quote or buy directly.",
+    "subtitle": "Your products by manufacturer: review them, choose the logistics service, and request a quote or buy directly.",
     "loadError": "We couldn't load the cart.",
     "empty": {
       "title": "Your cart is empty",
@@ -1705,13 +1707,9 @@
         "CURRENCY_MISMATCH": "The product changed currency.",
         "EMPTY": "The quote has no products.",
         "LINK_REQUIRED": "You need an approved link with this manufacturer to submit.",
-        "TOTAL_TOO_LARGE": "The total exceeds the allowed maximum."
+        "TOTAL_TOO_LARGE": "The total exceeds the allowed maximum.",
+        "SERVICE_TIER_UNAVAILABLE": "The selected logistics service has no manufacturer rate: choose another one or ask the dealer."
       }
-    },
-    "installation": {
-      "label": "Do you need installation service?",
-      "hint": "Estimate: {flat} per project or {perUnit} per item (whichever is higher).",
-      "cost": "Installation (estimate)"
     },
     "totals": {
       "units": "{count, plural, one {# unit} other {# units}}",
@@ -1758,7 +1756,25 @@
       "tooLarge": "The total exceeds the allowed maximum.",
       "fabric": "We couldn't use that fabric photo. Try another image.",
       "generic": "Something went wrong. Try again.",
-      "lineGone": "That line is no longer in the cart. We refreshed the view."
+      "lineGone": "That line is no longer in the cart. We refreshed the view.",
+      "serviceUnavailable": "That logistics service is not available: ask the dealer."
+    },
+    "service": {
+      "title": "Logistics service",
+      "detail": "{tier} · +{cost} · +{days, plural, one {# day} other {# days}} of lead time",
+      "detailNoLead": "{tier} · +{cost}",
+      "pending": "Ask the dealer",
+      "cost": "Logistics service ({tier})",
+      "tier": {
+        "dropoff": "Drop-off (included)",
+        "full_service": "Full Service (on-site assembly)",
+        "white_glove": "White Glove (photo-ready setup)"
+      },
+      "name": {
+        "dropoff": "Drop-off",
+        "full_service": "Full Service",
+        "white_glove": "White Glove"
+      }
     }
   },
   "quoteReceipt": {
@@ -1774,13 +1790,152 @@
     "product": "Product",
     "quantity": "Quantity",
     "lineTotal": "Total",
-    "installation": "Installation",
     "subtotal": "Subtotal",
     "total": "Total",
     "downloadPdf": "Download PDF (simulated)",
     "pdfNote": "For now this is a text summary; the real PDF is coming soon.",
     "backToCart": "Back to cart",
     "loadError": "We couldn't load the summary.",
-    "draft": "This quote has not been submitted yet."
+    "draft": "This quote has not been submitted yet.",
+    "service": "Logistics service ({tier})",
+    "serviceTier": {
+      "dropoff": "Drop-off (included)",
+      "full_service": "Full Service (on-site assembly)",
+      "white_glove": "White Glove (photo-ready setup)"
+    }
+  },
+  "specialist": {
+    "button": "Talk to a specialist",
+    "title": "Talk to a specialist",
+    "description": "Your question goes to the manufacturer (and to your dealer, if you have an approved one). They will reply by email.",
+    "contextProduct": "Product",
+    "contextSku": "SKU",
+    "contextCategory": "Category",
+    "contextQuote": "Whole quote",
+    "contextQuoteSummary": "{count, plural, one {# product} other {# products}} · {total}",
+    "message": "Your question",
+    "placeholder": "E.g.: Lead time for 40 units in COM upholstery?",
+    "counter": "{count}/1000",
+    "send": "Send question",
+    "sending": "Sending…",
+    "cancel": "Cancel",
+    "sent": "Question sent. The specialist will reply by email.",
+    "errors": {
+      "tooShort": "Write between 10 and 1000 characters.",
+      "rateLimited": "You reached the limit of 10 questions per hour. Try again later.",
+      "notFound": "We can no longer find that product or quote.",
+      "generic": "We could not send your question. Try again."
+    },
+    "inbox": {
+      "nav": "Inquiries",
+      "title": "Specialist inquiries",
+      "subtitle": "Questions from designers on the product sheet or the cart.",
+      "empty": "No inquiries yet.",
+      "date": "Date",
+      "designer": "Designer",
+      "product": "Product",
+      "message": "Message",
+      "status": "Status",
+      "actions": "Action",
+      "quote": "Quote #{ref}",
+      "statusValue": {
+        "open": "Open",
+        "answered": "Answered",
+        "closed": "Closed"
+      },
+      "markAnswered": "Mark as answered",
+      "loadError": "We could not load the inquiries.",
+      "filterAll": "All",
+      "filterOpen": "Open"
+    },
+    "email": {
+      "subject": "Specialist inquiry from {designer}",
+      "intro": "A designer wrote to {tenant} on Gocattalog:",
+      "designer": "Designer",
+      "company": "Company",
+      "context": "Context",
+      "open": "View and answer in the inbox"
+    },
+    "close": "Close"
+  },
+  "logistics": {
+    "nav": "Logistics",
+    "title": "Logistics",
+    "subtitle": "Rates for the logistics services designers see in the cart.",
+    "defaultsNote": "If you configure nothing, the defaults are used (pre-filled below; they apply when you save).",
+    "unconfigured": "Not configured: designers will see “Ask the dealer”.",
+    "base": "Base fee (US$)",
+    "perItem": "Per item (US$)",
+    "leadDays": "Extra lead-time days",
+    "active": "Offer this service",
+    "dropoffFree": "Drop-off is always included (no cost).",
+    "example": "Example with 10 items: {cost}",
+    "save": "Save rates",
+    "saving": "Saving…",
+    "saved": "Rates saved.",
+    "invalid": "Check the values: amounts from 0 to 100,000 (base) / 10,000 (per item) and 0 to 365 days.",
+    "error": "We could not save the rates.",
+    "loadError": "We could not load the rates.",
+    "tier": {
+      "dropoff": "Drop-off (included)",
+      "full_service": "Full Service (on-site assembly)",
+      "white_glove": "White Glove (photo-ready setup)"
+    }
+  },
+  "quoteEmail": {
+    "subjectDesigner": "Your quote #{ref} with {manufacturer}",
+    "subjectRecipient": "New quote #{ref} from {designer}",
+    "greeting": "Hi {name},",
+    "introDesigner": "We received your quote #{ref} for {manufacturer} on {date}. {recipient} will handle it. Here are the details:",
+    "introRecipient": "{designer} submitted quote #{ref} for {manufacturer} on {date}. Full details:",
+    "designerTitle": "Designer details",
+    "designerName": "Name",
+    "designerEmail": "Email",
+    "designerCompany": "Company",
+    "designerState": "State",
+    "designerAccount": "Account",
+    "linkStatus": "link {status}",
+    "linkNone": "no link",
+    "logisticsRequested": "Logistics service requested: {tier} · {cost}",
+    "serviceBreakdown": "Base {base} + {perItem} per item × {units}",
+    "leadTime": "+{days, plural, one {# day} other {# days}} of lead time",
+    "workOrder": "Create a Work Order for the installer",
+    "colProduct": "Product",
+    "colVariant": "Variant",
+    "colQty": "Qty",
+    "colUnit": "Unit price",
+    "colSubtotal": "Subtotal",
+    "serviceRow": "Logistics service: {tier}",
+    "subtotal": "Subtotal",
+    "total": "Total",
+    "renderAttached": "Attached render: {file}",
+    "rendersAttached": "{count, plural, one {We attached # render} other {We attached # renders}} from your Finder project.",
+    "assetsTitle": "Manufacturer documents",
+    "assetsExpire": "Secure links, valid until {date} (7 days).",
+    "assetPending": "The manufacturer will provide this document soon.",
+    "fieldsPending": "Some details will be defined by the manufacturer.",
+    "board": "View the project board",
+    "openInApp": "Open in Gocattalog",
+    "footer": "Sent by Gocattalog on behalf of {tenant}.",
+    "tier": {
+      "dropoff": "Drop-off",
+      "full_service": "Full Service",
+      "white_glove": "White Glove"
+    },
+    "designerStatusValue": {
+      "pending": "verification pending",
+      "verified": "verified",
+      "rejected": "rejected",
+      "suspended": "suspended"
+    },
+    "linkStatusValue": {
+      "pending": "pending",
+      "approved": "approved",
+      "rejected": "rejected",
+      "definitively_rejected": "definitively rejected",
+      "revoked": "revoked"
+    },
+    "assetPendingList": "{list} — The manufacturer will provide this document soon.",
+    "assetsMore": "And {count, plural, one {# more product} other {# more products}}: see their documents in Gocattalog."
   }
 }

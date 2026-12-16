@@ -16,6 +16,7 @@ import {
   quoteItems,
   quotes,
   sessionsUsage,
+  tenantServicePricing,
   tenants,
   tenantCategories,
   users,
@@ -92,5 +93,6 @@ export async function seed(
     await upsert(t, quotes, data.seedQuotes);
     await upsert(t, quoteItems, data.seedQuoteItems);
     await upsert(t, addonRequests, data.seedAddonRequests);
+    await upsert(t, tenantServicePricing, data.seedServicePricing);
   });
 }
