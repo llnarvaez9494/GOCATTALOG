@@ -122,6 +122,19 @@ export const quoteStatus = pgEnum('quote_status', [
 /** Camino del checkout (Prompt 21): cotización formal o compra directa. */
 export const quoteOrderType = pgEnum('quote_order_type', ['quote', 'direct_purchase']);
 
+/**
+ * Servicio logístico de la cotización (Prompt 22): drop-off (incluido), full service (armar en
+ * sitio) o white glove (dejar listo para foto). Reemplaza a quotes.requires_installation.
+ */
+export const serviceTier = pgEnum('service_tier', ['dropoff', 'full_service', 'white_glove']);
+
+/** Consulta "Hablar con un especialista" (Prompt 22). */
+export const specialistInquiryStatus = pgEnum('specialist_inquiry_status', [
+  'open',
+  'answered',
+  'closed',
+]);
+
 export const addonType = pgEnum('addon_type', ['seo', 'marketing', 'google_business', 'other']);
 
 export const addonStatus = pgEnum('addon_status', [

@@ -1,11 +1,13 @@
 'use client';
 
+import { isLocale } from '@gocattalog/domain';
 import { Badge, Card } from '@gocattalog/ui';
 import { Building2, Store } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { useId, useState } from 'react';
 
+import { SpecialistButton } from '@/components/specialist-dialog';
 import { cartErrorKey, formatMoney, notifyCartChanged, type CartErrorKey } from '@/lib/cart';
 import { api } from '@/lib/trpc';
 
@@ -28,7 +30,7 @@ export function CartSectionCard({
   const locale = useLocale();
   const router = useRouter();
   const checkerId = useId();
-  const installId = useId();
+  const serviceName = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<CartErrorKey | null>(null);
   // Dealer elegido en el checkout. Si deja de ser una opción (vínculo revocado tras releer el
@@ -73,6 +75,8 @@ export function CartSectionCard({
       contact: action.contact,
       expectedTotal: section.total,
       ...(dealerId ? { dealerId } : {}),
+      // El correo de cotización al diseñador sale en el idioma de su interfaz.
+      ...(isLocale(locale) ? { locale } : {}),
     };
     const request =
       action.kind === 'purchase'
@@ -121,7 +125,18 @@ export function CartSectionCard({
               : t('section.toManufacturer', { name: recipientName })}
           </p>
         </div>
-        {section.enterprise ? <Badge variant="info">{t('line.enterprise')}</Badge> : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {section.enterprise ? <Badge variant="info">{t('line.enterprise')}</Badge> : null}
+          <SpecialistButton
+            context={{
+              kind: 'quote',
+              quoteId: section.quoteId,
+              manufacturer: section.tenant.name,
+              items: section.lines.length,
+              total: money(section.total),
+            }}
+          />
+        </div>
       </header>
       {section.priceVisibility === 'from' ? (
         <p className="text-sm text-muted-foreground">{t('section.priceBand')}</p>
@@ -153,31 +168,55 @@ export function CartSectionCard({
 
       <PreSubmitChecker id={checkerId} section={section} />
 
-      <div className="grid gap-1 text-sm">
-        <label htmlFor={installId} className="flex items-center gap-2 font-medium">
-          <input
-            id={installId}
-            type="checkbox"
-            className="size-4"
-            checked={section.requiresInstallation}
-            disabled={busy}
-            data-testid="installation-toggle"
-            onChange={(e) => {
-              const requiresInstallation = e.target.checked;
-              run(() =>
-                api.cart.setInstallation.mutate({ quoteId: section.quoteId, requiresInstallation }),
-              );
-            }}
-          />
-          {t('installation.label')}
-        </label>
-        <p className="pl-6 text-xs text-muted-foreground">
-          {t('installation.hint', {
-            flat: money(section.installationPricing.flat),
-            perUnit: money(section.installationPricing.perUnit),
-          })}
-        </p>
-      </div>
+      <fieldset className="grid gap-2 text-sm" data-testid="service-tiers" disabled={busy}>
+        <legend className="mb-1 font-medium">{t('service.title')}</legend>
+        {section.serviceOptions.map((option) => {
+          const id = `${serviceName}-${option.tier}`;
+          const name = t(`service.name.${option.tier}`);
+          return (
+            <label
+              key={option.tier}
+              htmlFor={id}
+              className={`flex items-start gap-2 rounded-md border p-2 ${
+                option.available ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'
+              } ${section.serviceTier === option.tier ? 'border-primary' : ''}`}
+              data-testid={`service-tier-${option.tier}`}
+            >
+              <input
+                id={id}
+                type="radio"
+                name={serviceName}
+                className="mt-0.5 size-4"
+                value={option.tier}
+                checked={section.serviceTier === option.tier}
+                disabled={!option.available}
+                onChange={() => {
+                  run(() =>
+                    api.cart.setServiceTier.mutate({
+                      quoteId: section.quoteId,
+                      serviceTier: option.tier,
+                    }),
+                  );
+                }}
+              />
+              <span className="grid gap-0.5">
+                <span className="font-medium">{t(`service.tier.${option.tier}`)}</span>
+                <span className="text-xs text-muted-foreground" data-testid="service-tier-detail">
+                  {option.cost === null
+                    ? t('service.pending')
+                    : option.leadTimeExtraDays
+                      ? t('service.detail', {
+                          tier: name,
+                          cost: money(option.cost),
+                          days: option.leadTimeExtraDays,
+                        })
+                      : t('service.detailNoLead', { tier: name, cost: money(option.cost) })}
+                </span>
+              </span>
+            </label>
+          );
+        })}
+      </fieldset>
 
       <dl className="grid gap-1 border-t pt-3 text-sm">
         <div className="flex justify-between gap-4">
@@ -186,10 +225,12 @@ export function CartSectionCard({
           </dt>
           <dd data-testid="cart-subtotal">{money(section.subtotal)}</dd>
         </div>
-        {section.requiresInstallation ? (
+        {section.serviceTier !== 'dropoff' ? (
           <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">{t('installation.cost')}</dt>
-            <dd data-testid="installation-cost">{money(section.installationCost)}</dd>
+            <dt className="text-muted-foreground">
+              {t('service.cost', { tier: t(`service.name.${section.serviceTier}`) })}
+            </dt>
+            <dd data-testid="service-cost">{money(section.serviceCost)}</dd>
           </div>
         ) : null}
         <div className="flex justify-between gap-4 text-base font-semibold">

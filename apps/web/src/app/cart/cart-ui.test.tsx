@@ -15,7 +15,8 @@ const { push, m } = vi.hoisted(() => ({
     get: vi.fn(),
     updateQuantity: vi.fn(),
     removeLine: vi.fn(),
-    setInstallation: vi.fn(),
+    setServiceTier: vi.fn(),
+    specialistCreate: vi.fn(),
     attachComFabric: vi.fn(),
     submitFormal: vi.fn(),
     purchase: vi.fn(),
@@ -36,8 +37,11 @@ vi.mock('@/lib/trpc', () => {
         count: qq(() => Promise.resolve({ lines: 0, units: 0 })),
         updateQuantity: qq((...a) => m.updateQuantity(...a)),
         removeLine: qq((...a) => m.removeLine(...a)),
-        setInstallation: qq((...a) => m.setInstallation(...a)),
+        setServiceTier: qq((...a) => m.setServiceTier(...a)),
         attachComFabric: qq((...a) => m.attachComFabric(...a)),
+      },
+      specialist: {
+        create: qq((...a) => m.specialistCreate(...a)),
       },
       quotes: {
         submitFormal: qq((...a) => m.submitFormal(...a)),
@@ -92,9 +96,35 @@ const section = (patch: Partial<CartSectionData> = {}): CartSectionData => ({
   lines: [line()],
   quoteIssues: [],
   canSubmit: true,
-  requiresInstallation: false,
-  installationCost: '0.00',
-  installationPricing: { flat: '150.00', perUnit: '15.00' },
+  serviceTier: 'dropoff',
+  serviceCost: '0.00',
+  serviceLeadTimeExtraDays: 0,
+  serviceOptions: [
+    {
+      tier: 'dropoff',
+      available: true,
+      cost: '0.00',
+      baseFee: '0.00',
+      perItemFee: '0.00',
+      leadTimeExtraDays: 0,
+    },
+    {
+      tier: 'full_service',
+      available: true,
+      cost: '180.00',
+      baseFee: '150.00',
+      perItemFee: '15.00',
+      leadTimeExtraDays: 2,
+    },
+    {
+      tier: 'white_glove',
+      available: false,
+      cost: null,
+      baseFee: null,
+      perItemFee: null,
+      leadTimeExtraDays: null,
+    },
+  ],
   units: 2,
   subtotal: '1370.00',
   total: '1370.00',
@@ -196,21 +226,51 @@ describe('carrito', () => {
     expect(screen.getByTestId('com-fabric-upload')).toBeInTheDocument();
   });
 
-  it('instalación: el checkbox llama al servidor y el total incluye el costo', async () => {
-    m.get
-      .mockResolvedValueOnce(cart([section()]))
-      .mockResolvedValue(
-        cart([
-          section({ requiresInstallation: true, installationCost: '150.00', total: '1520.00' }),
-        ]),
-      );
-    m.setInstallation.mockResolvedValue({});
+  it('servicio logístico: 3 radios con costo y lead time; sin tarifa = "Consultar con el dealer"', async () => {
+    m.get.mockResolvedValueOnce(cart([section()])).mockResolvedValue(
+      cart([
+        section({
+          serviceTier: 'full_service',
+          serviceCost: '180.00',
+          serviceLeadTimeExtraDays: 2,
+          total: '1550.00',
+        }),
+      ]),
+    );
+    m.setServiceTier.mockResolvedValue({});
     const user = userEvent.setup();
     wrap(<CartView />);
-    await user.click(await screen.findByTestId('installation-toggle'));
-    expect(m.setInstallation).toHaveBeenCalledWith({ quoteId: QUOTE, requiresInstallation: true });
-    expect(await screen.findByTestId('installation-cost')).toHaveTextContent('150,00');
-    expect(screen.getByTestId('cart-total')).toHaveTextContent(/1\.?520,00/);
+    const full = await screen.findByTestId('service-tier-full_service');
+    expect(full).toHaveTextContent('Full Service (armar en sitio)');
+    expect(full).toHaveTextContent(/Full Service · \+180,00\sUS\$ · \+2 días de lead time/);
+    expect(screen.getByTestId('service-tier-dropoff')).toHaveTextContent('Drop-off (incluido)');
+    const white = screen.getByTestId('service-tier-white_glove');
+    expect(white).toHaveTextContent('Consultar con el dealer');
+    expect(within(white).getByRole('radio')).toBeDisabled();
+    expect(within(screen.getByTestId('service-tier-dropoff')).getByRole('radio')).toBeChecked();
+    await user.click(within(full).getByRole('radio'));
+    expect(m.setServiceTier).toHaveBeenCalledWith({ quoteId: QUOTE, serviceTier: 'full_service' });
+    expect(await screen.findByTestId('service-cost')).toHaveTextContent('180,00');
+    expect(screen.getByTestId('cart-total')).toHaveTextContent(/1\.?550,00/);
+  });
+
+  it('"Hablar con un especialista" desde el carrito: contexto = la cotización', async () => {
+    m.get.mockResolvedValue(cart([section()]));
+    m.specialistCreate.mockResolvedValue({ id: 'x', status: 'open' });
+    const user = userEvent.setup();
+    wrap(<CartView />);
+    await user.click(await screen.findByTestId('specialist-button'));
+    expect(screen.getByTestId('specialist-context')).toHaveTextContent('Northbeam Contract (demo)');
+    await user.click(screen.getByTestId('specialist-send'));
+    expect(screen.getByTestId('specialist-error')).toHaveTextContent('entre 10 y 1000');
+    expect(m.specialistCreate).not.toHaveBeenCalled();
+    await user.type(screen.getByTestId('specialist-message'), '¿Pueden entregar en dos fases?');
+    await user.click(screen.getByTestId('specialist-send'));
+    expect(m.specialistCreate).toHaveBeenCalledWith({
+      context: { kind: 'quote', quoteId: QUOTE },
+      message: '¿Pueden entregar en dos fases?',
+    });
+    expect(await screen.findByTestId('specialist-sent')).toBeInTheDocument();
   });
 
   it('"Comprar ahora" solo si la sección es elegible', async () => {
@@ -244,6 +304,7 @@ describe('carrito', () => {
         state: 'Texas',
       },
       expectedTotal: '1370.00',
+      locale: 'es',
     });
     await waitFor(() => {
       expect(push).toHaveBeenCalledWith(`/quotes/${QUOTE}`);
@@ -435,14 +496,18 @@ describe('carrito', () => {
       )
       .mockResolvedValueOnce(two('1520.00'));
     m.updateQuantity.mockResolvedValue({});
-    m.setInstallation.mockResolvedValue({});
+    m.setServiceTier.mockResolvedValue({});
     const user = userEvent.setup();
     wrap(<CartView />);
     const [secA, secB] = await screen.findAllByTestId('cart-section');
     // Sección A: su relectura (2ª) queda colgada.
     await user.click(within(secA as HTMLElement).getByTestId('cart-line-qty-inc'));
     // Sección B: su relectura (3ª) responde primero, con el total nuevo.
-    await user.click(within(secB as HTMLElement).getByTestId('installation-toggle'));
+    await user.click(
+      within(within(secB as HTMLElement).getByTestId('service-tier-full_service')).getByRole(
+        'radio',
+      ),
+    );
     await waitFor(() => {
       expect(screen.getAllByTestId('cart-total')[1]).toHaveTextContent(/1\.?520,00/);
     });
@@ -476,7 +541,7 @@ describe('resumen post-checkout', () => {
       },
     ],
     subtotal: '1370.00',
-    requiresInstallation: true,
+    serviceTier: 'full_service',
     installationCost: '150.00',
     total: '1520.00',
     paymentReference: null,
@@ -497,7 +562,10 @@ describe('resumen post-checkout', () => {
     expect(screen.getByTestId('receipt-recipient')).toHaveTextContent(
       'Dealer: Atlas Office Dealers',
     );
-    expect(screen.getByTestId('receipt-installation')).toHaveTextContent('150,00');
+    expect(screen.getByTestId('receipt-service')).toHaveTextContent('150,00');
+    expect(
+      screen.getByText('Servicio logístico (Full Service (armar en sitio))'),
+    ).toBeInTheDocument();
     expect(screen.getByTestId('receipt-total')).toHaveTextContent(/1\.?520,00/);
     await user.click(screen.getByTestId('receipt-pdf'));
     expect(createObjectURL).toHaveBeenCalledTimes(1);

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { emailSchema } from './auth';
+import { LOCALES } from './vocabulary';
 import { MAX_QUOTE_QUANTITY } from './product-sheet';
 
 /**
@@ -28,36 +29,60 @@ export const centsToMoney = (cents: number): string => (cents / 100).toFixed(2);
 
 export const lineTotalCents = (quantity: number, unitCents: number) => quantity * unitCents;
 
-// ── Instalación ───────────────────────────────────────────────────────────────────────────────
+// ── Servicio logístico (Prompt 22) ───────────────────────────────────────────────────────────
 
-export interface InstallationPricing {
-  /** Mínimo por proyecto (= por cotización / sección del carrito), en centavos. */
-  flatPerProjectCents: number;
-  /** Costo por unidad instalada, en centavos. */
-  perUnitCents: number;
-  /** max = el mayor de los dos; flat = solo el fijo; per_unit = solo por unidad. */
-  rule: 'max' | 'flat' | 'per_unit';
+/** Tiers del servicio logístico: drop-off (incluido), full service (armar) y white glove. */
+export const SERVICE_TIERS = ['dropoff', 'full_service', 'white_glove'] as const;
+export type ServiceTier = (typeof SERVICE_TIERS)[number];
+export const serviceTierSchema = z.enum(SERVICE_TIERS);
+
+/** Tarifa de UN tier de un tenant (tenant_service_pricing), en centavos y días. */
+export interface TierPricing {
+  baseFeeCents: number;
+  perItemFeeCents: number;
+  leadTimeExtraDays: number;
 }
 
-/**
- * Placeholder del spec: "$150 por proyecto o $15 por ítem" → se cobra el MAYOR de los dos,
- * contando unidades. Luego se configurará por dealer/fabricante (resolveInstallationPricing).
- */
-export const INSTALLATION_PRICING_DEFAULT = {
-  flatPerProjectCents: 15_000,
-  perUnitCents: 1_500,
-  rule: 'max',
-} as const satisfies InstallationPricing;
+/** Tarifas por tier; null = el tenant no lo configuró (o lo desactivó): "Consultar con el dealer". */
+export type ServicePricing = Record<ServiceTier, TierPricing | null>;
 
-export function installationEstimateCents(
+/** Límites de tenant_service_pricing (mismos checks que la base). */
+export const MAX_SERVICE_BASE_FEE_CENTS = 10_000_000;
+export const MAX_SERVICE_PER_ITEM_FEE_CENTS = 1_000_000;
+export const MAX_SERVICE_LEAD_DAYS = 365;
+
+/**
+ * Valores sugeridos (y semilla de la demo): drop-off 0; full service $150 + $15/artículo;
+ * white glove $300 + $25/artículo. Un tenant sin filas NO los cobra: sus tiers quedan
+ * "pendientes del dealer" hasta que guarde tarifas desde el panel (Logística).
+ */
+export const SERVICE_PRICING_DEFAULTS = {
+  dropoff: { baseFeeCents: 0, perItemFeeCents: 0, leadTimeExtraDays: 0 },
+  full_service: { baseFeeCents: 15_000, perItemFeeCents: 1_500, leadTimeExtraDays: 2 },
+  white_glove: { baseFeeCents: 30_000, perItemFeeCents: 2_500, leadTimeExtraDays: 5 },
+} as const satisfies Record<ServiceTier, TierPricing>;
+
+/** Tarifas de un tenant sin configurar: drop-off incluido, el resto pendiente. */
+export const UNCONFIGURED_SERVICE_PRICING: ServicePricing = {
+  dropoff: { baseFeeCents: 0, perItemFeeCents: 0, leadTimeExtraDays: 0 },
+  full_service: null,
+  white_glove: null,
+};
+
+/**
+ * Costo del servicio para `units` artículos. drop-off = 0 siempre; tier sin tarifa = null
+ * (pendiente); sin artículos no hay nada que entregar = 0.
+ */
+export function serviceCostCents(
+  tier: ServiceTier,
   units: number,
-  pricing: InstallationPricing = INSTALLATION_PRICING_DEFAULT,
-): number {
+  pricing: ServicePricing,
+): number | null {
+  if (tier === 'dropoff') return 0;
+  const p = pricing[tier];
+  if (!p) return null;
   if (units <= 0) return 0;
-  const perUnit = pricing.perUnitCents * units;
-  if (pricing.rule === 'flat') return pricing.flatPerProjectCents;
-  if (pricing.rule === 'per_unit') return perUnit;
-  return Math.max(pricing.flatPerProjectCents, perUnit);
+  return p.baseFeeCents + p.perItemFeeCents * units;
 }
 
 export interface TotalsLine {
@@ -68,7 +93,10 @@ export interface TotalsLine {
 export interface QuoteTotals {
   units: number;
   subtotalCents: number;
+  /** Costo del servicio logístico elegido (0 si es drop-off o está pendiente). */
   installationCents: number;
+  /** El tier elegido no tiene tarifa (pendiente del dealer): no se puede enviar. */
+  serviceUnavailable: boolean;
   totalCents: number;
   /** El total no cabe en numeric(12,2), la instalación no cabe en int4, o no son enteros seguros. */
   tooLarge: boolean;
@@ -76,8 +104,8 @@ export interface QuoteTotals {
 
 export function quoteTotals(input: {
   lines: readonly TotalsLine[];
-  requiresInstallation: boolean;
-  pricing?: InstallationPricing;
+  serviceTier: ServiceTier;
+  pricing: ServicePricing;
 }): QuoteTotals {
   let units = 0;
   let subtotalCents = 0;
@@ -85,14 +113,15 @@ export function quoteTotals(input: {
     units += line.quantity;
     subtotalCents += lineTotalCents(line.quantity, line.unitCents);
   }
-  const installationCents = input.requiresInstallation
-    ? installationEstimateCents(units, input.pricing)
-    : 0;
+  const cost = serviceCostCents(input.serviceTier, units, input.pricing);
+  // Tier pendiente: no suma (el checker bloquea el envío con SERVICE_TIER_UNAVAILABLE).
+  const installationCents = cost ?? 0;
   const totalCents = subtotalCents + installationCents;
   return {
     units,
     subtotalCents,
     installationCents,
+    serviceUnavailable: cost === null,
     totalCents,
     tooLarge:
       !Number.isSafeInteger(totalCents) ||
@@ -191,7 +220,12 @@ export const CART_LINE_ISSUES = [
 ] as const;
 export type CartLineIssue = (typeof CART_LINE_ISSUES)[number];
 
-export const CART_QUOTE_ISSUES = ['EMPTY', 'LINK_REQUIRED', 'TOTAL_TOO_LARGE'] as const;
+export const CART_QUOTE_ISSUES = [
+  'EMPTY',
+  'LINK_REQUIRED',
+  'TOTAL_TOO_LARGE',
+  'SERVICE_TIER_UNAVAILABLE',
+] as const;
 export type CartQuoteIssue = (typeof CART_QUOTE_ISSUES)[number];
 
 export interface CartLineFacts {
@@ -228,11 +262,13 @@ export function cartQuoteIssues(f: {
   lineCount: number;
   linked: boolean;
   tooLarge: boolean;
+  serviceUnavailable?: boolean;
 }): CartQuoteIssue[] {
   const issues: CartQuoteIssue[] = [];
   if (f.lineCount === 0) issues.push('EMPTY');
   if (!f.linked) issues.push('LINK_REQUIRED');
   if (f.tooLarge) issues.push('TOTAL_TOO_LARGE');
+  if (f.serviceUnavailable === true) issues.push('SERVICE_TIER_UNAVAILABLE');
   return issues;
 }
 
@@ -285,10 +321,33 @@ export const updateCartQuantityInputSchema = z.strictObject({
   quantity: z.int().min(1).max(MAX_QUOTE_QUANTITY),
 });
 
-export const setInstallationInputSchema = z.strictObject({
+export const setServiceTierInputSchema = z.strictObject({
   quoteId: z.uuid(),
-  requiresInstallation: z.boolean(),
+  serviceTier: serviceTierSchema,
 });
+
+/** Tarifa editable de un tier (panel del fabricante → Logística). drop-off no cobra. */
+export const tierPricingInputSchema = z
+  .strictObject({
+    tier: serviceTierSchema,
+    baseFeeCents: z.int().min(0).max(MAX_SERVICE_BASE_FEE_CENTS),
+    perItemFeeCents: z.int().min(0).max(MAX_SERVICE_PER_ITEM_FEE_CENTS),
+    leadTimeExtraDays: z.int().min(0).max(MAX_SERVICE_LEAD_DAYS),
+    active: z.boolean(),
+  })
+  .refine((t) => t.tier !== 'dropoff' || (t.baseFeeCents === 0 && t.perItemFeeCents === 0), {
+    error: 'DROPOFF_IS_FREE',
+    path: ['baseFeeCents'],
+  });
+
+export const updateServicePricingInputSchema = z.strictObject({
+  tiers: z
+    .array(tierPricingInputSchema)
+    .min(1)
+    .max(SERVICE_TIERS.length)
+    .refine((ts) => new Set(ts.map((t) => t.tier)).size === ts.length, 'DUPLICATE_TIER'),
+});
+export type UpdateServicePricingInput = z.infer<typeof updateServicePricingInputSchema>;
 
 export const attachComFabricInputSchema = z.strictObject({
   lineId: z.uuid(),
@@ -315,6 +374,8 @@ export const submitQuoteInputSchema = z.strictObject({
   expectedTotal: moneyStringSchema,
   /** Dealer elegido (solo entre sus vínculos aprobados); sin él, el más antiguo. */
   dealerId: z.uuid().optional(),
+  /** Idioma de la interfaz: el correo de cotización al diseñador se redacta en ese idioma. */
+  locale: z.enum(LOCALES).optional(),
 });
 export type SubmitQuoteInput = z.infer<typeof submitQuoteInputSchema>;
 

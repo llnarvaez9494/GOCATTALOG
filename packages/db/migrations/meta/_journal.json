@@ -134,6 +134,13 @@
       "when": 1797343508983,
       "tag": "0018_quote_cart_checkout",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797435859415,
+      "tag": "0019_quote_email_logistics",
+      "breakpoints": true
     }
   ]
 }

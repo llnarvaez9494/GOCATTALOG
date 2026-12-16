@@ -9,6 +9,8 @@ import { AppHeader } from '@/components/app-header';
 import type { ConfigData } from '@/components/product-sheet/configurator';
 import { ProductSheet, type ProductSheetData } from '@/components/product-sheet/sheet';
 import { RoleGate } from '@/components/role-gate';
+import { SpecialistButton } from '@/components/specialist-dialog';
+import { useSession } from '@/lib/session';
 import { api, trpcErrorOf } from '@/lib/trpc';
 
 type LoadState =
@@ -21,6 +23,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Ficha de producto del diseñador (Prompt 13) con configurador (Prompt 17): /products/<id>. */
 function ProductSheetLoader({ productId }: { productId: string }) {
   const t = useTranslations('productSheet');
+  const categories = useTranslations('officeCategory');
+  const { me } = useSession();
   const [state, setState] = useState<LoadState>({ status: 'loading' });
 
   const load = useCallback(() => {
@@ -67,7 +71,28 @@ function ProductSheetLoader({ productId }: { productId: string }) {
       <ErrorState title={t('loadError')} onRetry={load} />
     );
   }
-  return <ProductSheet initial={state.sheet} config={state.config} />;
+  const { sheet } = state;
+  return (
+    <ProductSheet
+      initial={sheet}
+      config={state.config}
+      actions={
+        me?.user.role === 'designer' ? (
+          <SpecialistButton
+            context={{
+              kind: 'product',
+              productId,
+              name: sheet.name,
+              sku: sheet.sku,
+              category: categories.has(sheet.officeCategory)
+                ? categories(sheet.officeCategory)
+                : sheet.officeCategory,
+            }}
+          />
+        ) : null
+      }
+    />
+  );
 }
 
 export default function ProductSheetPage() {

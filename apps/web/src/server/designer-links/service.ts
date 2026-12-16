@@ -25,8 +25,8 @@ import type { AppUser } from '../auth/users';
 import {
   EMAIL_TEMPLATES,
   NOTIFICATION_KINDS,
-  deliverPendingEmails,
   enqueueEmail,
+  flushEmails,
   notifyUsers,
   tenantMemberIds,
 } from '../notify';
@@ -149,16 +149,6 @@ async function writeTransition(
     },
   });
   return to;
-}
-
-/** Envía los correos encolados; nunca rompe la respuesta (quedan para reintento). */
-export function flushEmails(services: Services): void {
-  if (!services.mailer) return;
-  void deliverPendingEmails(services.db, services.mailer, services.now()).catch(
-    (error: unknown) => {
-      console.error('[email_outbox] envío fallido', error);
-    },
-  );
 }
 
 async function assertOwnFiles(tx: Tx, designerId: string, evidence: readonly EvidenceItem[]) {

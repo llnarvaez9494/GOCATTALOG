@@ -174,7 +174,19 @@ async function createDemoServices(): Promise<Services> {
     payments: createSimulatedPaymentGateway({ now }),
     // La demo no envía correos: quedan registrados en memoria y en email_outbox.
     mailer: createMemoryMailer(),
+    // Links absolutos en los correos de la demo (cotización, especialista) si se configuró.
+    ...(demoAppUrl() ? { appUrl: demoAppUrl() } : {}),
   };
+}
+
+function demoAppUrl(): string | undefined {
+  const raw = process.env.NEXT_PUBLIC_APP_URL;
+  if (!raw) return undefined;
+  try {
+    return new URL(raw).origin;
+  } catch {
+    return undefined;
+  }
 }
 
 async function seedDemoDesigners(db: AppDatabase) {

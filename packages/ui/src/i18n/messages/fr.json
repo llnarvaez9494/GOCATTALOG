@@ -996,7 +996,9 @@
       "auto_approved": "{designer} ({company}) a été approuvé automatiquement.",
       "approved": "{tenant} a approuvé votre accès professionnel.",
       "rejected": "{tenant} a refusé votre demande. Consultez le motif.",
-      "definitively_rejected": "{tenant} a refusé votre demande définitivement."
+      "definitively_rejected": "{tenant} a refusé votre demande définitivement.",
+      "quote_submitted": "Nouveau devis #{ref} de {designer} · {tier}",
+      "specialist_inquiry": "{designer} souhaite parler à un spécialiste."
     }
   },
   "finder": {
@@ -1660,7 +1662,7 @@
   "cart": {
     "nav": "Panier ({count})",
     "title": "Panier de devis",
-    "subtitle": "Vos produits par fabricant : vérifiez-les, demandez l’installation et demandez un devis ou achetez directement.",
+    "subtitle": "Vos produits par fabricant : vérifiez-les, choisissez le service logistique et demandez un devis ou achetez directement.",
     "loadError": "Impossible de charger le panier.",
     "empty": {
       "title": "Votre panier est vide",
@@ -1705,13 +1707,9 @@
         "CURRENCY_MISMATCH": "Le produit a changé de devise.",
         "EMPTY": "Le devis n'a aucun produit.",
         "LINK_REQUIRED": "Il faut un lien approuvé avec ce fabricant pour envoyer.",
-        "TOTAL_TOO_LARGE": "Le total dépasse le maximum autorisé."
+        "TOTAL_TOO_LARGE": "Le total dépasse le maximum autorisé.",
+        "SERVICE_TIER_UNAVAILABLE": "Le service logistique choisi n’a pas de tarif du fabricant : choisissez-en un autre ou demandez au dealer."
       }
-    },
-    "installation": {
-      "label": "Avez-vous besoin du service d'installation ?",
-      "hint": "Estimation : {flat} par projet ou {perUnit} par article (le plus élevé s’applique).",
-      "cost": "Installation (estimation)"
     },
     "totals": {
       "units": "{count, plural, one {# unité} other {# unités}}",
@@ -1758,7 +1756,25 @@
       "tooLarge": "Le total dépasse le maximum autorisé.",
       "fabric": "Impossible d'utiliser cette photo de tissu. Essayez une autre image.",
       "generic": "Un problème est survenu. Réessayez.",
-      "lineGone": "Cette ligne n'est plus dans le panier. Nous avons actualisé l'affichage."
+      "lineGone": "Cette ligne n'est plus dans le panier. Nous avons actualisé l'affichage.",
+      "serviceUnavailable": "Ce service logistique n’est pas disponible : demandez au dealer."
+    },
+    "service": {
+      "title": "Service logistique",
+      "detail": "{tier} · +{cost} · +{days, plural, one {# jour} other {# jours}} de délai",
+      "detailNoLead": "{tier} · +{cost}",
+      "pending": "Demander au dealer",
+      "cost": "Service logistique ({tier})",
+      "tier": {
+        "dropoff": "Drop-off (inclus)",
+        "full_service": "Full Service (montage sur place)",
+        "white_glove": "White Glove (prêt pour la photo)"
+      },
+      "name": {
+        "dropoff": "Drop-off",
+        "full_service": "Full Service",
+        "white_glove": "White Glove"
+      }
     }
   },
   "quoteReceipt": {
@@ -1774,13 +1790,152 @@
     "product": "Produit",
     "quantity": "Quantité",
     "lineTotal": "Total",
-    "installation": "Installation",
     "subtotal": "Sous-total",
     "total": "Total",
     "downloadPdf": "Télécharger le PDF (simulé)",
     "pdfNote": "Pour l'instant, c'est un résumé texte ; le vrai PDF arrive bientôt.",
     "backToCart": "Retour au panier",
     "loadError": "Impossible de charger le résumé.",
-    "draft": "Ce devis n'a pas encore été envoyé."
+    "draft": "Ce devis n'a pas encore été envoyé.",
+    "service": "Service logistique ({tier})",
+    "serviceTier": {
+      "dropoff": "Drop-off (inclus)",
+      "full_service": "Full Service (montage sur place)",
+      "white_glove": "White Glove (prêt pour la photo)"
+    }
+  },
+  "specialist": {
+    "button": "Parler à un spécialiste",
+    "title": "Parler à un spécialiste",
+    "description": "Votre question est envoyée au fabricant (et à votre dealer, si vous en avez un approuvé). La réponse arrivera par e-mail.",
+    "contextProduct": "Produit",
+    "contextSku": "SKU",
+    "contextCategory": "Catégorie",
+    "contextQuote": "Devis complet",
+    "contextQuoteSummary": "{count, plural, one {# produit} other {# produits}} · {total}",
+    "message": "Votre question",
+    "placeholder": "Ex. : délai pour 40 unités en tissu COM ?",
+    "counter": "{count}/1000",
+    "send": "Envoyer la question",
+    "sending": "Envoi…",
+    "cancel": "Annuler",
+    "sent": "Question envoyée. Le spécialiste répondra par e-mail.",
+    "errors": {
+      "tooShort": "Écrivez entre 10 et 1000 caractères.",
+      "rateLimited": "Limite de 10 questions par heure atteinte. Réessayez plus tard.",
+      "notFound": "Ce produit ou ce devis est introuvable.",
+      "generic": "Impossible d’envoyer la question. Réessayez."
+    },
+    "inbox": {
+      "nav": "Demandes",
+      "title": "Demandes de spécialiste",
+      "subtitle": "Questions des designers depuis la fiche produit ou le panier.",
+      "empty": "Aucune demande pour l’instant.",
+      "date": "Date",
+      "designer": "Designer",
+      "product": "Produit",
+      "message": "Message",
+      "status": "Statut",
+      "actions": "Action",
+      "quote": "Devis #{ref}",
+      "statusValue": {
+        "open": "Ouverte",
+        "answered": "Répondue",
+        "closed": "Fermée"
+      },
+      "markAnswered": "Marquer comme répondue",
+      "loadError": "Impossible de charger les demandes.",
+      "filterAll": "Toutes",
+      "filterOpen": "Ouvertes"
+    },
+    "email": {
+      "subject": "Demande de spécialiste de {designer}",
+      "intro": "Un designer a écrit à {tenant} sur Gocattalog :",
+      "designer": "Designer",
+      "company": "Entreprise",
+      "context": "Contexte",
+      "open": "Voir et répondre dans la boîte"
+    },
+    "close": "Fermer"
+  },
+  "logistics": {
+    "nav": "Logistique",
+    "title": "Logistique",
+    "subtitle": "Tarifs des services logistiques affichés au designer dans le panier.",
+    "defaultsNote": "Sans configuration, les valeurs par défaut s’appliquent (préremplies ci-dessous ; prises en compte à l’enregistrement).",
+    "unconfigured": "Non configuré : le designer verra « Demander au dealer ».",
+    "base": "Forfait de base (US$)",
+    "perItem": "Par article (US$)",
+    "leadDays": "Jours de délai supplémentaires",
+    "active": "Proposer ce service",
+    "dropoffFree": "Le drop-off est toujours inclus (sans frais).",
+    "example": "Exemple avec 10 articles : {cost}",
+    "save": "Enregistrer les tarifs",
+    "saving": "Enregistrement…",
+    "saved": "Tarifs enregistrés.",
+    "invalid": "Vérifiez les valeurs : montants de 0 à 100 000 (base) / 10 000 (par article) et de 0 à 365 jours.",
+    "error": "Impossible d’enregistrer les tarifs.",
+    "loadError": "Impossible de charger les tarifs.",
+    "tier": {
+      "dropoff": "Drop-off (inclus)",
+      "full_service": "Full Service (montage sur place)",
+      "white_glove": "White Glove (prêt pour la photo)"
+    }
+  },
+  "quoteEmail": {
+    "subjectDesigner": "Votre devis #{ref} avec {manufacturer}",
+    "subjectRecipient": "Nouveau devis #{ref} de {designer}",
+    "greeting": "Bonjour {name},",
+    "introDesigner": "Nous avons reçu votre devis #{ref} pour {manufacturer} le {date}. {recipient} va le traiter. Voici le détail :",
+    "introRecipient": "{designer} a envoyé le devis #{ref} pour {manufacturer} le {date}. Détail complet :",
+    "designerTitle": "Coordonnées du designer",
+    "designerName": "Nom",
+    "designerEmail": "E-mail",
+    "designerCompany": "Entreprise",
+    "designerState": "État / région",
+    "designerAccount": "Compte",
+    "linkStatus": "lien {status}",
+    "linkNone": "sans lien",
+    "logisticsRequested": "Service logistique demandé : {tier} · {cost}",
+    "serviceBreakdown": "Base {base} + {perItem} par article × {units}",
+    "leadTime": "+{days, plural, one {# jour} other {# jours}} de délai",
+    "workOrder": "Créer un Work Order pour l’installateur",
+    "colProduct": "Produit",
+    "colVariant": "Variante",
+    "colQty": "Qté",
+    "colUnit": "Prix unitaire",
+    "colSubtotal": "Sous-total",
+    "serviceRow": "Service logistique : {tier}",
+    "subtotal": "Sous-total",
+    "total": "Total",
+    "renderAttached": "Rendu joint : {file}",
+    "rendersAttached": "{count, plural, one {Nous joignons # rendu} other {Nous joignons # rendus}} de votre projet Finder.",
+    "assetsTitle": "Documents du fabricant",
+    "assetsExpire": "Liens sécurisés, valables jusqu’au {date} (7 jours).",
+    "assetPending": "Le fabricant fournira ce document prochainement.",
+    "fieldsPending": "Certaines données seront définies par le fabricant.",
+    "board": "Voir le board du projet",
+    "openInApp": "Ouvrir dans Gocattalog",
+    "footer": "Envoyé par Gocattalog au nom de {tenant}.",
+    "tier": {
+      "dropoff": "Drop-off",
+      "full_service": "Full Service",
+      "white_glove": "White Glove"
+    },
+    "designerStatusValue": {
+      "pending": "vérification en attente",
+      "verified": "vérifié",
+      "rejected": "refusé",
+      "suspended": "suspendu"
+    },
+    "linkStatusValue": {
+      "pending": "en attente",
+      "approved": "approuvé",
+      "rejected": "refusé",
+      "definitively_rejected": "refusé définitivement",
+      "revoked": "révoqué"
+    },
+    "assetPendingList": "{list} — Le fabricant fournira ce document prochainement.",
+    "assetsMore": "Et {count, plural, one {# autre produit} other {# autres produits}} : documents disponibles dans Gocattalog."
   }
 }

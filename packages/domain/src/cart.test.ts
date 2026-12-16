@@ -9,11 +9,14 @@ import {
   directPurchaseEligibility,
   directPurchaseInputSchema,
   enterpriseProductIds,
-  installationEstimateCents,
   isEnterpriseQuantity,
   isOwnFabricKey,
   moneyToCents,
   quoteTotals,
+  SERVICE_PRICING_DEFAULTS,
+  serviceCostCents,
+  UNCONFIGURED_SERVICE_PRICING,
+  updateServicePricingInputSchema,
   submitQuoteInputSchema,
   updateCartQuantityInputSchema,
   variantLabel,
@@ -53,43 +56,81 @@ describe('dinero en centavos', () => {
     expect(centsToMoney(265_000)).toBe('2650.00');
   });
 
-  it('total = Σ cantidad × unitario + instalación', () => {
+  it('total = Σ cantidad × unitario + servicio logístico', () => {
     const lines = [
       { quantity: 2, unitCents: 68_500 },
       { quantity: 1, unitCents: 128_000 },
     ];
-    const off = quoteTotals({ lines, requiresInstallation: false });
+    const pricing = SERVICE_PRICING_DEFAULTS;
+    const off = quoteTotals({ lines, serviceTier: 'dropoff', pricing });
     expect(off).toMatchObject({ units: 3, subtotalCents: 265_000, installationCents: 0 });
     expect(centsToMoney(off.totalCents)).toBe('2650.00');
-    const on = quoteTotals({ lines, requiresInstallation: true });
-    expect(on.installationCents).toBe(15_000);
-    expect(centsToMoney(on.totalCents)).toBe('2800.00');
+    // Full service: $150 + $15 × 3 = $195.
+    const full = quoteTotals({ lines, serviceTier: 'full_service', pricing });
+    expect(full.installationCents).toBe(19_500);
+    expect(centsToMoney(full.totalCents)).toBe('2845.00');
+    // White glove: $300 + $25 × 3 = $375.
+    expect(quoteTotals({ lines, serviceTier: 'white_glove', pricing }).installationCents).toBe(
+      37_500,
+    );
     expect(
-      quoteTotals({ lines: [{ quantity: 1, unitCents: 1e15 }], requiresInstallation: false }),
+      quoteTotals({ lines: [{ quantity: 1, unitCents: 1e15 }], serviceTier: 'dropoff', pricing }),
     ).toMatchObject({ tooLarge: true });
     // installation_cost_cents es int4: muchas unidades baratas no pueden desbordarla.
     const cheap = [{ quantity: 1_431_656, unitCents: 1 }];
-    expect(quoteTotals({ lines: cheap, requiresInstallation: false }).tooLarge).toBe(false);
-    expect(quoteTotals({ lines: cheap, requiresInstallation: true })).toMatchObject({
-      installationCents: 2_147_484_000,
+    expect(quoteTotals({ lines: cheap, serviceTier: 'dropoff', pricing }).tooLarge).toBe(false);
+    expect(quoteTotals({ lines: cheap, serviceTier: 'full_service', pricing })).toMatchObject({
+      installationCents: 15_000 + 1_500 * 1_431_656,
       tooLarge: true,
     });
   });
+
+  it('tier sin tarifa: no suma y queda marcado como no disponible', () => {
+    const lines = [{ quantity: 2, unitCents: 10_000 }];
+    const t = quoteTotals({
+      lines,
+      serviceTier: 'white_glove',
+      pricing: UNCONFIGURED_SERVICE_PRICING,
+    });
+    expect(t).toMatchObject({ installationCents: 0, serviceUnavailable: true, totalCents: 20_000 });
+    expect(
+      cartQuoteIssues({ lineCount: 1, linked: true, tooLarge: false, serviceUnavailable: true }),
+    ).toEqual(['SERVICE_TIER_UNAVAILABLE']);
+  });
 });
 
-describe('instalación: el mayor entre $150 por proyecto y $15 por unidad', () => {
-  it('aplica la regla por defecto', () => {
-    expect(installationEstimateCents(0)).toBe(0);
-    expect(installationEstimateCents(1)).toBe(15_000);
-    expect(installationEstimateCents(10)).toBe(15_000);
-    expect(installationEstimateCents(11)).toBe(16_500);
-    expect(installationEstimateCents(24)).toBe(36_000);
+describe('servicio logístico: base + por artículo × unidades', () => {
+  it('drop-off siempre 0; tier pendiente = null; sin artículos = 0', () => {
+    const p = SERVICE_PRICING_DEFAULTS;
+    expect(serviceCostCents('dropoff', 50, p)).toBe(0);
+    expect(serviceCostCents('full_service', 0, p)).toBe(0);
+    expect(serviceCostCents('full_service', 1, p)).toBe(16_500);
+    expect(serviceCostCents('full_service', 10, p)).toBe(30_000);
+    expect(serviceCostCents('white_glove', 4, p)).toBe(40_000);
+    expect(serviceCostCents('full_service', 3, UNCONFIGURED_SERVICE_PRICING)).toBeNull();
+    expect(serviceCostCents('dropoff', 3, UNCONFIGURED_SERVICE_PRICING)).toBe(0);
   });
 
-  it('admite otras reglas (configurables por dealer/fabricante más adelante)', () => {
-    const base = { flatPerProjectCents: 20_000, perUnitCents: 1_000 };
-    expect(installationEstimateCents(30, { ...base, rule: 'flat' })).toBe(20_000);
-    expect(installationEstimateCents(3, { ...base, rule: 'per_unit' })).toBe(3_000);
+  it('valida las tarifas del panel (drop-off no cobra, sin tiers repetidos, en rango)', () => {
+    const tier = {
+      tier: 'full_service',
+      baseFeeCents: 15_000,
+      perItemFeeCents: 1_500,
+      leadTimeExtraDays: 2,
+      active: true,
+    } as const;
+    expect(updateServicePricingInputSchema.safeParse({ tiers: [tier] }).success).toBe(true);
+    expect(
+      updateServicePricingInputSchema.safeParse({ tiers: [{ ...tier, tier: 'dropoff' }] }).success,
+    ).toBe(false);
+    expect(updateServicePricingInputSchema.safeParse({ tiers: [tier, tier] }).success).toBe(false);
+    expect(
+      updateServicePricingInputSchema.safeParse({ tiers: [{ ...tier, baseFeeCents: -1 }] }).success,
+    ).toBe(false);
+    expect(
+      updateServicePricingInputSchema.safeParse({ tiers: [{ ...tier, perItemFeeCents: 1.5 }] })
+        .success,
+    ).toBe(false);
   });
 });
 

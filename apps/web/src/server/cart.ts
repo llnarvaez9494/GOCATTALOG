@@ -9,7 +9,6 @@ import {
   directPurchaseEligibility,
   enterpriseProductIds,
   fromPrice,
-  INSTALLATION_PRICING_DEFAULT,
   isOwnFabricKey,
   lineTotalCents,
   moneyToCents,
@@ -17,7 +16,11 @@ import {
   type CartLineIssue,
   type CartQuoteIssue,
   type DirectPurchaseBlock,
-  type InstallationPricing,
+  serviceCostCents,
+  SERVICE_TIERS,
+  UNCONFIGURED_SERVICE_PRICING,
+  type ServicePricing,
+  type ServiceTier,
   type LineCom,
 } from '@gocattalog/domain';
 import { TRPCError } from '@trpc/server';
@@ -37,8 +40,16 @@ import { PUBLISHED_PRODUCT_STATUS } from './routers/catalog';
 export type Tx = Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
 type Db = AppDatabase | Tx;
 
-const { quotes, quoteItems, products, productVariants, productCom, tenants, designerLinks } =
-  schema;
+const {
+  quotes,
+  quoteItems,
+  products,
+  productVariants,
+  productCom,
+  tenants,
+  designerLinks,
+  tenantServicePricing,
+} = schema;
 
 export const CART_ERRORS = {
   LINE_NOT_FOUND: 'CART_LINE_NOT_FOUND',
@@ -48,18 +59,80 @@ export const CART_ERRORS = {
   DEALER_NOT_LINKED: 'QUOTE_DEALER_NOT_LINKED',
   TOTAL_TOO_LARGE: 'QUOTE_TOTAL_TOO_LARGE',
   QUANTITY_TOO_LARGE: 'QUOTE_QUANTITY_TOO_LARGE',
+  SERVICE_TIER_UNAVAILABLE: 'SERVICE_TIER_UNAVAILABLE',
 } as const;
 
 /**
- * Tarifa de instalación de una cotización. Hoy siempre el placeholder ($150 por proyecto o $15
- * por unidad, el mayor). Aquí se enchufará la configuración por dealer/fabricante.
+ * Tarifas logísticas (Prompt 22) de varios tenants en UNA consulta: cada tier con fila activa en
+ * tenant_service_pricing; sin fila (o inactiva) = null ("Consultar con el dealer"). drop-off
+ * siempre cuesta 0; su fila solo aporta días extra de plazo.
  */
-export function resolveInstallationPricing(_scope: {
-  tenantId: string;
-  dealerId: string | null;
-}): InstallationPricing {
-  return INSTALLATION_PRICING_DEFAULT;
+export async function resolveServicePricingMany(
+  db: Db,
+  tenantIds: readonly string[],
+): Promise<Map<string, ServicePricing>> {
+  const out = new Map<string, ServicePricing>();
+  const unique = [...new Set(tenantIds)];
+  for (const id of unique) out.set(id, { ...UNCONFIGURED_SERVICE_PRICING });
+  if (unique.length === 0) return out;
+  const rows = await db
+    .select({
+      tenantId: tenantServicePricing.tenantId,
+      tier: tenantServicePricing.tier,
+      baseFeeCents: tenantServicePricing.baseFeeCents,
+      perItemFeeCents: tenantServicePricing.perItemFeeCents,
+      leadTimeExtraDays: tenantServicePricing.leadTimeExtraDays,
+    })
+    .from(tenantServicePricing)
+    .where(
+      and(inArray(tenantServicePricing.tenantId, unique), eq(tenantServicePricing.active, true)),
+    );
+  for (const r of rows) {
+    const pricing = out.get(r.tenantId);
+    if (!pricing) continue;
+    pricing[r.tier] =
+      r.tier === 'dropoff'
+        ? { baseFeeCents: 0, perItemFeeCents: 0, leadTimeExtraDays: r.leadTimeExtraDays }
+        : {
+            baseFeeCents: r.baseFeeCents,
+            perItemFeeCents: r.perItemFeeCents,
+            leadTimeExtraDays: r.leadTimeExtraDays,
+          };
+  }
+  return out;
 }
+
+/**
+ * Tarifa logística de una cotización: la del fabricante dueño de la cotización (su panel →
+ * Logística). `dealerId` queda como enchufe para tarifas por dealer (fase posterior).
+ */
+export async function resolveInstallationPricing(
+  db: Db,
+  scope: { tenantId: string; dealerId: string | null },
+): Promise<ServicePricing> {
+  return (
+    (await resolveServicePricingMany(db, [scope.tenantId])).get(scope.tenantId) ?? {
+      ...UNCONFIGURED_SERVICE_PRICING,
+    }
+  );
+}
+
+/** Opciones del selector de tiers del carrito, con el costo para `units` artículos. */
+export function serviceOptionsView(pricing: ServicePricing, units: number) {
+  return SERVICE_TIERS.map((tier) => {
+    const cost = serviceCostCents(tier, units, pricing);
+    const p = pricing[tier];
+    return {
+      tier,
+      available: cost !== null,
+      cost: cost === null ? null : centsToMoney(cost),
+      baseFee: p ? centsToMoney(p.baseFeeCents) : null,
+      perItemFee: p ? centsToMoney(p.perItemFeeCents) : null,
+      leadTimeExtraDays: p?.leadTimeExtraDays ?? null,
+    };
+  });
+}
+export type ServiceOptionView = ReturnType<typeof serviceOptionsView>[number];
 
 // ── Enrutamiento: dealer (vínculo aprobado) o fabricante ──────────────────────────────────────
 
@@ -157,9 +230,11 @@ export interface CartSection {
   lines: CartLineView[];
   quoteIssues: CartQuoteIssue[];
   canSubmit: boolean;
-  requiresInstallation: boolean;
-  installationCost: string;
-  installationPricing: { flat: string; perUnit: string };
+  /** Servicio logístico elegido (Prompt 22) y su costo para esta sección. */
+  serviceTier: ServiceTier;
+  serviceCost: string;
+  serviceLeadTimeExtraDays: number;
+  serviceOptions: ServiceOptionView[];
   units: number;
   subtotal: string;
   total: string;
@@ -191,7 +266,7 @@ export interface PricedSection {
   view: CartSection;
   lines: PricedLine[];
   totals: ReturnType<typeof quoteTotals>;
-  pricing: InstallationPricing;
+  pricing: ServicePricing;
   enterpriseIds: Set<string>;
   recipient: QuoteRecipient;
   /** Claves de tela COM a verificar en el almacenamiento antes de enviar. */
@@ -203,7 +278,7 @@ interface CartQuoteRow {
   tenantName: string;
   currency: string;
   dealerId: string | null;
-  requiresInstallation: boolean;
+  serviceTier: ServiceTier;
 }
 
 /**
@@ -234,7 +309,7 @@ export async function loadPricedCart(
       tenantName: tenants.name,
       currency: quotes.currency,
       dealerId: quotes.dealerId,
-      requiresInstallation: quotes.requiresInstallation,
+      serviceTier: quotes.serviceTier,
     })
     .from(quotes)
     .innerJoin(tenants, eq(tenants.id, quotes.tenantId))
@@ -327,6 +402,10 @@ export async function loadPricedCart(
   const availableByProduct = new Map(availableCounts.map((r) => [r.productId, r.n]));
   const comByProduct = new Map(comRows.map((c) => [c.productId, c]));
 
+  const pricingByTenant = await resolveServicePricingMany(
+    db,
+    quoteRows.map((q) => q.tenantId),
+  );
   const sections: PricedSection[] = [];
   for (const quote of quoteRows) {
     const linked = canSubmitFormalQuote(await resolveTenantAccess(db, input.user, quote.tenantId));
@@ -412,25 +491,23 @@ export async function loadPricedCart(
       })),
     );
     for (const v of views) v.enterprise = enterpriseIds.has(v.productId);
-    const pricing = resolveInstallationPricing({
-      tenantId: quote.tenantId,
-      dealerId: quote.dealerId,
-    });
+    const pricing = pricingByTenant.get(quote.tenantId) ?? { ...UNCONFIGURED_SERVICE_PRICING };
     const totals = quoteTotals({
       lines: priced.map((p) => ({ quantity: p.quantity, unitCents: p.unitCents })),
-      requiresInstallation: quote.requiresInstallation,
+      serviceTier: quote.serviceTier,
       pricing,
     });
     // Lo que ve el diseñador (bandado si no hay vínculo; idéntico a `totals` si lo hay).
     const shown = quoteTotals({
       lines: shownLines,
-      requiresInstallation: quote.requiresInstallation,
+      serviceTier: quote.serviceTier,
       pricing,
     });
     const quoteIssues = cartQuoteIssues({
       lineCount: rows.length,
       linked,
       tooLarge: totals.tooLarge,
+      serviceUnavailable: totals.serviceUnavailable,
     });
     const canSubmit = canSubmitQuote(
       views.map((v) => v.issues),
@@ -460,12 +537,10 @@ export async function loadPricedCart(
         lines: views,
         quoteIssues,
         canSubmit,
-        requiresInstallation: quote.requiresInstallation,
-        installationCost: centsToMoney(totals.installationCents),
-        installationPricing: {
-          flat: centsToMoney(pricing.flatPerProjectCents),
-          perUnit: centsToMoney(pricing.perUnitCents),
-        },
+        serviceTier: quote.serviceTier,
+        serviceCost: centsToMoney(totals.installationCents),
+        serviceLeadTimeExtraDays: pricing[quote.serviceTier]?.leadTimeExtraDays ?? 0,
+        serviceOptions: serviceOptionsView(pricing, totals.units),
         units: totals.units,
         subtotal: centsToMoney(shown.subtotalCents),
         total: centsToMoney(shown.totalCents),
@@ -499,7 +574,7 @@ export async function recomputeDraftTotals(tx: Tx, quoteId: string, now: Date) {
     .select({
       tenantId: quotes.tenantId,
       dealerId: quotes.dealerId,
-      requiresInstallation: quotes.requiresInstallation,
+      serviceTier: quotes.serviceTier,
     })
     .from(quotes)
     .where(eq(quotes.id, quoteId));
@@ -510,8 +585,8 @@ export async function recomputeDraftTotals(tx: Tx, quoteId: string, now: Date) {
     .where(eq(quoteItems.quoteId, quoteId));
   const totals = quoteTotals({
     lines: lines.map((l) => ({ quantity: l.quantity, unitCents: moneyToCents(l.unitPrice) })),
-    requiresInstallation: quote.requiresInstallation,
-    pricing: resolveInstallationPricing(quote),
+    serviceTier: quote.serviceTier,
+    pricing: await resolveInstallationPricing(tx, quote),
   });
   // No cabe en numeric(12,2): se rechaza el cambio entero (rollback).
   if (totals.tooLarge) {

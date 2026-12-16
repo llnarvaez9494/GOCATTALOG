@@ -30,6 +30,8 @@ export function cartErrorKey(error: unknown) {
       return 'dealerNotLinked';
     case 'QUOTE_TOTAL_TOO_LARGE':
       return 'tooLarge';
+    case 'SERVICE_TIER_UNAVAILABLE':
+      return 'serviceUnavailable';
     case 'CART_LINE_NOT_FOUND':
     case 'Cotización no encontrada':
       return 'lineGone';

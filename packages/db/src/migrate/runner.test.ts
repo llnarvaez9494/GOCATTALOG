@@ -35,6 +35,7 @@ describe('archivos de migración', () => {
       '0016_finder_chat',
       '0017_project_boards',
       '0018_quote_cart_checkout',
+      '0019_quote_email_logistics',
     ]);
     for (const m of migrations) {
       expect(splitStatements(m.up).length).toBeGreaterThan(0);
@@ -69,7 +70,7 @@ describe('UP y DOWN contra una base vacía', () => {
       `SELECT count(*)::int AS n FROM information_schema.tables
         WHERE table_schema = 'public' AND table_type = 'BASE TABLE'`,
     );
-    expect(tables[0]?.n).toBe(45); // 44 del esquema + schema_migrations
+    expect(tables[0]?.n).toBe(47); // 46 del esquema + schema_migrations
   });
 
   it('cada DOWN deja el esquema idéntico al estado anterior a su UP', async () => {

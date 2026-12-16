@@ -9,7 +9,7 @@ import {
   configDemoVariantId,
   seedConfiguratorDemo,
 } from './configurator-demo';
-import { seedFinderMatchDemo } from './finder-match-demo';
+import { MATCH_DEMO_TENANT_ID, seedFinderMatchDemo } from './finder-match-demo';
 import { createHarness, expectTRPCError, SEED_EMAILS, type Harness } from './testing/harness';
 
 /**
@@ -167,7 +167,7 @@ describe('carrito: ítems y cantidades', () => {
     for (const call of [
       () => other.cart.updateQuantity({ lineId: add.lineId, quantity: 3 }),
       () => other.cart.removeLine({ lineId: add.lineId }),
-      () => other.cart.setInstallation({ quoteId: add.quoteId, requiresInstallation: true }),
+      () => other.cart.setServiceTier({ quoteId: add.quoteId, serviceTier: 'full_service' }),
       () => other.cart.attachComFabric({ lineId: add.lineId, fabricId }),
       () => other.quotes.submitFormal({ quoteId: add.quoteId, contact, expectedTotal: '1370.00' }),
       () => other.quotes.receipt({ quoteId: add.quoteId }),
@@ -177,7 +177,7 @@ describe('carrito: ítems y cantidades', () => {
     // Nada cambió en el carrito de María.
     const s = await section(add.quoteId);
     expect(s.lines[0]?.quantity).toBe(2);
-    expect(s.requiresInstallation).toBe(false);
+    expect(s.serviceTier).toBe('dropoff');
   });
 
   it('sumar a una línea no pasa del máximo por línea (10.000)', async () => {
@@ -391,78 +391,189 @@ describe('Pre-submission Checker', () => {
   });
 });
 
-describe('servicio de instalación', () => {
-  it('el mayor entre $150 por proyecto y $15 por unidad, sumado al total', async () => {
+describe('servicio logístico (tiers por fabricante, Prompt 22)', () => {
+  it('3 tiers con la tarifa del fabricante: base + por artículo × unidades, sumado al total', async () => {
     const add = await addAria(3);
-    await maria().cart.setInstallation({ quoteId: add.quoteId, requiresInstallation: true });
     let s = await section(add.quoteId);
+    expect(s.serviceTier).toBe('dropoff');
+    expect(s.serviceOptions).toEqual([
+      expect.objectContaining({
+        tier: 'dropoff',
+        available: true,
+        cost: '0.00',
+        leadTimeExtraDays: 0,
+      }),
+      expect.objectContaining({
+        tier: 'full_service',
+        available: true,
+        cost: '195.00',
+        leadTimeExtraDays: 2,
+      }),
+      expect.objectContaining({
+        tier: 'white_glove',
+        available: true,
+        cost: '375.00',
+        leadTimeExtraDays: 5,
+      }),
+    ]);
+    await maria().cart.setServiceTier({ quoteId: add.quoteId, serviceTier: 'full_service' });
+    s = await section(add.quoteId);
     expect(s).toMatchObject({
-      requiresInstallation: true,
-      installationCost: '150.00',
+      serviceTier: 'full_service',
+      serviceCost: '195.00',
+      serviceLeadTimeExtraDays: 2,
       subtotal: '2055.00',
-      total: '2205.00',
+      total: '2250.00',
     });
     expect(await quoteRow(add.quoteId)).toMatchObject({
-      installationCostCents: 15_000,
-      total: '2205.00',
+      serviceTier: 'full_service',
+      installationCostCents: 19_500,
+      total: '2250.00',
     });
+    // Cambiar la cantidad recalcula el servicio: $150 + $15 × 24 = $510.
     await maria().cart.updateQuantity({ lineId: add.lineId, quantity: 24 });
     s = await section(add.quoteId);
-    expect(s.installationCost).toBe('360.00');
-    expect(s.total).toBe('16800.00');
-    await maria().cart.setInstallation({ quoteId: add.quoteId, requiresInstallation: false });
-    expect(await section(add.quoteId)).toMatchObject({
-      installationCost: '0.00',
-      total: '16440.00',
+    expect(s.serviceCost).toBe('510.00');
+    expect(s.total).toBe('16950.00');
+    await maria().cart.setServiceTier({ quoteId: add.quoteId, serviceTier: 'white_glove' });
+    expect(await section(add.quoteId)).toMatchObject({ serviceCost: '900.00', total: '17340.00' });
+    await maria().cart.setServiceTier({ quoteId: add.quoteId, serviceTier: 'dropoff' });
+    expect(await section(add.quoteId)).toMatchObject({ serviceCost: '0.00', total: '16440.00' });
+  });
+
+  it('el fabricante edita sus tarifas y el carrito del diseñador las refleja', async () => {
+    const add = await addAria(2);
+    const ops = h.caller(h.tokenFor(SEED_EMAILS.manufacturer));
+    await ops.servicePricing.update({
+      tiers: [
+        {
+          tier: 'full_service',
+          baseFeeCents: 20_000,
+          perItemFeeCents: 0,
+          leadTimeExtraDays: 3,
+          active: true,
+        },
+      ],
     });
+    expect((await ops.servicePricing.get()).tiers[1]).toMatchObject({
+      tier: 'full_service',
+      configured: true,
+      baseFeeCents: 20_000,
+      perItemFeeCents: 0,
+      leadTimeExtraDays: 3,
+    });
+    await maria().cart.setServiceTier({ quoteId: add.quoteId, serviceTier: 'full_service' });
+    expect(await section(add.quoteId)).toMatchObject({ serviceCost: '200.00', total: '1570.00' });
+    const audit = await h.services.db
+      .select({ metadata: schema.auditLog.metadataJson })
+      .from(schema.auditLog)
+      .where(eq(schema.auditLog.action, 'tenant.service_pricing_updated'));
+    expect(audit).toHaveLength(1);
+    // El dealer no administra las tarifas del fabricante; un diseñador tampoco.
+    const dealer = h.caller(h.tokenFor(SEED_EMAILS.dealer));
+    await expectTRPCError(dealer.servicePricing.get(), 'FORBIDDEN');
+    await expectTRPCError(maria().servicePricing.get(), 'FORBIDDEN');
+    // drop-off nunca cobra (validación) y no se repiten tiers.
+    await expectTRPCError(
+      ops.servicePricing.update({
+        tiers: [
+          {
+            tier: 'dropoff',
+            baseFeeCents: 100,
+            perItemFeeCents: 0,
+            leadTimeExtraDays: 0,
+            active: true,
+          },
+        ],
+      }),
+      'BAD_REQUEST',
+    );
+  });
+
+  it('sin tarifa ("Consultar con el dealer"): tier deshabilitado, no se puede elegir ni enviar', async () => {
+    const add = await addAria(2);
+    // El fabricante desactiva white glove y borra full service: quedan sin tarifa.
+    await h.t.db.execute(
+      sql`delete from tenant_service_pricing where tenant_id = ${NB} and tier = 'full_service'`,
+    );
+    await h.t.db.execute(
+      sql`update tenant_service_pricing set active = false where tenant_id = ${NB} and tier = 'white_glove'`,
+    );
+    const s = await section(add.quoteId);
+    expect(s.serviceOptions.map((o) => [o.tier, o.available, o.cost])).toEqual([
+      ['dropoff', true, '0.00'],
+      ['full_service', false, null],
+      ['white_glove', false, null],
+    ]);
+    await expectTRPCError(
+      maria().cart.setServiceTier({ quoteId: add.quoteId, serviceTier: 'white_glove' }),
+      'BAD_REQUEST',
+      'SERVICE_TIER_UNAVAILABLE',
+    );
+    // Un borrador que YA tenía el tier (tarifa retirada después) queda bloqueado al enviar.
+    await h.t.db.execute(
+      sql`update quotes set service_tier = 'white_glove' where id = ${add.quoteId}`,
+    );
+    const blocked = await section(add.quoteId);
+    expect(blocked.quoteIssues).toContain('SERVICE_TIER_UNAVAILABLE');
+    expect(blocked).toMatchObject({ canSubmit: false, serviceCost: '0.00', total: '1370.00' });
+    await expectTRPCError(
+      maria().quotes.submitFormal({ quoteId: add.quoteId, contact, expectedTotal: '1370.00' }),
+      'PRECONDITION_FAILED',
+      'QUOTE_BLOCKED',
+    );
   });
 });
 
 describe('checkout', () => {
   it('camino A sin dealer: submitted al fabricante, con audit y contacto guardado', async () => {
     const add = await addAria(2);
-    await maria().cart.setInstallation({ quoteId: add.quoteId, requiresInstallation: true });
+    await maria().cart.setServiceTier({ quoteId: add.quoteId, serviceTier: 'full_service' });
     const res = await maria().quotes.submitFormal({
       quoteId: add.quoteId,
       contact,
-      expectedTotal: '1520.00',
+      expectedTotal: '1550.00',
     });
     expect(res).toMatchObject({
       status: 'submitted',
       orderType: 'quote',
       routedTo: 'manufacturer',
       dealerId: null,
-      total: '1520.00',
+      total: '1550.00',
     });
     const q = await quoteRow(add.quoteId);
     expect(q).toMatchObject({
       status: 'submitted',
       orderType: 'quote',
       dealerId: null,
-      requiresInstallation: true,
-      installationCostCents: 15_000,
+      serviceTier: 'full_service',
+      installationCostCents: 18_000,
     });
     expect((q?.payloadJson as { checkout: { contact: unknown } }).checkout.contact).toEqual(
       contact,
     );
     const audit = await auditFor(add.quoteId);
-    expect(audit).toHaveLength(1);
-    expect(audit[0]).toMatchObject({
-      action: 'quote.formal_submitted',
-      metadata: { routedTo: 'manufacturer', requiresInstallation: true, total: '1520.00' },
+    expect(audit.map((a) => a.action).sort()).toEqual([
+      'quote.email_sent',
+      'quote.formal_submitted',
+      'quote.notification_sent',
+    ]);
+    expect(audit.find((a) => a.action === 'quote.formal_submitted')).toMatchObject({
+      metadata: { routedTo: 'manufacturer', serviceTier: 'full_service', total: '1550.00' },
     });
     // Sin datos personales en el audit.
-    expect(JSON.stringify(audit[0]?.metadata)).not.toContain('studio-lumen');
+    expect(JSON.stringify(audit.map((a) => a.metadata))).not.toContain('studio-lumen');
     // Resumen post-checkout, desde snapshots.
     const receipt = await maria().quotes.receipt({ quoteId: add.quoteId });
     expect(receipt).toMatchObject({
       orderType: 'quote',
       routedTo: 'manufacturer',
-      installationCost: '150.00',
-      total: '1520.00',
+      serviceTier: 'full_service',
+      installationCost: '180.00',
+      total: '1550.00',
     });
     await expectTRPCError(
-      maria().quotes.submitFormal({ quoteId: add.quoteId, contact, expectedTotal: '1520.00' }),
+      maria().quotes.submitFormal({ quoteId: add.quoteId, contact, expectedTotal: '1550.00' }),
       'CONFLICT',
       'QUOTE_NOT_DRAFT',
     );
@@ -493,7 +604,9 @@ describe('checkout', () => {
     });
     expect(res).toMatchObject({ routedTo: 'dealer', dealerId: SEED_IDS.dealer });
     expect((await quoteRow(add.quoteId))?.dealerId).toBe(SEED_IDS.dealer);
-    expect((await auditFor(add.quoteId))[0]?.metadata).toMatchObject({
+    expect(
+      (await auditFor(add.quoteId)).find((a) => a.action === 'quote.formal_submitted')?.metadata,
+    ).toMatchObject({
       routedTo: 'dealer',
       dealerId: SEED_IDS.dealer,
     });
@@ -646,12 +759,20 @@ describe('fabricante sin vínculo y snapshots', () => {
     expect(s.lines[0]?.unitPrice).toBe('500.00');
     // Todo se deriva del precio bandado (cambiar la cantidad no revela el exacto) y suma.
     await maria().cart.updateQuantity({ lineId: add.lineId, quantity: 9_999 });
-    await maria().cart.setInstallation({ quoteId: add.quoteId, requiresInstallation: true });
+    // Ese fabricante no tenía tarifas: con las de referencia, full service se suma en banda.
+    await h.services.db.insert(schema.tenantServicePricing).values({
+      tenantId: MATCH_DEMO_TENANT_ID,
+      tier: 'full_service',
+      baseFeeCents: 15_000,
+      perItemFeeCents: 1_500,
+      leadTimeExtraDays: 2,
+    });
+    await maria().cart.setServiceTier({ quoteId: add.quoteId, serviceTier: 'full_service' });
     const big = await section(add.quoteId);
     expect(big.lines[0]).toMatchObject({ unitPrice: '500.00', lineTotal: '4999500.00' });
     expect(big.subtotal).toBe('4999500.00');
-    expect(big.installationCost).toBe('149985.00');
-    expect(big.total).toBe('5149485.00');
+    expect(big.serviceCost).toBe('150135.00');
+    expect(big.total).toBe('5149635.00');
     expect(s.lines[0]?.variantId).toBe(configDemoVariantId(1));
     await expectTRPCError(
       maria().quotes.submitFormal({ quoteId: add.quoteId, contact, expectedTotal: '540.00' }),

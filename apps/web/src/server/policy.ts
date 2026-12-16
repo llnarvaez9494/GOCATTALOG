@@ -78,6 +78,27 @@ export const PERMISSIONS = {
     dealer: 'none',
     designer: 'own_account',
   },
+  'tenant.service_pricing.manage': {
+    label: 'Tarifas del servicio logístico (servicePricing.*, panel → Logística)',
+    admin: 'none',
+    manufacturer: 'own_tenant',
+    dealer: 'none',
+    designer: 'none',
+  },
+  'specialist_inquiry.create': {
+    label: '"Hablar con un especialista" (specialist.create)',
+    admin: 'none',
+    manufacturer: 'none',
+    dealer: 'none',
+    designer: 'own_account',
+  },
+  'specialist_inquiry.manage': {
+    label: 'Bandeja de consultas de especialista (specialist.inbox / markAnswered)',
+    admin: 'none',
+    manufacturer: 'own_tenant',
+    dealer: 'own_tenant',
+    designer: 'none',
+  },
   'catalog.manage': {
     label: 'Administración del catálogo propio (catalogAdmin.*)',
     admin: 'none',
