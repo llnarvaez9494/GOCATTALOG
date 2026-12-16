@@ -240,6 +240,53 @@ describe('historial y estados pendientes', () => {
     expect(n[0]?.n).toBe(3);
   });
 
+  it('carrito (0018): un ítem se quita solo mientras la cotización es borrador', async () => {
+    const [draft] = await q<{ id: string }>(
+      `INSERT INTO quotes (designer_id, tenant_id) VALUES ($1, $2) RETURNING id`,
+      [SEED_IDS.designer, SEED_IDS.manufacturer],
+    );
+    const item = `INSERT INTO quote_items (tenant_id, quote_id, product_id, product_name, quantity, unit_price)
+                  VALUES ($1, $2, $3, 'Aria Task Chair', 1, 685) RETURNING id`;
+    const [line] = await q<{ id: string }>(item, [
+      SEED_IDS.manufacturer,
+      draft?.id,
+      SEED_IDS.product(1),
+    ]);
+    expect(await q(`DELETE FROM quote_items WHERE id = $1 RETURNING id`, [line?.id])).toHaveLength(
+      1,
+    );
+    // Fuera del borrador sigue siendo historial; TRUNCATE nunca.
+    expect(
+      await pgErrorCode(q(`DELETE FROM quote_items WHERE quote_id = $1`, [SEED_IDS.quote])),
+    ).toBe('23001');
+    expect(await pgErrorCode(q(`TRUNCATE quote_items CASCADE`))).toBe('23001');
+    // Un solo carrito por diseñador y fabricante.
+    expect(
+      await pgErrorCode(
+        q(`INSERT INTO quotes (designer_id, tenant_id) VALUES ($1, $2)`, [
+          SEED_IDS.designer,
+          SEED_IDS.manufacturer,
+        ]),
+      ),
+    ).toBe('23505');
+    // ordered ⇔ direct_purchase; instalación con costo solo si se pidió.
+    expect(
+      await pgErrorCode(q(`UPDATE quotes SET status = 'ordered' WHERE id = $1`, [draft?.id])),
+    ).toBe('23514');
+    expect(
+      await pgErrorCode(
+        q(`UPDATE quotes SET installation_cost_cents = 15000 WHERE id = $1`, [draft?.id]),
+      ),
+    ).toBe('23514');
+    // Snapshots del seed (backfill/seed con la misma regla que el dominio).
+    const names = await q<{ product_name: string; variant_name: string | null }>(
+      `SELECT product_name, variant_name FROM quote_items WHERE quote_id = $1 ORDER BY id`,
+      [SEED_IDS.quote],
+    );
+    expect(names).toHaveLength(3);
+    expect(names.every((r) => r.product_name.length > 0 && r.variant_name !== null)).toBe(true);
+  });
+
   it('soft delete: products y catalog_versions tienen deleted_at; el SKU se libera al borrar', async () => {
     const cols = await q<{ table_name: string }>(
       `SELECT table_name FROM information_schema.columns

@@ -144,6 +144,16 @@ export const FINDER_RATE_LIMITS = {
   chatPerUser: { name: 'finder:chat:user', limit: 120, windowMs: 60 * MINUTE },
 } as const satisfies Record<string, RateLimitRule>;
 
+/** Carrito y checkout (Prompt 21). */
+export const CART_RATE_LIMITS = {
+  /** Cantidades, quitar ítems, instalación, tela COM. */
+  writePerUser: { name: 'cart:write:user', limit: 600, windowMs: 60 * MINUTE },
+  /** Envíos de cotización y compras (cada uno revalida todo el carrito). */
+  checkoutPerUser: { name: 'cart:checkout:user', limit: 20, windowMs: 60 * MINUTE },
+  /** Intentos de pago (también los rechazados). */
+  paymentPerUser: { name: 'cart:payment:user', limit: 10, windowMs: 60 * MINUTE },
+} as const satisfies Record<string, RateLimitRule>;
+
 /** Project Boards (Prompt 19). El enlace público se limita por IP (no hay sesión). */
 export const BOARD_RATE_LIMITS = {
   createPerUser: { name: 'boards:create:user', limit: 60, windowMs: 60 * MINUTE },

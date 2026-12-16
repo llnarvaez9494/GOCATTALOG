@@ -28,6 +28,8 @@ export interface SpacePhotoStorage {
   createUploadUrl(key: string, contentType: string): Promise<SignedUpload>;
   /** Bytes del objeto (null si no existe). Solo del lado servidor. */
   read(key: string): Promise<Uint8Array | null>;
+  /** ¿Existe el objeto? Sin descargarlo (HEAD): para checks baratos como la tela COM del carrito. */
+  exists(key: string): Promise<boolean>;
   /** Escribe un archivo generado por el servidor (imágenes de Replace, Prompt 16). */
   put(key: string, bytes: Uint8Array, contentType: string): Promise<void>;
   createReadUrl(key: string, ttlSeconds: number): Promise<string>;
@@ -78,6 +80,13 @@ export function createSupabaseSpacePhotoStorage(options: {
       if (res.status === 404 || res.status === 400) return null;
       if (!res.ok) throw fail(res);
       return new Uint8Array(await res.arrayBuffer());
+    },
+    async exists(key) {
+      assertKey(key);
+      const res = await http(`${base}/object/${bucket}/${key}`, { method: 'HEAD', headers: auth });
+      if (res.status === 404 || res.status === 400) return false;
+      if (!res.ok) throw fail(res);
+      return true;
     },
     async put(key, bytes, contentType) {
       assertKey(key);
@@ -201,6 +210,9 @@ export function createMemorySpacePhotoStorage(options: {
     },
     read(key) {
       return Promise.resolve(objects.get(key)?.bytes ?? null);
+    },
+    exists(key) {
+      return Promise.resolve(objects.has(key));
     },
     put(key, bytes, contentType) {
       assertKey(key);

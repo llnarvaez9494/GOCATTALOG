@@ -2,6 +2,7 @@
 
 import {
   inchesToCm,
+  isEnterpriseQuantity,
   MAX_QUOTE_QUANTITY,
   type ConfigAttrs,
   type ConfigurationInput,
@@ -21,9 +22,11 @@ import {
   Truck,
   Zap,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { createContext, useContext, useState, type ReactNode } from 'react';
 
+import { notifyCartChanged } from '@/lib/cart';
 import { api, trpcErrorOf } from '@/lib/trpc';
 
 import {
@@ -181,17 +184,32 @@ interface BuyConfig {
   summary: string;
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Parámetros de reemplazo de línea que pone el carrito; inválidos → se ignoran. */
+function readReplaceParams(): { lineId: string; quantity: number } | null {
+  if (typeof window === 'undefined') return null;
+  const params = new URLSearchParams(window.location.search);
+  const lineId = params.get('replaceLine');
+  if (!lineId || !UUID_RE.test(lineId)) return null;
+  const n = Number(params.get('qty'));
+  const quantity = Number.isInteger(n) && n >= 1 && n <= MAX_QUOTE_QUANTITY ? n : 1;
+  return { lineId, quantity };
+}
+
 const weeksRange = (min: number, max: number | null) =>
   max !== null && max !== min ? `${String(min)}-${String(max)}` : String(min);
 
 function BuyPanel({ sheet, config }: { sheet: ProductSheetData; config: BuyConfig | null }) {
   const t = useTranslations('productSheet');
   const f = useFormat();
-  const [qty, setQty] = useState('1');
+  // ?replaceLine=<id>&qty=<n>: llega desde el carrito ("Elegir variante") para reemplazar esa
+  // línea (sin variante) con la configuración elegida aquí, conservando su cantidad.
+  const [replace, setReplace] = useState(readReplaceParams);
+  const [qty, setQty] = useState(() => String(replace?.quantity ?? 1));
   const [status, setStatus] = useState<
-    | { kind: 'added'; count: number }
+    | { kind: 'added'; count: number; forPurchase: boolean }
     | { kind: 'error'; message: string }
-    | { kind: 'buySoon' }
     | null
   >(null);
   const [busy, setBusy] = useState(false);
@@ -210,7 +228,16 @@ function BuyPanel({ sheet, config }: { sheet: ProductSheetData; config: BuyConfi
         ? tc('needFabricBlock')
         : null;
 
-  const add = () => {
+  const clearReplace = () => {
+    setReplace(null);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('replaceLine');
+    url.searchParams.delete('qty');
+    window.history.replaceState(null, '', url);
+  };
+
+  /** Añade al carrito; "Comprar ahora" hace lo mismo y lleva al checkout del carrito. */
+  const add = (forPurchase = false) => {
     if (!validQty) return;
     setBusy(true);
     setStatus(null);
@@ -219,12 +246,18 @@ function BuyPanel({ sheet, config }: { sheet: ProductSheetData; config: BuyConfi
         productId: sheet.id,
         quantity,
         ...(config ? { configuration: config.input } : {}),
+        ...(replace ? { replaceLineId: replace.lineId } : {}),
       })
       .then((r) => {
-        setStatus({ kind: 'added', count: r.productQuantity });
+        notifyCartChanged();
+        // Reemplazo hecho: las próximas adiciones ya no reemplazan nada.
+        if (replace) clearReplace();
+        setStatus({ kind: 'added', count: r.productQuantity, forPurchase });
       })
       .catch((e: unknown) => {
         const { code, message } = trpcErrorOf(e);
+        // La línea a reemplazar ya no está (otra pestaña la cambió): se sale del modo reemplazo.
+        if (message === 'CART_LINE_NOT_FOUND' && replace) clearReplace();
         setStatus({
           kind: 'error',
           message:
@@ -234,7 +267,15 @@ function BuyPanel({ sheet, config }: { sheet: ProductSheetData; config: BuyConfi
                 ? tc('serverUnavailable')
                 : message === 'COM_FABRIC_NOT_FOUND'
                   ? tc('serverFabric')
-                  : t('buy.error'),
+                  : message === 'CART_FULL'
+                    ? t('buy.cartFull')
+                    : message === 'QUOTE_QUANTITY_TOO_LARGE'
+                      ? t('buy.quantityTooLarge', { max: MAX_QUOTE_QUANTITY })
+                      : message === 'QUOTE_TOTAL_TOO_LARGE'
+                        ? t('buy.totalTooLarge')
+                        : message === 'CART_LINE_NOT_FOUND'
+                          ? t('buy.replaceGone')
+                          : t('buy.error'),
         });
       })
       .finally(() => {
@@ -244,6 +285,11 @@ function BuyPanel({ sheet, config }: { sheet: ProductSheetData; config: BuyConfi
 
   return (
     <div className="grid gap-4 rounded-lg border p-4 sm:p-5" data-testid="buy-panel">
+      {replace ? (
+        <p className="rounded-md bg-info/10 p-2 text-sm" role="status" data-testid="replace-notice">
+          {t('buy.replacing')}
+        </p>
+      ) : null}
       <div className="grid gap-1">
         {derived && config ? (
           <>
@@ -390,14 +436,16 @@ function BuyPanel({ sheet, config }: { sheet: ProductSheetData; config: BuyConfi
           <p className="text-xs text-danger-foreground" role="alert">
             {t('buy.invalidQty', { max: MAX_QUOTE_QUANTITY })}
           </p>
-        ) : quantity >= sheet.price.enterpriseThreshold ? (
+        ) : isEnterpriseQuantity(quantity, sheet.price.enterpriseThreshold) ? (
           <p className="text-xs text-muted-foreground">
             {t('buy.enterprise', { n: sheet.price.enterpriseThreshold })}
           </p>
         ) : null}
         <Button
           size="lg"
-          onClick={add}
+          onClick={() => {
+            add();
+          }}
           disabled={!validQty || busy || blockedBy !== null}
           aria-describedby={blockedBy ? 'add-blocked' : undefined}
           data-testid="add-to-quote"
@@ -414,9 +462,9 @@ function BuyPanel({ sheet, config }: { sheet: ProductSheetData; config: BuyConfi
           <Button
             size="lg"
             variant="outline"
-            disabled={!validQty || blockedBy !== null}
+            disabled={!validQty || busy || blockedBy !== null}
             onClick={() => {
-              setStatus({ kind: 'buySoon' });
+              add(true);
             }}
             data-testid="buy-now"
           >
@@ -425,16 +473,22 @@ function BuyPanel({ sheet, config }: { sheet: ProductSheetData; config: BuyConfi
           </Button>
         ) : null}
         {status?.kind === 'added' ? (
-          <p className="flex items-center gap-1 text-sm text-success-foreground" role="status">
-            <BadgeCheck aria-hidden="true" className="size-4" />
-            {t('buy.added', { count: status.count })}
-            {config?.summary ? ` · ${tc('summary', { summary: config.summary })}` : ''}
-          </p>
-        ) : null}
-        {status?.kind === 'buySoon' ? (
-          <p className="text-sm text-muted-foreground" role="status">
-            {t('buy.buySoon')}
-          </p>
+          <div className="grid gap-1" role="status">
+            <p className="flex items-center gap-1 text-sm text-success-foreground">
+              <BadgeCheck aria-hidden="true" className="size-4" />
+              {status.forPurchase
+                ? t('buy.addedForPurchase')
+                : t('buy.added', { count: status.count })}
+              {config?.summary ? ` · ${tc('summary', { summary: config.summary })}` : ''}
+            </p>
+            <Link
+              href="/cart"
+              className="text-sm font-medium text-primary-text underline-offset-4 hover:underline"
+              data-testid="view-cart"
+            >
+              {t('buy.viewCart')}
+            </Link>
+          </div>
         ) : null}
         {status?.kind === 'error' ? (
           <p className="text-sm text-danger-foreground" role="alert">

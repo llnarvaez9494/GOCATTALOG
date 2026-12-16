@@ -1342,9 +1342,15 @@
       "addToQuote": "Ajouter au devis",
       "buyNow": "Acheter maintenant",
       "added": "Ajouté. Vous avez {count, plural, one {# unité} other {# unités}} de ce produit dans votre devis brouillon.",
-      "buySoon": "L'achat direct avec paiement en ligne arrive bientôt. Pour l'instant, ajoutez le produit à votre devis.",
       "rateLimited": "Trop de tentatives. Attendez quelques minutes.",
-      "error": "Impossible de l'ajouter. Réessayez."
+      "error": "Impossible de l'ajouter. Réessayez.",
+      "addedForPurchase": "Ajouté au panier. Ouvrez le panier pour acheter maintenant.",
+      "viewCart": "Voir le panier",
+      "cartFull": "Votre panier avec ce fabricant a atteint le nombre maximal de lignes.",
+      "replacing": "Choisissez la variante et ajoutez-la : elle remplacera la ligne sans variante de votre panier.",
+      "quantityTooLarge": "Avec ce qui est déjà dans votre panier, vous dépasseriez le maximum de {max} unités par ligne.",
+      "totalTooLarge": "Le total du panier avec ce fabricant dépasserait le maximum autorisé.",
+      "replaceGone": "Cette ligne n'est plus dans votre panier (peut-être modifiée dans un autre onglet). Vous pouvez ajouter ce produit comme nouvelle ligne."
     },
     "pending": {
       "label": "En attente / demander au fabricant",
@@ -1650,5 +1656,131 @@
       "loadError": "Impossible de charger le tableau.",
       "empty": "Ce tableau n'a pas encore d'épingles."
     }
+  },
+  "cart": {
+    "nav": "Panier ({count})",
+    "title": "Panier de devis",
+    "subtitle": "Vos produits par fabricant : vérifiez-les, demandez l’installation et demandez un devis ou achetez directement.",
+    "loadError": "Impossible de charger le panier.",
+    "empty": {
+      "title": "Votre panier est vide",
+      "body": "Ajoutez des produits depuis le Finder ou depuis la fiche d'un produit.",
+      "cta": "Chercher dans le Finder"
+    },
+    "section": {
+      "manufacturer": "Fabricant : {name}",
+      "toDealer": "Il sera envoyé à votre revendeur {name}.",
+      "toManufacturer": "Il sera envoyé directement à {name}.",
+      "priceBand": "Prix approximatifs : avec un lien approuvé, vous verrez le prix exact."
+    },
+    "line": {
+      "noVariant": "Sans variante",
+      "quantity": "Quantité",
+      "unitPrice": "Prix unitaire",
+      "lineTotal": "Total de la ligne",
+      "enterprise": "Devis entreprise",
+      "enterpriseHint": "À partir de {n} unités, le fabricant confirme le prix entreprise.",
+      "remove": "Retirer",
+      "removeConfirm": "Retirer {name} du panier ?",
+      "decrease": "Retirer une unité",
+      "increase": "Ajouter une unité",
+      "invalidQty": "Saisissez un nombre entier entre 1 et {max}.",
+      "configure": "Choisir une variante",
+      "com": "COM : tissu du client",
+      "comUpload": "Téléverser la photo du tissu",
+      "comUploading": "Téléversement du tissu…",
+      "comUpchargePending": "Le supplément COM est en attente de confirmation."
+    },
+    "checker": {
+      "title": "Vérification avant envoi",
+      "ok": "Tout est prêt pour l’envoi.",
+      "blocked": "Corrigez ceci pour pouvoir envoyer :",
+      "lineIssue": "{product} : {issue}",
+      "issue": {
+        "PRODUCT_UNAVAILABLE": "Ce produit n'est plus disponible.",
+        "VARIANT_REQUIRED": "Choisissez une variante.",
+        "VARIANT_UNAVAILABLE": "La variante choisie n'est plus disponible.",
+        "COM_FABRIC_MISSING": "Le tissu COM manque.",
+        "COM_NOT_ACCEPTED": "Ce produit n'accepte plus le COM.",
+        "CURRENCY_MISMATCH": "Le produit a changé de devise.",
+        "EMPTY": "Le devis n'a aucun produit.",
+        "LINK_REQUIRED": "Il faut un lien approuvé avec ce fabricant pour envoyer.",
+        "TOTAL_TOO_LARGE": "Le total dépasse le maximum autorisé."
+      }
+    },
+    "installation": {
+      "label": "Avez-vous besoin du service d'installation ?",
+      "hint": "Estimation : {flat} par projet ou {perUnit} par article (le plus élevé s’applique).",
+      "cost": "Installation (estimation)"
+    },
+    "totals": {
+      "units": "{count, plural, one {# unité} other {# unités}}",
+      "subtotal": "Sous-total",
+      "total": "Total",
+      "fromNote": "Valeurs approximatives jusqu'à l'obtention d'un lien approuvé."
+    },
+    "checkout": {
+      "title": "Vos coordonnées",
+      "name": "Nom",
+      "email": "E-mail",
+      "company": "Entreprise",
+      "state": "État / province",
+      "dealer": "Revendeur qui reçoit le devis",
+      "submit": "Demander un devis",
+      "submitting": "Envoi…",
+      "buyNow": "Acheter maintenant",
+      "invalid": "Renseignez le nom, un e-mail valide, l’entreprise et l’état.",
+      "unavailable": {
+        "NOT_ALL_DIRECT": "Acheter maintenant n'est pas disponible : tous les produits n'acceptent pas l'achat direct.",
+        "ENTERPRISE_QUANTITY": "Acheter maintenant n'est pas disponible : les quantités entreprise font l'objet d'un devis.",
+        "COM_UPCHARGE_PENDING": "Acheter maintenant n'est pas disponible : le supplément COM du fabricant manque.",
+        "BLOCKING_ISSUES": "Acheter maintenant n'est pas disponible tant que les points en attente ne sont pas corrigés.",
+        "PAYMENTS_UNAVAILABLE": "Acheter maintenant n'est pas disponible dans cet environnement."
+      }
+    },
+    "payment": {
+      "title": "Paiement simulé",
+      "note": "Paiement simulé : aucune connexion à PayTrace ni à Stripe et rien n'est débité. Ne saisissez pas de données de carte.",
+      "pay": "Payer {amount} (simulé)",
+      "paying": "Traitement du paiement…",
+      "cancel": "Annuler"
+    },
+    "errors": {
+      "rateLimited": "Trop de tentatives. Patientez quelques minutes.",
+      "totalChanged": "Les prix ont changé. Vérifiez le nouveau total et renvoyez.",
+      "blocked": "Le panier contient des points en attente. Vérifiez-les avant d’envoyer.",
+      "linkRequired": "Il faut un lien approuvé avec ce fabricant.",
+      "notDraft": "Ce devis a déjà été envoyé.",
+      "notDirect": "Ce panier n'accepte plus l'achat direct.",
+      "paymentDeclined": "Le paiement (simulé) a été refusé. Rien n'a été débité.",
+      "paymentsUnavailable": "L'achat direct n'est pas disponible dans cet environnement.",
+      "dealerNotLinked": "Ce revendeur n'a pas de lien approuvé avec vous.",
+      "tooLarge": "Le total dépasse le maximum autorisé.",
+      "fabric": "Impossible d'utiliser cette photo de tissu. Essayez une autre image.",
+      "generic": "Un problème est survenu. Réessayez.",
+      "lineGone": "Cette ligne n'est plus dans le panier. Nous avons actualisé l'affichage."
+    }
+  },
+  "quoteReceipt": {
+    "titleQuote": "Devis envoyé !",
+    "titlePurchase": "Paiement réussi !",
+    "subtitleQuote": "Nous avons envoyé votre devis à {name}.",
+    "subtitlePurchase": "Votre commande à {name} a été enregistrée.",
+    "reference": "Référence",
+    "paymentReference": "Référence de paiement (simulée)",
+    "recipient": "Destinataire",
+    "toDealer": "Revendeur : {name}",
+    "toManufacturer": "Fabricant : {name}",
+    "product": "Produit",
+    "quantity": "Quantité",
+    "lineTotal": "Total",
+    "installation": "Installation",
+    "subtotal": "Sous-total",
+    "total": "Total",
+    "downloadPdf": "Télécharger le PDF (simulé)",
+    "pdfNote": "Pour l'instant, c'est un résumé texte ; le vrai PDF arrive bientôt.",
+    "backToCart": "Retour au panier",
+    "loadError": "Impossible de charger le résumé.",
+    "draft": "Ce devis n'a pas encore été envoyé."
   }
 }

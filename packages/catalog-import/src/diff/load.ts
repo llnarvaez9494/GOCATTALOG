@@ -15,7 +15,7 @@ const products = schema.products;
 const certs = schema.productCertifications;
 
 /** Cotizaciones "abiertas": un descontinuado ahí merece aviso. */
-const OPEN_QUOTE_STATUSES = ['draft', 'submitted', 'sent'] as const;
+const OPEN_QUOTE_STATUSES = ['draft', 'submitted', 'approved', 'ordered', 'sent'] as const;
 
 type ProductRow = Pick<
   typeof products.$inferSelect,

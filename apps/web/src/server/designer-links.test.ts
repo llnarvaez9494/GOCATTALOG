@@ -404,15 +404,36 @@ describe('aislamiento y permisos', () => {
       .values({ designerId: designer?.id ?? '', tenantId: NB })
       .returning({ id: schema.quotes.id });
     const quoteId = quote?.id ?? '';
-    await expectTRPCError(d.quotes.submitFormal({ quoteId }), 'FORBIDDEN', 'QUOTE_LINK_REQUIRED');
+    await h.t.db.insert(schema.quoteItems).values({
+      tenantId: NB,
+      quoteId,
+      productId: SEED_IDS.product(1),
+      variantId: SEED_IDS.variant(1, 1),
+      productName: 'Aria Task Chair',
+      quantity: 1,
+      unitPrice: '685.00',
+    });
+    const submit = {
+      quoteId,
+      contact: {
+        name: 'Jordan Lee',
+        email: 'jordan@gmail.com',
+        company: 'Jordan Studio',
+        state: 'NY',
+      },
+      expectedTotal: '685.00',
+    };
+    await expectTRPCError(d.quotes.submitFormal(submit), 'FORBIDDEN', 'QUOTE_LINK_REQUIRED');
     const res = await d.designerLinks.request({ tenantId: NB, profile, evidence: [] });
     await as(SEED_EMAILS.manufacturer).designerLinks.approve({ linkId: res.linkId });
-    await expect(d.quotes.submitFormal({ quoteId })).resolves.toEqual({
+    await expect(d.quotes.submitFormal(submit)).resolves.toMatchObject({
       id: quoteId,
       status: 'submitted',
+      routedTo: 'manufacturer',
+      dealerId: null,
     });
     // Un diseñador ajeno no la ve.
-    await expectTRPCError(as(SEED_EMAILS.designer).quotes.submitFormal({ quoteId }), 'NOT_FOUND');
+    await expectTRPCError(as(SEED_EMAILS.designer).quotes.submitFormal(submit), 'NOT_FOUND');
   });
 
   it('evidencia: solo el dueño y el tenant al que se envió pueden descargarla', async () => {

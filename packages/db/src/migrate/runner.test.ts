@@ -34,6 +34,7 @@ describe('archivos de migración', () => {
       '0015_product_configurator',
       '0016_finder_chat',
       '0017_project_boards',
+      '0018_quote_cart_checkout',
     ]);
     for (const m of migrations) {
       expect(splitStatements(m.up).length).toBeGreaterThan(0);

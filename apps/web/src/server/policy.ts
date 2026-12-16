@@ -64,6 +64,20 @@ export const PERMISSIONS = {
     dealer: 'none',
     designer: 'linked_tenants',
   },
+  'quote.direct_purchase': {
+    label: 'Compra directa con pago (quotes.purchase)',
+    admin: 'none',
+    manufacturer: 'none',
+    dealer: 'none',
+    designer: 'linked_tenants',
+  },
+  'cart.manage': {
+    label: 'Carrito propio (cart.*)',
+    admin: 'none',
+    manufacturer: 'none',
+    dealer: 'none',
+    designer: 'own_account',
+  },
   'catalog.manage': {
     label: 'Administración del catálogo propio (catalogAdmin.*)',
     admin: 'none',

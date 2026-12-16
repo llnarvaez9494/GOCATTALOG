@@ -103,15 +103,24 @@ export const catalogChangeKind = pgEnum('catalog_change_kind', [
   'unchanged',
 ]);
 
+/**
+ * Estados de cotización. Carrito (Prompt 21): draft → submitted (cotización B2B) → approved, o
+ * draft → ordered (compra directa B2C). `sent`/`accepted` quedan como valores heredados sin uso.
+ */
 export const quoteStatus = pgEnum('quote_status', [
   'draft',
   'submitted',
+  'approved',
+  'ordered',
   'sent',
   'accepted',
   'rejected',
   'expired',
   'cancelled',
 ]);
+
+/** Camino del checkout (Prompt 21): cotización formal o compra directa. */
+export const quoteOrderType = pgEnum('quote_order_type', ['quote', 'direct_purchase']);
 
 export const addonType = pgEnum('addon_type', ['seo', 'marketing', 'google_business', 'other']);
 

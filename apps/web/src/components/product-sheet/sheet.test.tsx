@@ -153,6 +153,36 @@ describe('ProductSheet', () => {
     await user.click(screen.getByTestId('add-to-quote'));
     expect(addToQuote).toHaveBeenCalledWith({ productId: BASE.id, quantity: 3 });
     expect(await screen.findByText(/Llevas 3 unidades/)).toBeInTheDocument();
+    expect(screen.getByTestId('view-cart')).toHaveAttribute('href', '/cart');
+  });
+
+  it('desde el carrito (?replaceLine&qty): reemplaza esa línea con su cantidad, una sola vez', async () => {
+    const LINE = '99999999-9999-4999-8999-999999999999';
+    window.history.replaceState(null, '', `/products/${BASE.id}?replaceLine=${LINE}&qty=3`);
+    addToQuote.mockResolvedValue({ quoteId: 'q', itemCount: 1, productQuantity: 3 });
+    const user = userEvent.setup();
+    renderSheet();
+    expect(screen.getByTestId('replace-notice')).toBeInTheDocument();
+    expect(screen.getByTestId('quantity')).toHaveValue(3);
+    await user.click(screen.getByTestId('add-to-quote'));
+    expect(addToQuote).toHaveBeenCalledWith({
+      productId: BASE.id,
+      quantity: 3,
+      replaceLineId: LINE,
+    });
+    expect(window.location.search).toBe('');
+    expect(screen.queryByTestId('replace-notice')).toBeNull();
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('"Comprar ahora" añade al carrito y lleva al checkout', async () => {
+    addToQuote.mockResolvedValue({ quoteId: 'q', itemCount: 1, productQuantity: 1 });
+    const user = userEvent.setup();
+    renderSheet({ directPurchaseEnabled: true });
+    await user.click(screen.getByTestId('buy-now'));
+    expect(addToQuote).toHaveBeenCalledWith({ productId: BASE.id, quantity: 1 });
+    expect(await screen.findByText(/Revisa el carrito para comprar ahora/)).toBeInTheDocument();
+    expect(screen.getByTestId('view-cart')).toHaveAttribute('href', '/cart');
   });
 
   it('pestaña Medidas: dibujo técnico con líneas de cota', async () => {

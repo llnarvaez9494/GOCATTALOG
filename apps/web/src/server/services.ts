@@ -15,6 +15,7 @@ import { getServerEnv } from './env';
 import { createFinderDetector } from './finder-detection';
 import { createFinderReplacer } from './finder-replace';
 import { createResendMailer } from './notify';
+import { createSimulatedPaymentGateway } from './payments';
 import { createSupabaseSpacePhotoStorage } from './space-photos-storage';
 import type { Services } from './trpc';
 
@@ -69,6 +70,8 @@ export function getServices(): Services {
     finderReplacer: createFinderReplacer(ai, aiStorage, aiEnv.AI_EDIT_PROVIDER),
     // Sin JINA_API_KEY: stub (vectores deterministas sin significado visual), con aviso en el log.
     finderEmbedder: resolveEmbedding(readAIEnv(), { logger: createJsonLogger() }).backend,
+    // Solo pago simulado y solo si se habilita explícitamente: nunca un pedido "pagado" sin pago.
+    payments: env.PAYMENTS_SIMULATED === '1' ? createSimulatedPaymentGateway({ now }) : null,
     // Sin RESEND_API_KEY los correos quedan en email_outbox (pendientes), no se pierden.
     mailer:
       env.RESEND_API_KEY && env.EMAIL_FROM

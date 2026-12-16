@@ -606,15 +606,41 @@ export const seedQuotes: InferInsertModel<typeof quotes>[] = [
   },
 ];
 
-export const seedQuoteItems: InferInsertModel<typeof quoteItems>[] = QUOTE_LINES.map((l) => ({
-  id: l.id,
-  tenantId: T,
-  quoteId: SEED_IDS.quote,
-  productId: SEED_IDS.product(l.product),
-  variantId: SEED_IDS.variant(l.product, l.variant),
-  quantity: l.quantity,
-  unitPrice: l.unitPrice,
-}));
+/**
+ * Snapshot de la variante (misma regla que `variantLabel` de @gocattalog/domain y que la
+ * migración 0018; copia local para no depender del paquete de dominio).
+ */
+function seedVariantLabel(optionsJson: unknown): string | null {
+  if (typeof optionsJson !== 'object' || optionsJson === null || Array.isArray(optionsJson)) {
+    return null;
+  }
+  const parts = Object.entries(optionsJson as Record<string, unknown>)
+    .filter(([, v]) => typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean')
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([k, v]) => `${k}: ${String(v as string | number | boolean)}`);
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+function seedProductOf(n: number): ProductSeed {
+  const p = PRODUCTS.find((x) => x.n === n);
+  if (!p) throw new Error(`Producto semilla ${String(n)} inexistente`);
+  return p;
+}
+
+export const seedQuoteItems: InferInsertModel<typeof quoteItems>[] = QUOTE_LINES.map((l) => {
+  const p = seedProductOf(l.product);
+  return {
+    id: l.id,
+    tenantId: T,
+    quoteId: SEED_IDS.quote,
+    productId: SEED_IDS.product(l.product),
+    variantId: SEED_IDS.variant(l.product, l.variant),
+    productName: p.product.name,
+    variantName: seedVariantLabel(p.variants[l.variant - 1]),
+    quantity: l.quantity,
+    unitPrice: l.unitPrice,
+  };
+});
 
 export const seedAddonRequests: InferInsertModel<typeof addonRequests>[] = [
   {
